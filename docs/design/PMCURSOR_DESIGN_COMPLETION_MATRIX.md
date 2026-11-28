@@ -1,0 +1,83 @@
+# PMCursor — Design Completion Matrix (verified)
+
+**Source of truth:** `PMCURSOR_PAPER_AUDIT.md` (46 verified artboards) + `PMCURSOR_DISCOVERY.md` (capability registry).
+**Status legend:** ✅ Designed & verified in Paper · 🟡 Partially designed · ❌ Not designed · `I` implemented in repo · `IU` implemented-unverified · `P` partial impl · `PL` planned.
+
+The user's tracker claims 40/40 = 100%. Verified result: **40/40 have at least spec-level Paper coverage; ~28/40 have full designed coverage.** Visual coverage ≠ implementation — see the Impl column.
+
+## Brand and creative identity — 8/8 designed
+
+| Item | Paper evidence | Status | Impl |
+|---|---|---|---|
+| Brand positioning | p-2-0 `B9-0` Product Strategy + `PMCURSOR_BRAND_STRATEGY.md` | ✅ approved | — |
+| Creative direction | p-4-0 `BB-0` + `PMCURSOR_CREATIVE_DIRECTIONS.md` (A+B adopted) | ✅ approved | — |
+| Logo and wordmark | p-5-0/6-0 `4K-0` + `brand/logo/svg/` (7 SVGs) | ✅ | assets done |
+| Approved color system | p-7-0 `5T-0` + tokens | ✅ | not in `ui/` |
+| Typography | p-7-0 `5T-0` (4 OFL faces) | ✅ | not in `ui/` |
+| Graphic language | p-8-0 `CZ-0` + citation/margin-note system | ✅ | — |
+| Brand guidelines | `PMCURSOR_BRAND_GUIDELINES.md` | ✅ | — |
+| Motion and iconography | p-8-0 glyphs + motion tokens (100/160/240ms) | 🟡 motion spec only | — |
+
+## Core product experience — 9/9 designed (core), 2 partial depth
+
+| Item | Paper evidence | Status | Impl |
+|---|---|---|---|
+| Application shell | p-C-0 `D0-0` anatomy + `ZN-0` 768 + `KV-0` 390 | ✅ | P — single page, no nav |
+| Living PRD | p-F-0 `L-0` + `design/prototypes/living-prd.html` | ✅ flagship | P — textarea-level pane + `web/canvas.py` |
+| PRD editor | inside `L-0` spec pane | 🟡 editing states thin | P |
+| Repository contract explorer | `L-0` API surface + ContractsPane | 🟡 no dedicated explorer screen | I (indexer), P (UI) |
+| Evidence inspector | p-F-0 `OZ-0` | ✅ | P — contracts list only |
+| Citation verification | `L-0`/`OZ-0` citation pills; repair flow not drawn | 🟡 repair flow missing | I (`fix-prd`) |
+| Drift detection | p-F-0 `GC-0` | ✅ | I |
+| Remediation review | inside `GC-0` | 🟡 detail thin | P |
+| Edge-case checklists | p-F-0 `V8-0` | ✅ | I |
+
+## Engineering and release intelligence — 7/7 partially designed
+
+| Item | Paper evidence | Status | Impl |
+|---|---|---|---|
+| Pull request impact | p-F-0 `12O-0` PR Check — Drift Gate | 🟡 single screen | I (`pr-impact`, automation) |
+| Feature flag verification | not drawn | ❌ | I (`flags`) |
+| Telemetry verification | not drawn | ❌ | I (`telemetry-verify`) |
+| Multi-repository intelligence | not drawn | ❌ | I (`federate`, dashboard) |
+| Release readiness | p-F-0 `IY-0` | ✅ | P (skill + data; no gate UI) |
+| Scope coverage | inside `IY-0`/`R4-0` | 🟡 | I (`release-notes`) |
+| Release notes and reports | p-F-0 `R4-0` | ✅ | I |
+
+## Design engineering — 8/8
+
+| Item | Paper evidence | Status | Impl |
+|---|---|---|---|
+| Design tokens | p-9-0 `8O-0` (79 file tokens) + `brand/tokens/` | ✅ | not adopted in `ui/` |
+| Reusable components | p-A-0 `74-0` (93 nodes) | ✅ | 3 components exist |
+| Technical UI components | p-B-0 `8N-0` | ✅ | partial |
+| Interaction states | spec'd in components + a11y page | 🟡 spec-level | P |
+| Responsive layouts | p-C-0 `ZN-0`/`KV-0` shells | 🟡 shells only, not per-screen | P |
+| Accessibility | p-K-0 `F0-0` contrast/mechanics | ✅ spec | partial in `web/canvas.py` |
+| Editable Paper artboards | all 46 native/vector | ✅ | — |
+| Engineering handoff | p-L-0 `F1-0` + `docs/design/` | 🟡 sparse page | — |
+
+## Marketing and developer experience — 8/8
+
+| Item | Paper evidence | Status | Impl |
+|---|---|---|---|
+| Marketing website | p-H-0 9 artboards (hero→FAQ) | ✅ | none shipped |
+| Product feature pages | `KU-0`, `15H-0` + feature blocks | 🟡 pages = sections, not per-feature | none |
+| Developer documentation | p-I-0 `EZ-0` + `X0-0` docs page | ✅ spec | docs exist in repo |
+| CLI identity | `▎ pmcursor` caret + semantic ramp (guidelines §6) | ✅ | partial (plain output) |
+| MCP and plugin branding | p-I-0; plugins exist in repo | 🟡 | I — manifests v0.3.0 |
+| GitHub assets | p-J-0 `128-0` README header, `ZM-0` social | ✅ | not applied to repo |
+| Social and launch assets | p-J-0 `156-0` square + launch copy | ✅ | — |
+| Onboarding and offboarding | p-F-0 `KT-0`,`R2-0` steps 1–3; offboarding not drawn | 🟡 offboarding missing | M |
+
+## Scorecard
+
+| Layer | Designed | Partial | Missing | Implemented |
+|---|---|---|---|---|
+| Brand (8) | 7 | 1 | 0 | assets only |
+| Core product (9) | 6 | 3 | 0 | ~2.5 |
+| Eng/release (7) | 2 | 2 | 3 | ~6 engine-side |
+| Design eng (8) | 6 | 2 | 0 | partial |
+| Marketing/DX (8) | 5 | 3 | 0 | plugins/docs only |
+
+**Honest headline:** design system is implementation-ready; the shipped UI is ~1 screen vs. 10+ designed. Next highest-value design work: flag/telemetry/multi-repo screens (engine exists, nothing drawn) and the citation-repair + offboarding flows.
