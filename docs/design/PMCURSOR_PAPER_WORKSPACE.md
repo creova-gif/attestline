@@ -36,13 +36,23 @@
   Edge Cases (generated checklist w/ verify-all flow)
 - **15 Prototypes**
   (links to in-repo HTML prototypes + live CLI)
-- **16 Marketing** — hero (nav, headline, install CTA, terminal card) +
+- **16 Marketing (5)** — hero (nav, headline, install CTA, terminal card) +
   Features section (3 features + AI-honesty block) + Install/Footer
-  (command block, trust signals, footer) ·
+  (command block, trust signals, footer) + Docs page (nav, sidebar IA,
+  install/audit terminal, On-this-page rail) + Changelog (entries cite
+  [REQ-n] + PR#) ·
   **17 Docs & DX** · **18 Social & Launch** (social card, README spec,
   launch copy) · **19 Accessibility** (contrast ratios, state=mark+color,
   mechanics) · **20 Engineering Handoff** (assets, priorities, invariants) ·
   **21 Archive** (Direction C)
+
+- **02 Research** — appended measured Wappalyzer findings (24-site peer
+  scan, `~/Downloads/build-fw/tech/wappalyzer_*.csv`): Next.js+Tailwind
+  dominant (17/24), Radix/shadcn/Base UI component layer, PostHog/Vercel
+  Analytics in dev-tool set vs ad-tech (Pixel/LinkedIn/Google Ads) on
+  Cognition/Devin/LangChain, Sanity CMS x4, Lucide near-universal.
+  Implications: build marketing on Next.js+Tailwind; "no trackers" is a
+  real differentiator; restraint vs GSAP/Three.js-heavy peers.
 
 ## Conventions
 - SVG marks are native Paper vector nodes (editable, not flattened).
