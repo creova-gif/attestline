@@ -30,9 +30,10 @@
 - **11 Application Shell** (anatomy diagram + responsive) · **12 User Journeys**
   (4 flows) · **13 Wireframes** (4 lo-fi frames)
 - **11 Mobile shell 390** — collapsed rail, spec cards, evidence bottom-sheet
-- **14 Hi-fi screens (5)** — Living PRD, Drift Findings, Release Readiness,
-  Onboarding step 1, Evidence Inspector (finding detail + provenance +
-  live code panel w/ struck-through fabricated line)
+- **14 Hi-fi screens (8)** — Living PRD, Evidence Inspector, Drift Findings,
+  Release Readiness, Onboarding steps 1+2+3, Requirements table,
+  Release Notes (verified claims + lavender generated narrative),
+  Edge Cases (generated checklist w/ verify-all flow)
 - **15 Prototypes**
   (links to in-repo HTML prototypes + live CLI)
 - **16 Marketing** — hero (nav, headline, install CTA, terminal card) +
