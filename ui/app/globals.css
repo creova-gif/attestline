@@ -138,7 +138,8 @@ body {
   color: var(--pmc-text-muted);
 }
 
-.rail-field input {
+.rail-field input,
+.rail-field select {
   border: 1px solid var(--pmc-border-default);
   border-radius: var(--pmc-radius-md);
   background: var(--pmc-bg-canvas);
@@ -148,7 +149,9 @@ body {
   padding: 5px 7px;
 }
 
-.rail-field input:focus-visible {
+.rail-field input:focus-visible,
+.rail-field select:focus-visible,
+.rail-field textarea:focus-visible {
   outline: 1px solid var(--pmc-focus-ring);
   outline-offset: 1px;
 }
@@ -700,6 +703,25 @@ code.cite {
   font-size: 11.5px;
   line-height: 1.6;
   margin: 12px 0;
+}
+
+.field-note.mono {
+  font-family: var(--pmc-font-mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--pmc-text-secondary);
+  margin: 0 0 12px;
+}
+
+.check-row input {
+  accent-color: var(--pmc-status-verified);
 }
 
 /* ---------- responsive ---------- */

@@ -3,9 +3,14 @@ import type {
   EdgeCaseChecklist,
   FlagAuditReport,
   OrgDashboardSummary,
+  PMDriftSummary,
+  PublishProvider,
+  PublishResult,
   ReleaseNotesReport,
   RepoMap,
   TelemetryVerificationReport,
+  TicketProvider,
+  TicketSyncReport,
 } from "@/lib/types";
 
 async function checkResponse(resp: Response): Promise<Response> {
@@ -85,4 +90,33 @@ export function verifyTelemetry(args: {
   events: Record<string, unknown>[];
 }): Promise<TelemetryVerificationReport> {
   return postJson<TelemetryVerificationReport>("telemetry/verify", args);
+}
+
+export function summarizeDrift(args: {
+  prd_markdown: string;
+  repo_root: string;
+  prd_path: string;
+  offline: boolean;
+}): Promise<PMDriftSummary> {
+  return postJson<PMDriftSummary>("summarize", args);
+}
+
+export function auditTicket(args: {
+  ticket_id: string;
+  title: string;
+  description: string;
+  provider: TicketProvider;
+  repo_root: string;
+}): Promise<TicketSyncReport> {
+  return postJson<TicketSyncReport>("tickets/audit", args);
+}
+
+export function publishRelease(args: {
+  provider: PublishProvider;
+  target: string;
+  body: string;
+  jira_base_url?: string;
+  dry_run: boolean;
+}): Promise<PublishResult> {
+  return postJson<PublishResult>("publish", args);
 }

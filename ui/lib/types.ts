@@ -204,3 +204,39 @@ export interface TelemetryVerificationReport {
   items: TelemetryDriftItem[];
   markdown: string;
 }
+
+export type LLMMethod = "claude" | "deterministic";
+
+export type ShipRecommendation = "ship" | "ship_with_notes" | "hold";
+
+export interface PMDriftSummary {
+  prd_path: string;
+  method: LLMMethod;
+  ship_recommendation: ShipRecommendation;
+  headline: string;
+  narrative_markdown: string;
+  top_risks: string[];
+  suggested_spec_edits: string[];
+  drift_status: CompletionStatus;
+}
+
+export type TicketProvider = "linear" | "jira";
+
+export interface TicketSyncReport {
+  ticket_id: string;
+  provider: TicketProvider;
+  title: string;
+  drift_report: DriftReport;
+  comment_markdown: string;
+}
+
+export type PublishProvider = "github" | "linear" | "jira";
+
+export interface PublishResult {
+  provider: PublishProvider;
+  target_id: string;
+  dry_run: boolean;
+  status_code: number;
+  url: string;
+  body_preview: string;
+}

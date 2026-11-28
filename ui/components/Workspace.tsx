@@ -13,10 +13,14 @@ import type {
 } from "@/lib/types";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
+import PublishView from "@/components/PublishView";
 import ReadinessView from "@/components/ReadinessView";
 import ReleaseNotesView from "@/components/ReleaseNotesView";
+import RequirementsView from "@/components/RequirementsView";
 import SpecPane, { type SpecTab } from "@/components/SpecPane";
+import SummaryView from "@/components/SummaryView";
 import TelemetryView from "@/components/TelemetryView";
+import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
 
@@ -27,7 +31,16 @@ const DEFAULT_PRD = `# Order Service PRD
 - \`GET /orders/{order_id}\` returns an \`Order\`
 `;
 
-type View = "workspace" | "readiness" | "notes" | "flags" | "telemetry";
+type View =
+  | "workspace"
+  | "requirements"
+  | "readiness"
+  | "notes"
+  | "flags"
+  | "telemetry"
+  | "tickets"
+  | "summary"
+  | "publish";
 
 function TurnstileMark() {
   return (
@@ -147,6 +160,13 @@ export default function Workspace() {
             <span className="count">{checklist.total_items}</span>
           ) : null}
         </button>
+        <button
+          type="button"
+          className={`nav-item${view === "requirements" ? " active" : ""}`}
+          onClick={() => setView("requirements")}
+        >
+          Requirements
+        </button>
 
         <div className="nav-sec">Verify</div>
         <button
@@ -163,6 +183,20 @@ export default function Workspace() {
         >
           Telemetry verification
         </button>
+        <button
+          type="button"
+          className={`nav-item${view === "tickets" ? " active" : ""}`}
+          onClick={() => setView("tickets")}
+        >
+          Ticket audit
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "summary" ? " active" : ""}`}
+          onClick={() => setView("summary")}
+        >
+          PM summary
+        </button>
 
         <div className="nav-sec">Release</div>
         <button
@@ -178,6 +212,13 @@ export default function Workspace() {
           onClick={() => setView("notes")}
         >
           Release notes
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "publish" ? " active" : ""}`}
+          onClick={() => setView("publish")}
+        >
+          Publish
         </button>
 
         <div className="nav-sec">Repository</div>
@@ -277,6 +318,9 @@ export default function Workspace() {
               <ContractsPane repoMap={repoMap} />
             </>
           ) : null}
+          {view === "requirements" ? (
+            <RequirementsView prdMarkdown={prdMarkdown} report={report} />
+          ) : null}
           {view === "readiness" ? (
             <ReadinessView repoRoot={repoRoot} prdPath={prdPath} />
           ) : null}
@@ -293,6 +337,17 @@ export default function Workspace() {
           {view === "telemetry" ? (
             <TelemetryView repoRoot={repoRoot} />
           ) : null}
+          {view === "tickets" ? (
+            <TicketsView repoRoot={repoRoot} />
+          ) : null}
+          {view === "summary" ? (
+            <SummaryView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+            />
+          ) : null}
+          {view === "publish" ? <PublishView /> : null}
         </main>
       </div>
     </div>
