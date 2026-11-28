@@ -106,7 +106,7 @@ python3 -m pmcursor.cli orgs add-root --org-id acme --root /workspace/acme-repo
 - An org key can only reach repos under its registered `workspace_roots` (`orgs add-root`/`remove-root`); an org with no roots gets `403` on repo-touching endpoints. Admin tokens and open local mode are unaffected.
 - Org keys get `403` on admin endpoints: `POST /v1/cache/clear`, `/v1/github-app/*`, and `GET /metrics` (Prometheus scrapers must carry the admin token).
 - `GET /v1/whoami` reports which credential resolved (`admin` / `org-key` + `org_id` / `open`).
-- Security decisions emit structured `event=` lines on the `pmcursor.audit` logger — route it to your log pipeline for auth-failure/denial alerting. Credential material is never logged.
+- Security decisions emit structured `event=` lines on the `pmcursor.audit` logger — route it to your log pipeline for auth-failure/denial alerting. Credential material is never logged. Events fired inside a request carry `request_id=` matching the `X-Request-ID` response header and the JSON request log line.
 
 ---
 

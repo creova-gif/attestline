@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import hmac
 import importlib
 import json
@@ -115,13 +116,22 @@ MAX_WEBHOOK_BYTES = MAX_REQUEST_BYTES
 logger = logging.getLogger(__name__)
 audit_logger = logging.getLogger("pmcursor.audit")
 
+_request_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "pmcursor_request_id", default=""
+)
+
 
 def _audit(event: str, **fields: object) -> None:
     """Emit a structured security-audit line on the pmcursor.audit logger.
 
     Fields are rendered as key=value pairs. Credential material (tokens,
-    signatures, secrets) must never be passed here.
+    signatures, secrets) must never be passed here. When the event fires
+    inside a request, the request id is attached so audit lines correlate
+    with the request log and the X-Request-ID response header.
     """
+    request_id = _request_id_ctx.get()
+    if request_id:
+        fields = {**fields, "request_id": request_id}
     rendered = " ".join(f"{key}={value}" for key, value in fields.items())
     audit_logger.warning("event=%s %s", event, rendered)
 
@@ -568,6 +578,8 @@ def create_app(
         nonlocal total_requests, error_requests, rate_limited_requests
         incoming_id = request.headers.get("x-request-id", "").strip()
         request_id = incoming_id or str(uuid.uuid4())
+        request.state.request_id = request_id
+        _request_id_ctx.set(request_id)
         start = time.perf_counter()
 
         is_probe = request.method == "GET" and request.url.path in {"/health", "/readyz"}

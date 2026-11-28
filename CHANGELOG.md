@@ -20,6 +20,7 @@ All notable changes to PMCursor are documented in this file.
 - `docs/DEPLOYMENT.md` now documents the single-worker requirement (`WEB_CONCURRENCY=1`) — the previous multi-worker example would have silently weakened the per-process rate limiter and org store — plus the org-key tenancy setup, `/metrics` admin auth for scrapers, and the GitHub App env surface.
 - The dependency-free YAML fallback used for OpenAPI `.yaml` specs now parses block sequences flush-left under their parent key (valid YAML: `required:` followed by `- item` at the same indent) — `required` lists written that way were silently dropped, marking every field optional in extracted model contracts.
 - `.env.example` now covers `PMCURSOR_BQ_EVENT_COLUMN` and `PMCURSOR_BQ_PROPERTIES_COLUMN`.
+- Security audit events (`pmcursor.audit`) fired inside a request now carry `request_id=` matching the `X-Request-ID` response header and the JSON request log line, so auth failures, denials, and rate-limit events correlate end-to-end.
 
 ## [0.3.0] - 2026-11-28
 

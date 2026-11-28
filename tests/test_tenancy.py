@@ -379,6 +379,45 @@ def test_audit_rate_limited_event(
     assert "bucket=org" in caplog.text
 
 
+def test_audit_events_carry_request_id(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+
+    client = TestClient(create_app(api_token="admintoken"))
+    with caplog.at_level(logging.WARNING, logger="pmcursor.audit"):
+        response = client.post(
+            "/v1/index",
+            json={"repo_root": "."},
+            headers={
+                "Authorization": "Bearer wrong",
+                "X-Request-ID": "req-test-123",
+            },
+        )
+    assert response.status_code == 401
+    assert "event=auth_failure presented=True request_id=req-test-123" in caplog.text
+
+
+def test_audit_events_generate_request_id(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+    import re
+
+    client = TestClient(create_app(api_token="admintoken"))
+    with caplog.at_level(logging.WARNING, logger="pmcursor.audit"):
+        response = client.post(
+            "/v1/index",
+            json={"repo_root": "."},
+            headers={"Authorization": "Bearer wrong"},
+        )
+    assert response.status_code == 401
+    request_id = response.headers["x-request-id"]
+    match = re.search(r"event=auth_failure .*request_id=(\S+)", caplog.text)
+    assert match is not None
+    assert match.group(1) == request_id
+
+
 def test_org_workspace_roots_gate_repo_access(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
     _, api_key = registry.create_org("Acme", org_id="acme")
