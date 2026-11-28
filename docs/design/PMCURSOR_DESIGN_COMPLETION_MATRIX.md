@@ -1,6 +1,6 @@
 # PMCursor — Design Completion Matrix (verified)
 
-**Source of truth:** `PMCURSOR_PAPER_AUDIT.md` (86 verified artboards) + `PMCURSOR_DISCOVERY.md` (capability registry).
+**Source of truth:** `PMCURSOR_PAPER_AUDIT.md` (90 verified artboards) + `PMCURSOR_DISCOVERY.md` (capability registry).
 **Status legend:** ✅ Designed & verified in Paper · 🟡 Partially designed · ❌ Not designed · `I` implemented in repo · `IU` implemented-unverified · `P` partial impl · `PL` planned.
 
 The user's tracker claims 40/40 = 100%. Verified result: **40/40 have at least spec-level Paper coverage; ~28/40 have full designed coverage.** Visual coverage ≠ implementation — see the Impl column.
@@ -54,7 +54,7 @@ The user's tracker claims 40/40 = 100%. Verified result: **40/40 have at least s
 | Interaction states | spec'd in components + a11y page | 🟡 spec-level | P |
 | Responsive layouts | p-C-0 `ZN-0`/`KV-0` shells | 🟡 shells only, not per-screen | P |
 | Accessibility | p-K-0 `F0-0` contrast/mechanics | ✅ spec | partial in `web/canvas.py` |
-| Editable Paper artboards | all 86 native/vector | ✅ | — |
+| Editable Paper artboards | all 90 native/vector | ✅ | — |
 | Engineering handoff | p-L-0 `F1-0` + `docs/design/` | 🟡 sparse page | — |
 
 ## Marketing and developer experience — 8/8
@@ -80,4 +80,4 @@ The user's tracker claims 40/40 = 100%. Verified result: **40/40 have at least s
 | Design eng (8) | 6 | 2 | 0 | partial |
 | Marketing/DX (8) | 6 | 2 | 0 | plugins/docs only |
 
-**Honest headline:** 49/53 screens designed · 4 partial · **0 missing** — the design kit is complete, including enterprise tier (SSO, org admin, RBAC, billing-concept, audit log) + mobile task screens + light theme. The shipped UI remains ~1 screen vs. 48 designed product screens. Remaining work is implementation-side, not canvas-side.
+**Honest headline:** 53/53 screens designed · 0 partial · 0 missing — the design kit is complete, including enterprise tier (SSO, org admin, RBAC, billing-concept, audit log), mobile task screens, light theme, and connection configs. The shipped UI remains ~1 screen vs. 52 designed product screens. Remaining work is implementation-side, not canvas-side.

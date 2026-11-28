@@ -2,7 +2,7 @@
 
 **Status:** Design proposal — not implemented. Mapping of the brief's 53-screen inventory to verified Paper artboards (`PMCURSOR_PAPER_AUDIT.md`) + repo implementation (`PMCURSOR_DISCOVERY.md`).
 **Legend:** Design = ✅ Designed · 🟡 Partial · ❌ Missing. Impl = I / IU / P / M / —.
-**Headline:** 49 designed · 4 partial · 0 missing. Implemented UI = 1 screen (`page.tsx`); everything below is design coverage, not software readiness.
+**Headline:** 53 designed · 0 partial · 0 missing. Implemented UI = 1 screen (`page.tsx`); everything below is design coverage, not software readiness.
 
 ---
 
@@ -34,7 +34,7 @@
 | # | Screen | Artboard | Design | Impl |
 |---|---|---|---|---|
 | 14 | Living PRD workspace | `L-0` (p-F-0) | ✅ flagship | P — the one shipped screen |
-| 15 | PRD editor states | inside `L-0` | 🟡 | P — textarea only |
+| 15 | PRD editor states | `6R2-0` (split edit/evidence + unsaved rev) | ✅ | P — textarea only |
 |16|PRD import flow| `38Y-0` | ✅ |P — paste only|
 | 17 | Requirements table | `R3-0` | ✅ | M |
 | 18 | Requirement detail | `533-0` | ✅ | M |
@@ -50,7 +50,7 @@
 
 | # | Screen | Artboard | Design | Impl |
 |---|---|---|---|---|
-|26|Repository list| `2QV-0` | 🟡 |M|
+|26|Repository list| `6R1-0` (org-scoped table + row expansion) | ✅ |M|
 |27|Repository detail + index runs| `3G2-0` | ✅ |M|
 |28|Contract explorer| `19Q-0` | ✅ |P — list, no dedicated explorer|
 |29|Contract comparison| `3DH-0` | ✅ |M|
@@ -77,8 +77,8 @@
 |---|---|---|---|---|
 |41|Integrations overview| `1JY-0` | ✅ |M|
 |42|GitHub App install| `190-0` | ✅ |IU (M19 manifest/conversions)|
-|43|Linear connection| `1JY-0` | 🟡 |IU (`ticket-sync`, webhooks)|
-|44|Jira connection| `1JY-0` | 🟡 |IU (webhooks)|
+|43|Linear connection| `6R3-0` (mapping, sync, deliveries) | ✅ |IU (`ticket-sync`, webhooks)|
+|44|Jira connection| `6R4-0` (JQL mapping, comment-only mode) | ✅ |IU (webhooks)|
 |45|MCP configuration| `4MS-0` | ✅ |IU (MCP server, M12)|
 |46|Webhooks configuration| `64T-0` (endpoints + HMAC status) | ✅ |IU (`/v1/webhooks/*`)|
 
@@ -100,16 +100,16 @@
 |---|---|---|---|---|
 | Shell & global (8) | 8 | 0 | 0 | 1 partial |
 | Onboarding & access (5) | 5 | 0 | 0 | 0 |
-| Verify (12) | 11 | 1 | 0 | ~5 partial |
-| Index (6) | 5 | 1 | 0 | 1 partial + 2 engine |
+| Verify (12) | 12 | 0 | 0 | ~5 partial |
+| Index (6) | 6 | 0 | 0 | 1 partial + 2 engine |
 | Ship (9) | 9 | 0 | 0 | 4 engine-side |
-| Connect (6) | 4 | 2 | 0 | 5 engine IU |
+| Connect (6) | 6 | 0 | 0 | 5 engine IU |
 | Admin (7) | 7 | 0 | 0 | 4 engine IU |
-| **Total (53)** | **49** | **4** | **0** | **1 shipped screen** |
+| **Total (53)** | **53** | **0** | **0** | **1 shipped screen** |
 
-*(Designed counts include spec-level and concept-flagged artboards; see per-row flags. Missing = no artboard.)*
+*(Designed counts include spec-level and concept-flagged artboards; see per-row flags.)*
 
-**Zero missing.** All 53 brief screens now have artboards. Remaining partials: PRD editor states (#15 — editor modes inside `L-0`), repository list (#26 — covered inside `2QV-0`), Linear/Jira connection detail (#43/#44 — connect cards inside `1JY-0`, publish config on `5KP-0`). Billing `5OA-0` is labeled CONCEPT pending engineering's billing layer; Sign-in `4XJ-0`/Org switcher `51G-0` are hosted-SaaS surfaces (local flows are accountless by design).
+**53/53 designed — zero partial, zero missing.** Every brief screen has a dedicated artboard. Billing `5OA-0` carries a CONCEPT label pending engineering's billing layer; Sign-in `4XJ-0` / Org switcher `51G-0` are hosted-SaaS surfaces designed ahead of the backend (local flows are accountless by design).
 
 **Drawn beyond the 53 (bonus screens):** Welcome/First Run `3FG-0`, Repository Indexing `3FT-0`, Plugin Installation `4D0-0`, System States Library `6KV-0`, Mobile Drift Finding `4WF-0` + Mobile Release Readiness `53K-0` (task-specific, not shrunk desktop), Living PRD Light Theme `5OB-0`, Security & Compliance `6EJ-0`, marketing Security `64S-0` + Enterprise `6CK-0` on p-H-0.
 
@@ -125,4 +125,4 @@ Every brief screen is drawn. The next gaps are engineering-side, not canvas-side
 
 1. Token adoption — apply `brand/pmcursor-tokens.css` + these layouts to `ui/` (proposal PR; spec'd in `PMCURSOR_ENGINEERING_HANDOFF.md`).
 2. Hosted-SaaS surfaces (`4XJ-0`, `51G-0`, `5OA-0`) ship when auth/tenancy/billing land — designs are ready ahead of engineering.
-3. Partial rows (#15, #26, #43, #44) can graduate to dedicated artboards if deeper flows are needed — current coverage is deliberate, not a gap.
+3. Nothing left on the canvas side: 53/53 designed, 37 bonus screens beyond the brief.

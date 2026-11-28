@@ -2,7 +2,7 @@
 
 **File:** [PMCursor — Brand Identity & Product Design](https://app.paper.design/file/01M8HJJWGKT3FYKC2JRK24V5VK)
 **Team:** CREOVA → Projects folder
-**Status:** Audited — see `PMCURSOR_PAPER_AUDIT.md` + `PMCURSOR_DESIGN_COMPLETION_MATRIX.md` (86 verified artboards, 22 pages; all 53 brief screens drawn — 0 missing). Doc set complete per brief §38.
+**Status:** Audited — see `PMCURSOR_PAPER_AUDIT.md` + `PMCURSOR_DESIGN_COMPLETION_MATRIX.md` (90 verified artboards, 22 pages; all 53 brief screens drawn — 53/53 designed). Doc set complete per brief §38.
 
 ## Structure (22 pages, per brief §16)
 00 Cover · 01 Product Strategy · 02 Brand Research · 03 Creative Directions ·
@@ -30,7 +30,7 @@
 - **11 Application Shell** (anatomy diagram + responsive) · **12 User Journeys**
   (4 flows) · **13 Wireframes** (4 lo-fi frames)
 - **11 Mobile shell 390** — collapsed rail, spec cards, evidence bottom-sheet
-- **14 Hi-fi screens (48)** — Living PRD (dark + light), Evidence Inspector, Drift Findings,
+- **14 Hi-fi screens (52)** — Living PRD (dark + light), Evidence Inspector, Drift Findings,
   Release Readiness, Onboarding steps 1+2+3, Requirements table,
   Release Notes (verified claims + lavender generated narrative),
   Edge Cases (generated checklist w/ verify-all flow), PR Check,
