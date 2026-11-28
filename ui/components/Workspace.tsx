@@ -12,7 +12,11 @@ import type {
   RepoMap,
 } from "@/lib/types";
 import ContractsPane from "@/components/ContractsPane";
+import FlagsView from "@/components/FlagsView";
+import ReadinessView from "@/components/ReadinessView";
+import ReleaseNotesView from "@/components/ReleaseNotesView";
 import SpecPane, { type SpecTab } from "@/components/SpecPane";
+import TelemetryView from "@/components/TelemetryView";
 
 const DEFAULT_PRD = `# Order Service PRD
 
@@ -22,6 +26,8 @@ const DEFAULT_PRD = `# Order Service PRD
 ## API Surface
 - \`GET /orders/{order_id}\` returns an \`Order\`
 `;
+
+type View = "workspace" | "readiness" | "notes" | "flags" | "telemetry";
 
 function TurnstileMark() {
   return (
@@ -49,6 +55,7 @@ export default function Workspace() {
   const [busy, setBusy] = useState<"audit" | "checklist" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [specTab, setSpecTab] = useState<SpecTab>("spec");
+  const [view, setView] = useState<View>("workspace");
   const [auditedPrd, setAuditedPrd] = useState<string | null>(null);
 
   const runAudit = useCallback(async () => {
@@ -82,6 +89,7 @@ export default function Workspace() {
         repo_root: repoRoot,
       });
       setChecklist(next);
+      setView("workspace");
       setSpecTab("checklist");
     } catch (exc) {
       setError(exc instanceof Error ? exc.message : String(exc));
@@ -89,6 +97,11 @@ export default function Workspace() {
       setBusy(null);
     }
   }, [prdMarkdown, repoRoot]);
+
+  const goSpec = (tab: SpecTab) => {
+    setView("workspace");
+    setSpecTab(tab);
+  };
 
   const dirty = report !== null && prdMarkdown !== auditedPrd;
   const score = report?.alignment_score.overall_score;
@@ -109,15 +122,15 @@ export default function Workspace() {
         <div className="nav-sec">Workspace</div>
         <button
           type="button"
-          className={`nav-item${specTab === "spec" ? " active" : ""}`}
-          onClick={() => setSpecTab("spec")}
+          className={`nav-item${view === "workspace" && specTab === "spec" ? " active" : ""}`}
+          onClick={() => goSpec("spec")}
         >
           Living PRD
         </button>
         <button
           type="button"
-          className={`nav-item${specTab === "findings" ? " active" : ""}`}
-          onClick={() => setSpecTab("findings")}
+          className={`nav-item${view === "workspace" && specTab === "findings" ? " active" : ""}`}
+          onClick={() => goSpec("findings")}
         >
           Drift findings
           {findingCount > 0 ? (
@@ -126,13 +139,45 @@ export default function Workspace() {
         </button>
         <button
           type="button"
-          className={`nav-item${specTab === "checklist" ? " active" : ""}`}
-          onClick={() => setSpecTab("checklist")}
+          className={`nav-item${view === "workspace" && specTab === "checklist" ? " active" : ""}`}
+          onClick={() => goSpec("checklist")}
         >
           Edge cases
           {checklist ? (
             <span className="count">{checklist.total_items}</span>
           ) : null}
+        </button>
+
+        <div className="nav-sec">Verify</div>
+        <button
+          type="button"
+          className={`nav-item${view === "flags" ? " active" : ""}`}
+          onClick={() => setView("flags")}
+        >
+          Flag verification
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "telemetry" ? " active" : ""}`}
+          onClick={() => setView("telemetry")}
+        >
+          Telemetry verification
+        </button>
+
+        <div className="nav-sec">Release</div>
+        <button
+          type="button"
+          className={`nav-item${view === "readiness" ? " active" : ""}`}
+          onClick={() => setView("readiness")}
+        >
+          Readiness
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "notes" ? " active" : ""}`}
+          onClick={() => setView("notes")}
+        >
+          Release notes
         </button>
 
         <div className="nav-sec">Repository</div>
@@ -170,7 +215,7 @@ export default function Workspace() {
           <span>
             <span className="crumb-strong">{repoLabel(repoRoot)}</span>
             {" / "}
-            {prdPath}
+            {view === "workspace" ? prdPath : view}
           </span>
           {report ? (
             <span className={`chip status-${report.status.toLowerCase()}`}>
@@ -219,15 +264,35 @@ export default function Workspace() {
         ) : null}
 
         <main id="main-workspace" className="split">
-          <SpecPane
-            prdMarkdown={prdMarkdown}
-            onPrdChange={setPrdMarkdown}
-            report={report}
-            checklist={checklist}
-            activeTab={specTab}
-            onTabChange={setSpecTab}
-          />
-          <ContractsPane repoMap={repoMap} />
+          {view === "workspace" ? (
+            <>
+              <SpecPane
+                prdMarkdown={prdMarkdown}
+                onPrdChange={setPrdMarkdown}
+                report={report}
+                checklist={checklist}
+                activeTab={specTab}
+                onTabChange={setSpecTab}
+              />
+              <ContractsPane repoMap={repoMap} />
+            </>
+          ) : null}
+          {view === "readiness" ? (
+            <ReadinessView repoRoot={repoRoot} prdPath={prdPath} />
+          ) : null}
+          {view === "notes" ? (
+            <ReleaseNotesView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+            />
+          ) : null}
+          {view === "flags" ? (
+            <FlagsView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
+          ) : null}
+          {view === "telemetry" ? (
+            <TelemetryView repoRoot={repoRoot} />
+          ) : null}
         </main>
       </div>
     </div>

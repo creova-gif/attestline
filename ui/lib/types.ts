@@ -131,3 +131,76 @@ export interface EdgeCaseChecklist {
   items: EdgeCaseItem[];
   markdown: string;
 }
+
+export interface OrgDashboardSummary {
+  repo_root: string;
+  models_count: number;
+  routes_count: number;
+  telemetry_count: number;
+  adrs_count: number;
+  feature_flags_count: number;
+  alignment_score: number;
+  scope_coverage_percent: number;
+  p0_checklist_items: number;
+  status: CompletionStatus;
+}
+
+export interface ScopeCoverageReport {
+  total_repo_contracts: number;
+  covered_contracts: number;
+  coverage_percent: number;
+  uncovered_models: string[];
+  uncovered_routes: string[];
+  uncovered_telemetry: string[];
+  uncovered_adrs: string[];
+}
+
+export interface ReleaseNotesEntry {
+  contract_kind: "model" | "route" | "telemetry" | "adr";
+  name: string;
+  citation: string;
+  covered_in_prd: boolean;
+  summary: string;
+}
+
+export interface ReleaseNotesReport {
+  version: string;
+  prd_path: string;
+  drift_status: CompletionStatus;
+  alignment_score: number;
+  changed_files_count: number;
+  entries: ReleaseNotesEntry[];
+  scope_coverage: ScopeCoverageReport;
+  markdown: string;
+}
+
+export interface FlagAuditReport {
+  total_repo_flags: number;
+  referenced_flags: string[];
+  missing_prd_flags: string[];
+  undocumented_repo_flags: string[];
+  rollback_ready: boolean;
+  markdown: string;
+}
+
+export type TelemetryDriftStatus =
+  | "matched"
+  | "missing_in_samples"
+  | "missing_properties"
+  | "unindexed_event";
+
+export interface TelemetryDriftItem {
+  event_name: string;
+  citation: string;
+  status: TelemetryDriftStatus;
+  missing_properties: string[];
+  extra_properties: string[];
+}
+
+export interface TelemetryVerificationReport {
+  total_code_events: number;
+  total_observed_events: number;
+  matched_events: number;
+  items: TelemetryDriftItem[];
+  markdown: string;
+}
