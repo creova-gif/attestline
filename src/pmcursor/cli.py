@@ -10,6 +10,8 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from pydantic import ValidationError
+
 from api import OrgDashboardSummary, compute_pr_impact
 from pmcursor._cli_parser import CLI_EPILOG, build_parser
 from pmcursor.checklists import generate_edge_case_checklist
@@ -418,7 +420,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
 
         prd_md = prd_path.read_text(encoding="utf-8")
-        diff_text = _load_diff_text(args.diff, repo_path.resolve(), args.base)
+        try:
+            diff_text = _load_diff_text(args.diff, repo_path.resolve(), args.base)
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
         repo_map = index_repository(repo_path)
         impact = compute_pr_impact(
             prd_md,
@@ -604,7 +610,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         prd_md = prd_path.read_text(encoding="utf-8")
         resolved_repo = repo_path.resolve()
-        diff_text = _load_diff_text(args.diff_file, resolved_repo, args.base)
+        try:
+            diff_text = _load_diff_text(args.diff_file, resolved_repo, args.base)
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
         repo_map = index_repository(repo_path)
         release_report = generate_release_notes_and_coverage(
             prd_md,
@@ -765,7 +775,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Error: Invalid telemetry events file '{events_file}': {exc}", file=sys.stderr)
             return 2
         repo_map = index_repository(repo_path)
-        telemetry_report = verify_telemetry_samples(repo_map, events)
+        try:
+            telemetry_report = verify_telemetry_samples(repo_map, events)
+        except ValidationError as exc:
+            print(
+                f"Error: Invalid telemetry event in '{events_file or args.source}': {exc}",
+                file=sys.stderr,
+            )
+            return 2
         if args.json:
             print(telemetry_report.model_dump_json(indent=2))
         else:
