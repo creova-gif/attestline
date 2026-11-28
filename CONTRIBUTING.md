@@ -62,3 +62,15 @@ Record every non-trivial design choice in `docs/adr/` using [docs/adr/000-templa
 4. Run all quality gates listed above and verify they pass.
 5. Update `CHANGELOG.md` under `## [Unreleased]` (and `docs/ROADMAP.md` if completing a milestone).
 6. Open a pull request using `.github/PULL_REQUEST_TEMPLATE.md` with a clear summary and verification results.
+
+## Releases
+
+Releases are tag-driven: pushing `v*` runs `release.yml`, which lints, type-checks, tests, builds `dist/`, verifies it with `twine check`, and attaches artifacts to a GitHub Release.
+
+**PyPI publishing** ships disabled. To enable it:
+
+1. On [pypi.org](https://pypi.org), add a *trusted publisher* for this repo — workflow `release.yml`, job environment `pypi`.
+2. Set repository variable `PYPI_PUBLISH_ENABLED` to `true` (Settings → Secrets and variables → Actions → Variables).
+3. Optionally add reviewers/protection rules to the auto-created `pypi` environment (Settings → Environments).
+
+No API token is stored — publishing uses OIDC trusted publishing (`id-token: write`).
