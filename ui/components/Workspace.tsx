@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   generateChecklist,
   indexRepo,
@@ -70,6 +70,43 @@ export default function Workspace() {
   const [specTab, setSpecTab] = useState<SpecTab>("spec");
   const [view, setView] = useState<View>("workspace");
   const [auditedPrd, setAuditedPrd] = useState<string | null>(null);
+  const [showOnboard, setShowOnboard] = useState(false);
+  const [importNote, setImportNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("pmc.onboarded") !== "1") {
+        setShowOnboard(true);
+      }
+    } catch {
+      // localStorage unavailable — show onboarding anyway
+      setShowOnboard(true);
+    }
+  }, []);
+
+  const dismissOnboard = () => {
+    setShowOnboard(false);
+    try {
+      window.localStorage.setItem("pmc.onboarded", "1");
+    } catch {
+      // ignore
+    }
+  };
+
+  const importSpec = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPrdMarkdown(reader.result);
+        setPrdPath(file.name);
+        setImportNote(`imported ${file.name} — buffer replaced`);
+      }
+    };
+    reader.onerror = () => {
+      setImportNote(`could not read ${file.name}`);
+    };
+    reader.readAsText(file);
+  };
 
   const runAudit = useCallback(async () => {
     setBusy("audit");
@@ -115,6 +152,8 @@ export default function Workspace() {
     setView("workspace");
     setSpecTab(tab);
   };
+
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const dirty = report !== null && prdMarkdown !== auditedPrd;
   const score = report?.alignment_score.overall_score;
@@ -240,6 +279,24 @@ export default function Workspace() {
             placeholder="PROJECT_SPEC.md"
           />
         </label>
+        <button
+          type="button"
+          className="nav-item"
+          onClick={() => fileRef.current?.click()}
+        >
+          Import spec file…
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".md,.markdown,.mdx,text/markdown"
+          style={{ display: "none" }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) importSpec(file);
+            e.target.value = "";
+          }}
+        />
         {repoMap ? (
           <div className="rail-meta">
             {repoMap.indexed_files.length} files indexed
@@ -247,6 +304,15 @@ export default function Workspace() {
         ) : (
           <div className="rail-meta">not indexed</div>
         )}
+        {importNote ? <div className="rail-meta">{importNote}</div> : null}
+
+        <button
+          type="button"
+          className="nav-item"
+          onClick={() => setShowOnboard(true)}
+        >
+          Setup guide
+        </button>
 
         <div className="rail-footer">pmcursor · ui 0.3.0 · api v1</div>
       </nav>
@@ -350,6 +416,75 @@ export default function Workspace() {
           {view === "publish" ? <PublishView /> : null}
         </main>
       </div>
+
+      {showOnboard ? (
+        <div
+          className="onboard-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="onboard-heading"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) dismissOnboard();
+          }}
+        >
+          <div className="onboard">
+            <h2 id="onboard-heading">Verify a spec in three steps</h2>
+            <p className="sub">
+              PMCursor audits a spec against the contracts it finds in a
+              repository — including whether its citations are real.
+            </p>
+
+            <div className="onboard-step">
+              <span className="n">1</span>
+              <div>
+                <h3>Point at a repository</h3>
+                <p>
+                  Set <strong>Repo root</strong> in the rail — the API server
+                  indexes models, routes, telemetry, and ADRs from that path
+                  when an audit runs.
+                </p>
+              </div>
+            </div>
+
+            <div className="onboard-step">
+              <span className="n">2</span>
+              <div>
+                <h3>Load a spec</h3>
+                <p>
+                  Edit the buffer in the Living PRD tab, or import a markdown
+                  file from disk — the buffer is sent to the API, not read
+                  from the repo.
+                </p>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => fileRef.current?.click()}
+                >
+                  Import spec file…
+                </button>
+              </div>
+            </div>
+
+            <div className="onboard-step">
+              <span className="n">3</span>
+              <div>
+                <h3>Run the audit</h3>
+                <p>
+                  <strong>Run audit</strong> indexes the repo and reports
+                  drift, missing contracts, and fabricated citations. The
+                  VERIFY and RELEASE sections run the deeper checks.
+                </p>
+              </div>
+            </div>
+
+            <div className="onboard-actions">
+              <button type="button" className="btn" onClick={dismissOnboard}>
+                Start verifying
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
