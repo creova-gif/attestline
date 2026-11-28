@@ -383,11 +383,16 @@ def _parse_simple_yaml(text: str) -> dict[str, Any]:
         parsed_lines.append((indent, no_comment.strip()))
 
     for idx, (indent, content) in enumerate(parsed_lines):
-        while len(stack) > 1 and stack[-1][0] >= indent:
+        # Block sequences may sit at the same indentation as their parent key
+        # (`required:` followed by `- item` flush-left), so a `- ` line only
+        # closes containers recorded at a strictly deeper indent; key lines
+        # close same-indent containers as usual.
+        is_list_item = content.startswith("- ")
+        while len(stack) > 1 and stack[-1][0] >= indent + (1 if is_list_item else 0):
             stack.pop()
         parent = stack[-1][1]
 
-        if content.startswith("- "):
+        if is_list_item:
             item_val = _unquote_yaml_scalar(content[2:])
             if isinstance(parent, list):
                 parent.append(item_val)
@@ -414,7 +419,7 @@ def _parse_simple_yaml(text: str) -> dict[str, Any]:
 
         next_is_list = (
             idx + 1 < len(parsed_lines)
-            and parsed_lines[idx + 1][0] > indent
+            and parsed_lines[idx + 1][0] >= indent
             and parsed_lines[idx + 1][1].startswith("- ")
         )
         container: dict[str, Any] | list[Any] = [] if next_is_list else {}
