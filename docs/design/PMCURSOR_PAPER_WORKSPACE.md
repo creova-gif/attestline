@@ -13,18 +13,27 @@
 17 Docs & DX · 18 Social & Launch · 19 Accessibility · 20 Engineering Handoff ·
 21 Archived Explorations
 
-## Built so far
-- **Design tokens:** 79 tokens in-file (colors incl. 8-state semantic ramp,
-  fonts, sizes, weights, spacing, radii, tracking, leading, breakpoints,
-  containers, opacity) — mirrors `brand/tokens/PMCURSOR_DESIGN_TOKENS.json`.
-- **00 / Cover:** dark cover artboard — turnstile mark, wordmark,
-  "Spec. Verify. Ship."
-- **14 / Living PRD workspace:** hi-fi 1440×900 screen — nav rail, topbar
-  (indexed/stale chips + alignment 76/100 + actions), spec pane with
-  REQ cards (verified/drift/blocking) + citation pills, API surface rows,
-  evidence inspector with drift code block, blocking card, edge-case
-  checklist, and the lavender "Generated — unverified" AI treatment.
-  All data labeled illustrative.
+## Built — full kit, all 22 pages populated
+- **Design tokens:** 79 tokens in-file — mirrors `brand/tokens/PMCURSOR_DESIGN_TOKENS.json`.
+- **00 Cover** · **01 Product Strategy** (category/promise/position, naming risk)
+- **02 Brand Research** (competitor landscape + white space) · **03 Creative
+  Directions** (A adopted, B grafted, C retired) · **04 Brand Identity**
+  (turnstile rationale, tagline, voice, AI-content rule)
+- **05 Logo System** (3 variants rendered natively + usage rules) ·
+  **06 Color & Typography** (palette + semantic ramp + 4-font type scale)
+- **07 Iconography** (glyph set) · **08 Design Tokens** (3-tier token map +
+  delivery) · **09 Core Components** (buttons, chips, inputs, nav, cards,
+  citation pills w/ specs) · **10 Technical Components** (evidence card, diff,
+  AI note treatment, provenance states, score badge)
+- **11 Application Shell** (anatomy diagram + responsive) · **12 User Journeys**
+  (4 flows) · **13 Wireframes** (4 lo-fi frames)
+- **14 Living PRD workspace** — flagship hi-fi screen · **15 Prototypes**
+  (links to in-repo HTML prototypes + live CLI)
+- **16 Marketing hero** (nav, headline, install CTA, terminal card) ·
+  **17 Docs & DX** · **18 Social & Launch** (social card, README spec,
+  launch copy) · **19 Accessibility** (contrast ratios, state=mark+color,
+  mechanics) · **20 Engineering Handoff** (assets, priorities, invariants) ·
+  **21 Archive** (Direction C)
 
 ## Conventions
 - SVG marks are native Paper vector nodes (editable, not flattened).
