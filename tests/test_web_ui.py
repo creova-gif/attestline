@@ -56,12 +56,14 @@ def test_ui_types_mirror_backend_models() -> None:
 
 
 def test_ui_pages_render_split_panes() -> None:
-    page = (_UI_ROOT / "app/page.tsx").read_text()
-    assert "Workspace" in page
+    workspace_page = (_UI_ROOT / "app/workspace/page.tsx").read_text()
+    assert "Workspace" in workspace_page
+    landing_page = (_UI_ROOT / "app/page.tsx").read_text()
+    assert "/workspace" in landing_page
     spec_pane = (_UI_ROOT / "components/SpecPane.tsx").read_text()
     contracts_pane = (_UI_ROOT / "components/ContractsPane.tsx").read_text()
     assert "Living PRD" in spec_pane
-    assert "Repository Contracts" in contracts_pane
+    assert "Repository contracts" in contracts_pane
 
 
 def test_ui_gitignore_excludes_build_artifacts() -> None:
