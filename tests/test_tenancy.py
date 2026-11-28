@@ -12,6 +12,7 @@ from pmcursor.tenancy import (
     OrgRegistryError,
     SQLiteOrgRegistry,
     default_org_registry,
+    migrate_registry,
     org_registry_for_path,
 )
 
@@ -560,3 +561,66 @@ def test_backend_selection(tmp_path: Path) -> None:
     assert default_org_registry({}) is None
     with pytest.raises(OrgRegistryError):
         org_registry_for_path(tmp_path / "c.json", "banana")
+
+
+def _assert_org_semantics_equal(src: OrgRegistry | SQLiteOrgRegistry, dest: OrgRegistry | SQLiteOrgRegistry, org_id: str) -> None:
+    src_org = src.get_org(org_id)
+    dest_org = dest.get_org(org_id)
+    assert src_org is not None and dest_org is not None
+    assert (src_org.org_id, src_org.name, src_org.workspace_roots) == (
+        dest_org.org_id,
+        dest_org.name,
+        dest_org.workspace_roots,
+    )
+    assert sorted(
+        (k.key_id, k.key_hash, k.label, k.revoked, k.last_used_at)
+        for k in src_org.keys
+    ) == sorted(
+        (k.key_id, k.key_hash, k.label, k.revoked, k.last_used_at)
+        for k in dest_org.keys
+    )
+
+
+def test_migrate_file_to_sqlite_preserves_org_state(tmp_path: Path) -> None:
+    file_reg = _registry(tmp_path)
+    _, key = file_reg.create_org("Acme Corp")
+    file_reg.issue_key("acme-corp", label="ci")
+    file_reg.add_workspace_root("acme-corp", str(tmp_path))
+    file_reg.resolve_key(key)  # stamps last_used_at
+    org = file_reg.get_org("acme-corp")
+    assert org is not None
+    file_reg.revoke_key(org.keys[1].key_id)
+
+    lite_dest = _sqlite_registry(tmp_path)
+    assert migrate_registry(file_reg, lite_dest) == 1
+
+    _assert_org_semantics_equal(file_reg, lite_dest, "acme-corp")
+    # Plaintext key still resolves on the migrated store (hash preserved).
+    assert lite_dest.resolve_key(key) == "acme-corp"
+
+
+def test_migrate_sqlite_to_file_preserves_org_state(tmp_path: Path) -> None:
+    lite_reg = _sqlite_registry(tmp_path)
+    _, key = lite_reg.create_org("Beta")
+    lite_reg.add_workspace_root("beta", str(tmp_path))
+
+    file_dest = _registry(tmp_path)
+    assert migrate_registry(lite_reg, file_dest) == 1
+
+    _assert_org_semantics_equal(lite_reg, file_dest, "beta")
+    assert file_dest.resolve_key(key) == "beta"
+
+
+def test_migrate_refuses_nonempty_dest(tmp_path: Path) -> None:
+    src = _registry(tmp_path)
+    src.create_org("Acme")
+    dest = _sqlite_registry(tmp_path)
+    dest.create_org("Existing")
+    with pytest.raises(OrgRegistryError, match="not empty"):
+        migrate_registry(src, dest)
+
+
+def test_migrate_empty_source_is_noop(tmp_path: Path) -> None:
+    src = _registry(tmp_path)
+    dest = _sqlite_registry(tmp_path)
+    assert migrate_registry(src, dest) == 0
