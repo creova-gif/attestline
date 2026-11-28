@@ -61,3 +61,27 @@ def test_security_workflow_has_expected_triggers_and_scanners() -> None:
     assert 'python-version: "3.12"' in content
     assert "ruff check --select S src indexer api web" in content
     assert "pip-audit" in content
+
+
+def test_all_github_actions_are_sha_pinned() -> None:
+    """Every `uses:` in workflows and composite actions pins a full commit SHA.
+
+    Floating major tags are retargetable: a compromised or force-pushed tag
+    would silently change the code CI runs. Local `./` references are exempt
+    (they resolve within the checkout).
+    """
+    github_dir = REPO_ROOT / ".github"
+    action_files = sorted(github_dir.glob("workflows/*.yml")) + sorted(
+        github_dir.glob("actions/*/action.yml")
+    )
+    assert action_files, "No workflow or composite action files found"
+    for path in action_files:
+        for match in re.finditer(
+            r"uses:\s*([^\s#]+)", path.read_text(encoding="utf-8")
+        ):
+            ref = match.group(1).strip("'\"")
+            if ref.startswith("./"):
+                continue
+            assert re.search(r"@[0-9a-f]{40}$", ref), (
+                f"{path.relative_to(REPO_ROOT)}: unpinned action {ref}"
+            )

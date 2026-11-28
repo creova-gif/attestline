@@ -21,6 +21,7 @@ All notable changes to PMCursor are documented in this file.
 - The dependency-free YAML fallback used for OpenAPI `.yaml` specs now parses block sequences flush-left under their parent key (valid YAML: `required:` followed by `- item` at the same indent) — `required` lists written that way were silently dropped, marking every field optional in extracted model contracts.
 - `.env.example` now covers `PMCURSOR_BQ_EVENT_COLUMN` and `PMCURSOR_BQ_PROPERTIES_COLUMN`.
 - Security audit events (`pmcursor.audit`) fired inside a request now carry `request_id=` matching the `X-Request-ID` response header and the JSON request log line, so auth failures, denials, and rate-limit events correlate end-to-end.
+- The `pmcursor-drift` composite action now SHA-pins `actions/setup-python` like the workflows do, and a governance test requires a full commit SHA on every `uses:` across `.github/workflows/` and `.github/actions/` so floating tags can't be added back.
 
 ## [0.3.0] - 2026-11-28
 
