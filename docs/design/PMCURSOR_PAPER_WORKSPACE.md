@@ -27,11 +27,13 @@
   AI note treatment, provenance states, score badge)
 - **11 Application Shell** (anatomy diagram + responsive) · **12 User Journeys**
   (4 flows) · **13 Wireframes** (4 lo-fi frames)
-- **14 Hi-fi screens** — Living PRD workspace, Drift Findings (filter bar +
-  severity-sorted rows + citation treatments), Release Readiness (score ring,
-  SHIP gate, coverage bars) · **15 Prototypes**
+- **11 Mobile shell 390** — collapsed rail, spec cards, evidence bottom-sheet
+- **14 Hi-fi screens (4)** — Living PRD workspace, Drift Findings, Release
+  Readiness (score ring, SHIP gate, coverage bars), Onboarding step 1
+- **15 Prototypes**
   (links to in-repo HTML prototypes + live CLI)
-- **16 Marketing hero** (nav, headline, install CTA, terminal card) ·
+- **16 Marketing** — hero (nav, headline, install CTA, terminal card) +
+  Features section (3 numbered features w/ terminal cards, AI-honesty block) ·
   **17 Docs & DX** · **18 Social & Launch** (social card, README spec,
   launch copy) · **19 Accessibility** (contrast ratios, state=mark+color,
   mechanics) · **20 Engineering Handoff** (assets, priorities, invariants) ·
