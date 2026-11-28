@@ -23,6 +23,7 @@ export default function PublishView() {
   const run = useCallback(async () => {
     setBusy(true);
     setError(null);
+    setResult(null);
     try {
       setResult(
         await publishRelease({
@@ -62,7 +63,7 @@ export default function PublishView() {
             Provider
             <select
               value={provider}
-              onChange={(e) => setProvider(e.target.value as PublishProvider)}
+              onChange={(e) => { setProvider(e.target.value as PublishProvider); setResult(null); }}
             >
               <option value="github">github</option>
               <option value="linear">linear</option>
@@ -74,7 +75,7 @@ export default function PublishView() {
             <input
               type="text"
               value={target}
-              onChange={(e) => setTarget(e.target.value)}
+              onChange={(e) => { setTarget(e.target.value); setResult(null); }}
               placeholder={TARGET_HINT[provider]}
             />
           </label>
@@ -84,7 +85,7 @@ export default function PublishView() {
               <input
                 type="text"
                 value={jiraBaseUrl}
-                onChange={(e) => setJiraBaseUrl(e.target.value)}
+                onChange={(e) => { setJiraBaseUrl(e.target.value); setResult(null); }}
                 placeholder="https://org.atlassian.net"
               />
             </label>
@@ -97,7 +98,7 @@ export default function PublishView() {
             className="prd-source"
             rows={8}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => { setBody(e.target.value); setResult(null); }}
             placeholder="Markdown comment to post — e.g. the generated ticket comment or release notes"
           />
         </label>
@@ -106,7 +107,7 @@ export default function PublishView() {
           <input
             type="checkbox"
             checked={dryRun}
-            onChange={(e) => setDryRun(e.target.checked)}
+            onChange={(e) => { setDryRun(e.target.checked); setResult(null); }}
           />
           Dry run — preview only, nothing is posted
         </label>

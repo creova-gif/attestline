@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getDashboard } from "@/lib/api";
 import type { OrgDashboardSummary } from "@/lib/types";
 
@@ -14,16 +14,24 @@ export default function ReadinessView({
   const [summary, setSummary] = useState<OrgDashboardSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setBusy(true);
     setError(null);
     try {
-      setSummary(await getDashboard({ repo_root: repoRoot, prd_path: prdPath }));
+      const next = await getDashboard({
+        repo_root: repoRoot,
+        prd_path: prdPath,
+      });
+      if (requestId === latestRequest.current) setSummary(next);
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : String(exc));
+      if (requestId === latestRequest.current) {
+        setError(exc instanceof Error ? exc.message : String(exc));
+      }
     } finally {
-      setBusy(false);
+      if (requestId === latestRequest.current) setBusy(false);
     }
   }, [repoRoot, prdPath]);
 

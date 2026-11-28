@@ -84,6 +84,20 @@ export default function Workspace() {
     }
   }, []);
 
+  const onboardRef = useRef<HTMLDivElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!showOnboard) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    onboardRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dismissOnboard();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showOnboard]);
+
   const dismissOnboard = () => {
     setShowOnboard(false);
     try {
@@ -91,6 +105,7 @@ export default function Workspace() {
     } catch {
       // ignore
     }
+    prevFocusRef.current?.focus();
   };
 
   const importSpec = (file: File) => {
@@ -390,7 +405,12 @@ export default function Workspace() {
           <div
             style={{ display: view === "requirements" ? "contents" : "none" }}
           >
-            <RequirementsView prdMarkdown={prdMarkdown} report={report} />
+            {/* Stale audit + edited buffer must not mark new reqs verified —
+                pass no report until the audit matches the buffer. */}
+            <RequirementsView
+              prdMarkdown={prdMarkdown}
+              report={dirty ? null : report}
+            />
           </div>
           <div style={{ display: view === "readiness" ? "contents" : "none" }}>
             <ReadinessView repoRoot={repoRoot} prdPath={prdPath} />
@@ -434,7 +454,7 @@ export default function Workspace() {
             if (e.target === e.currentTarget) dismissOnboard();
           }}
         >
-          <div className="onboard">
+          <div className="onboard" ref={onboardRef} tabIndex={-1}>
             <h2 id="onboard-heading">Verify a spec in three steps</h2>
             <p className="sub">
               PMCursor audits a spec against the contracts it finds in a

@@ -100,8 +100,8 @@ export default function Page() {
       <footer className="landing-footer">
         <p>
           Local-first — the spec stays on this machine unless you explicitly
-          publish. Deterministic checks are labeled; LLM output is always
-          marked ai-assisted.
+          publish. Claude mode sends drift findings to Anthropic. Deterministic
+          checks are labeled; LLM output is always marked ai-assisted.
         </p>
         <p className="mono">pmcursor · ui 0.3.0 · api v1</p>
       </footer>

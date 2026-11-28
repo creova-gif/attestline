@@ -1,17 +1,15 @@
 @import "./tokens.css";
 
-:root {
-  --pmc-font-display: var(--font-grotesk), "Space Grotesk", sans-serif;
-  --pmc-font-ui: var(--font-inter), Inter, system-ui, sans-serif;
-  --pmc-font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace,
-    SFMono-Regular, Menlo, monospace;
-}
-
 * {
   box-sizing: border-box;
 }
 
 body {
+  /* Font aliases resolve here, where next/font attaches --font-* */
+  --pmc-font-display: var(--font-grotesk), "Space Grotesk", sans-serif;
+  --pmc-font-ui: var(--font-inter), Inter, system-ui, sans-serif;
+  --pmc-font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace,
+    SFMono-Regular, Menlo, monospace;
   margin: 0;
   background: var(--pmc-bg-canvas);
   color: var(--pmc-text-primary);
