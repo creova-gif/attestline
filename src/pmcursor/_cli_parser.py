@@ -671,16 +671,26 @@ def build_parser() -> argparse.ArgumentParser:
             "  python3 -m pmcursor.cli orgs create --name Acme\n"
             "  python3 -m pmcursor.cli orgs list --json\n"
             "  python3 -m pmcursor.cli orgs issue-key --org-id acme --label ci\n"
-            "  python3 -m pmcursor.cli orgs revoke-key --key-id ab12cd34"
+            "  python3 -m pmcursor.cli orgs revoke-key --key-id ab12cd34\n"
+            "  python3 -m pmcursor.cli orgs migrate --to sqlite --to-store .pmcursor/orgs.db"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     orgs_parser.add_argument(
         "action",
-        choices=["create", "list", "issue-key", "revoke-key", "add-root", "remove-root"],
+        choices=[
+            "create",
+            "list",
+            "issue-key",
+            "revoke-key",
+            "add-root",
+            "remove-root",
+            "migrate",
+        ],
         help="create: register an org and print its first key; list: show orgs; "
         "issue-key: mint an additional key; revoke-key: revoke a key by id; "
-        "add-root/remove-root: manage org workspace roots (per-tenant repo access)",
+        "add-root/remove-root: manage org workspace roots (per-tenant repo access); "
+        "migrate: copy the registry to another backend preserving key hashes",
     )
     orgs_parser.add_argument(
         "--store",
@@ -719,6 +729,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--label",
         default="",
         help="Key label (issue-key action)",
+    )
+    orgs_parser.add_argument(
+        "--to",
+        choices=["file", "sqlite"],
+        default=None,
+        help="Destination backend (migrate action)",
+    )
+    orgs_parser.add_argument(
+        "--to-store",
+        type=Path,
+        default=None,
+        help="Destination store path — must be empty (migrate action)",
     )
     orgs_parser.add_argument(
         "--json",

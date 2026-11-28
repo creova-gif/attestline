@@ -141,6 +141,8 @@ class OrgStore(Protocol):
 
     def resolve_key(self, token: str, *, record_use: bool = True) -> str | None: ...
 
+    def import_org(self, org: Org) -> None: ...
+
 
 class OrgRegistry:
     """File-backed registry of organizations and their API keys."""
@@ -219,6 +221,14 @@ class OrgRegistry:
     def get_org(self, org_id: str) -> Org | None:
         with self._lock:
             return self._orgs.get(org_id)
+
+    def import_org(self, org: Org) -> None:
+        """Insert a fully-formed org, preserving key hashes (backend migration)."""
+        with self._lock:
+            if org.org_id in self._orgs:
+                raise OrgRegistryError(f"org {org.org_id!r} already exists")
+            self._orgs[org.org_id] = org
+            self._save()
 
     def create_org(self, name: str, org_id: str | None = None) -> tuple[Org, str]:
         """Create an org and return it with its first plaintext API key."""
@@ -505,6 +515,45 @@ class SQLiteOrgRegistry:
             )
             return None if row is None else self._org_from_rows(row)
 
+    def import_org(self, org: Org) -> None:
+        """Insert a fully-formed org, preserving key hashes (backend migration)."""
+        with self._lock:
+            try:
+                self._conn.execute("BEGIN IMMEDIATE")
+                self._conn.execute(
+                    "INSERT INTO orgs(org_id, name, created_at) VALUES (?, ?, ?)",
+                    (org.org_id, org.name, org.created_at),
+                )
+                for key in org.keys:
+                    self._conn.execute(
+                        "INSERT INTO org_keys"
+                        "(key_id, org_id, key_hash, label, created_at,"
+                        " last_used_at, revoked) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            key.key_id,
+                            org.org_id,
+                            key.key_hash,
+                            key.label,
+                            key.created_at,
+                            key.last_used_at,
+                            int(key.revoked),
+                        ),
+                    )
+                for root in org.workspace_roots:
+                    self._conn.execute(
+                        "INSERT INTO org_roots(org_id, root) VALUES (?, ?)",
+                        (org.org_id, root),
+                    )
+                self._conn.execute("COMMIT")
+            except sqlite3.IntegrityError as exc:
+                self._rollback()
+                raise OrgRegistryError(
+                    f"org {org.org_id!r} already exists"
+                ) from exc
+            except sqlite3.Error as exc:
+                self._rollback()
+                raise OrgRegistryError(f"import_org failed: {exc}") from exc
+
     def create_org(self, name: str, org_id: str | None = None) -> tuple[Org, str]:
         """Create an org and return it with its first plaintext API key."""
         resolved_id = _resolve_org_id(name, org_id)
@@ -653,6 +702,30 @@ class SQLiteOrgRegistry:
                 except sqlite3.Error as exc:
                     raise OrgRegistryError(f"resolve_key failed: {exc}") from exc
             return str(row[0])
+
+
+def migrate_registry(source: OrgStore, dest: OrgStore) -> int:
+    """Copy every org from ``source`` into an empty ``dest``; returns the count.
+
+    Key hashes, labels, revocation, ``last_used_at``, and workspace roots carry
+    over, so existing plaintext ``pmk_`` keys keep resolving after a backend
+    switch (file ↔ SQLite). ``dest`` must be empty — merging is refused to
+    keep the operation predictable. A mid-copy failure leaves ``dest``
+    partially populated; re-run against a fresh store.
+    """
+    orgs = source.list_orgs()
+    if dest.list_orgs():
+        raise OrgRegistryError(
+            "destination org store is not empty; refusing to merge"
+        )
+    for org in orgs:
+        dest.import_org(org)
+    logger.info(
+        "event=org_store_migrated orgs=%d keys=%d",
+        len(orgs),
+        sum(len(o.keys) for o in orgs),
+    )
+    return len(orgs)
 
 
 def org_registry_for_path(

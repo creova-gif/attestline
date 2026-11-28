@@ -35,5 +35,6 @@ This roadmap tracks completed engineering milestones and upcoming platform capab
 | `M25` | Ops & Repo Hardening | `/metrics` gated to admin (cross-tenant counter leak fix), `.env.example` full env surface, compose org-store volume + `/orgs` image dir, Dependabot `npm`/`docker`, CI `docker` build job, SECURITY.md 0.2.x + new controls. ADR-008. |
 | `M26` | Security Audit Logging | Dedicated `pmcursor.audit` logger at every security-decision point: `auth_failure`, `admin_denied`, `repo_root_denied`, `rate_limited`, `webhook_signature_invalid`, `org_*` lifecycle. Credential-free fields enforced by test. ADR-009. |
 | `M27` | Per-Org Workspace Roots | `Org.workspace_roots` + `orgs add-root|remove-root`: org keys reach only admin-granted repo roots (empty = deny all), layered under global workspace containment. `repo_root_denied` audit events. ADR-010. |
+| `M28` | SQLite Org-Registry Backend | `SQLiteOrgRegistry` implements the `OrgStore` protocol (WAL + busy_timeout, `BEGIN IMMEDIATE` multi-statement mutations, indexed key resolution, `quick_check` probe for `/readyz`); `PMCURSOR_ORG_BACKEND` selects file or sqlite; `run_server` allows `WEB_CONCURRENCY>1` on sqlite; `pmcursor doctor` reports org-store health. ADR-011. |
 
-Completed `M1`–`M27`. In flight: the billing/accounts layer.
+Completed `M1`–`M28`. In flight: the billing/accounts layer.

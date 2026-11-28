@@ -52,7 +52,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | Method | Path | Auth | Description | Response Type |
 |:---|:---|:---|:---|:---|
 | `GET` | `/health` | None | Liveness probe (`{"status": "ok"}`) | `application/json` |
-| `GET` | `/readyz` | None | Readiness probe reporting `cached_repos` count | `application/json` |
+| `GET` | `/readyz` | None | Readiness probe reporting `cached_repos` (and `org_store` health when `PMCURSOR_ORG_STORE` is set); returns 503 while a configured dependency is unreadable | `application/json` |
 | `GET` | `/v1/whoami` | Token | Resolve the presented credential (`admin`, `org-key` + `org_id`, or `open` when no auth is configured) | `application/json` |
 | `GET` | `/metrics` | Admin | Prometheus counters/gauges (`pmcursor_http_requests_total`, `pmcursor_http_errors_total`, `pmcursor_rate_limited_total`, `pmcursor_webhook_duplicates_total`, `pmcursor_repo_cache_entries`, `pmcursor_repo_cache_hits_total`, `pmcursor_repo_cache_misses_total`) | `text/plain; version=0.0.4` |
 | `POST` | `/v1/drift/audit` | Token | Audit PRD markdown against indexed repository contracts | `DriftReport` (JSON) |

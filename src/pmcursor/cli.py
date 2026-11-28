@@ -55,6 +55,7 @@ from pmcursor.tenancy import (
     ENV_ORG_STORE,
     OrgRegistryError,
     default_org_registry,
+    migrate_registry,
     org_registry_for_path,
 )
 from pmcursor.tickets import audit_ticket_against_repo
@@ -939,6 +940,36 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         try:
             registry = org_registry_for_path(store_path, args.backend)
+            if args.action == "migrate":
+                if args.to is None or args.to_store is None:
+                    print(
+                        "Error: --to and --to-store are required for the "
+                        "migrate action.\n"
+                        "  Try: python3 -m pmcursor.cli orgs migrate --to "
+                        "sqlite --to-store .pmcursor/orgs.db",
+                        file=sys.stderr,
+                    )
+                    return 2
+                dest = org_registry_for_path(args.to_store, args.to)
+                imported = migrate_registry(registry, dest)
+                if args.json:
+                    print(
+                        json.dumps(
+                            {
+                                "orgs_imported": imported,
+                                "from_store": str(registry.store_path),
+                                "to_backend": args.to,
+                                "to_store": str(dest.store_path),
+                            },
+                            indent=2,
+                        )
+                    )
+                else:
+                    print(
+                        f"Migrated {imported} org(s) "
+                        f"{registry.store_path} -> {dest.store_path} ({args.to})"
+                    )
+                return 0
             if args.action == "create":
                 if not args.name.strip():
                     print(
