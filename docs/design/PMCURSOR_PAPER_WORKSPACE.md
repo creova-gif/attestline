@@ -19,21 +19,25 @@
 - **02 Brand Research** (competitor landscape + white space) · **03 Creative
   Directions** (A adopted, B grafted, C retired) · **04 Brand Identity**
   (turnstile rationale, tagline, voice, AI-content rule)
-- **05 Logo System** (3 variants rendered natively + usage rules) ·
+- **05 Logo System** (3 variants + usage rules + construction grid +
+  app-icon/favicon previews) ·
   **06 Color & Typography** (palette + semantic ramp + 4-font type scale)
 - **07 Iconography** (glyph set) · **08 Design Tokens** (3-tier token map +
   delivery) · **09 Core Components** (buttons, chips, inputs, nav, cards,
-  citation pills w/ specs) · **10 Technical Components** (evidence card, diff,
+  citation pills w/ specs + tabs, alerts, toggle, metric numerals) ·
+  **10 Technical Components** (evidence card, diff,
   AI note treatment, provenance states, score badge)
 - **11 Application Shell** (anatomy diagram + responsive) · **12 User Journeys**
   (4 flows) · **13 Wireframes** (4 lo-fi frames)
 - **11 Mobile shell 390** — collapsed rail, spec cards, evidence bottom-sheet
-- **14 Hi-fi screens (4)** — Living PRD workspace, Drift Findings, Release
-  Readiness (score ring, SHIP gate, coverage bars), Onboarding step 1
+- **14 Hi-fi screens (5)** — Living PRD, Drift Findings, Release Readiness,
+  Onboarding step 1, Evidence Inspector (finding detail + provenance +
+  live code panel w/ struck-through fabricated line)
 - **15 Prototypes**
   (links to in-repo HTML prototypes + live CLI)
 - **16 Marketing** — hero (nav, headline, install CTA, terminal card) +
-  Features section (3 numbered features w/ terminal cards, AI-honesty block) ·
+  Features section (3 features + AI-honesty block) + Install/Footer
+  (command block, trust signals, footer) ·
   **17 Docs & DX** · **18 Social & Launch** (social card, README spec,
   launch copy) · **19 Accessibility** (contrast ratios, state=mark+color,
   mechanics) · **20 Engineering Handoff** (assets, priorities, invariants) ·
