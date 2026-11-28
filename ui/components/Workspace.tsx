@@ -371,49 +371,56 @@ export default function Workspace() {
         ) : null}
 
         <main id="main-workspace" className="split">
-          {view === "workspace" ? (
-            <>
-              <SpecPane
-                prdMarkdown={prdMarkdown}
-                onPrdChange={setPrdMarkdown}
-                report={report}
-                checklist={checklist}
-                activeTab={specTab}
-                onTabChange={setSpecTab}
-              />
-              <ContractsPane repoMap={repoMap} />
-            </>
-          ) : null}
-          {view === "requirements" ? (
+          {/* All views stay mounted (display:contents/none) so per-view form
+              state — publish drafts, ticket fields, diffs — survives
+              navigation between surfaces. */}
+          <div
+            style={{ display: view === "workspace" ? "contents" : "none" }}
+          >
+            <SpecPane
+              prdMarkdown={prdMarkdown}
+              onPrdChange={setPrdMarkdown}
+              report={report}
+              checklist={checklist}
+              activeTab={specTab}
+              onTabChange={setSpecTab}
+            />
+            <ContractsPane repoMap={repoMap} />
+          </div>
+          <div
+            style={{ display: view === "requirements" ? "contents" : "none" }}
+          >
             <RequirementsView prdMarkdown={prdMarkdown} report={report} />
-          ) : null}
-          {view === "readiness" ? (
+          </div>
+          <div style={{ display: view === "readiness" ? "contents" : "none" }}>
             <ReadinessView repoRoot={repoRoot} prdPath={prdPath} />
-          ) : null}
-          {view === "notes" ? (
+          </div>
+          <div style={{ display: view === "notes" ? "contents" : "none" }}>
             <ReleaseNotesView
               repoRoot={repoRoot}
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
             />
-          ) : null}
-          {view === "flags" ? (
+          </div>
+          <div style={{ display: view === "flags" ? "contents" : "none" }}>
             <FlagsView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
-          ) : null}
-          {view === "telemetry" ? (
+          </div>
+          <div style={{ display: view === "telemetry" ? "contents" : "none" }}>
             <TelemetryView repoRoot={repoRoot} />
-          ) : null}
-          {view === "tickets" ? (
+          </div>
+          <div style={{ display: view === "tickets" ? "contents" : "none" }}>
             <TicketsView repoRoot={repoRoot} />
-          ) : null}
-          {view === "summary" ? (
+          </div>
+          <div style={{ display: view === "summary" ? "contents" : "none" }}>
             <SummaryView
               repoRoot={repoRoot}
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
             />
-          ) : null}
-          {view === "publish" ? <PublishView /> : null}
+          </div>
+          <div style={{ display: view === "publish" ? "contents" : "none" }}>
+            <PublishView />
+          </div>
         </main>
       </div>
 

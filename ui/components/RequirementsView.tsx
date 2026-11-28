@@ -84,8 +84,12 @@ function reqStatus(
     }, "low");
     return SEVERITY_CHIP[worst];
   }
+  // Positive evidence = a file:line citation, which is what the backend
+  // actually resolves; a bare filename claim stays unverified.
+  const checkable = req.citations.some((c) => /:\d+$/.test(c));
+  if (checkable) return { chip: "v", label: "verified" };
   return req.citations.length > 0
-    ? { chip: "v", label: "verified" }
+    ? { chip: "u", label: "unverified" }
     : { chip: "u", label: "uncited" };
 }
 

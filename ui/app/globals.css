@@ -65,6 +65,8 @@ body {
   display: flex;
   flex-direction: column;
   padding: 12px 8px;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .brand {

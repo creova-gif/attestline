@@ -29,8 +29,8 @@ const FEATURES: { title: string; body: string }[] = [
 
 const STEPS = [
   { cmd: "pip install pmcursor", note: "install the CLI" },
-  { cmd: "pmcursor index .", note: "index repo contracts" },
-  { cmd: "pmcursor drift --spec PROJECT_SPEC.md", note: "audit the spec" },
+  { cmd: "pmcursor index --repo .", note: "index repo contracts" },
+  { cmd: "pmcursor drift --prd PROJECT_SPEC.md", note: "audit the spec" },
 ];
 
 export default function Page() {

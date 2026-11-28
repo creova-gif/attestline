@@ -72,7 +72,7 @@ export default function ReleaseNotesView({
           <button
             type="button"
             className="btn"
-            disabled={busy}
+            disabled={busy || diffText.trim() === ""}
             onClick={() => void run()}
           >
             {busy ? "Generating…" : "Generate"}
@@ -81,7 +81,7 @@ export default function ReleaseNotesView({
 
         <h3 className="section-title">
           <label htmlFor="diff-source">
-            Diff text — optional, empty = full scope
+            Diff text — required to scope the notes
           </label>
         </h3>
         <textarea
@@ -102,7 +102,8 @@ export default function ReleaseNotesView({
 
         {!report ? (
           <p className="empty-note">
-            Generate release notes to see contract coverage against the spec.
+            Paste a unified diff (e.g. <code>git diff main...HEAD</code>) and
+            generate release notes scoped to the changed contracts.
           </p>
         ) : (
           <>
