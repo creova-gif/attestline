@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64" role="img" aria-label="PMCursor">
+  <title>PMCursor</title>
+  <g transform="translate(36,4)">
+    <rect x="3" y="4" width="2.5" height="16" fill="#B9F76B"/>
+    <rect x="8" y="7" width="13" height="2.5" fill="#F1F5EF"/>
+    <rect x="8" y="14.5" width="13" height="2.5" fill="#F1F5EF"/>
+  </g>
+  <text x="48" y="52" text-anchor="middle" font-family="'Space Grotesk','Geist',Inter,sans-serif" font-size="15" font-weight="600" letter-spacing="-0.3" fill="#F1F5EF">pmcursor</text>
+</svg>

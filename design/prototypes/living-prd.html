@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PMCursor — Living PRD workspace (design prototype)</title>
+<!--
+  HI-FI DESIGN PROTOTYPE — all data is illustrative, not live API output.
+  Direction A system + Direction B citation layer. Tokens: brand/tokens/pmcursor-tokens.css
+-->
+<style>
+:root{
+  --pmc-graphite:#101318;--pmc-slate:#20252D;--pmc-slate-raised:#2A3038;
+  --pmc-steel:#738399;--pmc-steel-strong:#93A1B5;--pmc-paper:#F1F5EF;
+  --pmc-signal:#B9F76B;--pmc-azure:#8AD8F0;--pmc-amber:#FFB454;
+  --pmc-red:#FF8585;--pmc-lav:#C4B5FD;
+  --ui:Inter,system-ui,sans-serif;--mono:'JetBrains Mono','SF Mono',monospace;
+  --border:rgba(241,245,239,.08);--border-strong:rgba(241,245,239,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--pmc-graphite);color:var(--pmc-paper);font-family:var(--ui);font-size:13px;height:100vh;display:flex;overflow:hidden}
+a{color:inherit}
+/* ---------- left rail ---------- */
+.rail{width:216px;min-width:216px;border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px 8px}
+.brand{display:flex;align-items:center;gap:8px;padding:4px 8px 16px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;letter-spacing:-.02em}
+.nav-sec{font:10px var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--pmc-steel);padding:14px 8px 6px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;color:var(--pmc-steel-strong);text-decoration:none;font-size:12.5px}
+.nav-item:hover{background:var(--pmc-slate)}
+.nav-item.active{background:var(--pmc-slate);color:var(--pmc-paper);box-shadow:inset 2px 0 0 var(--pmc-signal)}
+.nav-item .dot{width:6px;height:6px;border-radius:2px;background:var(--pmc-amber)}
+.cmdk{margin-top:auto;border:1px solid var(--border);border-radius:4px;padding:7px 10px;color:var(--pmc-steel);font-size:12px;display:flex;justify-content:space-between;cursor:pointer}
+.cmdk kbd{font:10px var(--mono);border:1px solid var(--border-strong);border-radius:3px;padding:1px 5px}
+/* ---------- main column ---------- */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:44px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 16px;font-family:var(--mono);font-size:11.5px;color:var(--pmc-steel-strong)}
+.topbar .crumb{color:var(--pmc-paper)}
+.chip{font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid;border-radius:3px;padding:2px 7px;display:inline-flex;align-items:center;gap:5px}
+.chip::before{content:"";width:6px;height:6px;border-radius:1px;background:currentColor}
+.chip.v{color:var(--pmc-signal);border-color:rgba(185,247,107,.35)}
+.chip.d{color:var(--pmc-amber);border-color:rgba(255,180,84,.35)}
+.chip.b{color:var(--pmc-red);border-color:rgba(255,133,133,.4)}
+.chip.u{color:var(--pmc-steel);border-color:rgba(115,131,153,.4)}
+.chip.ai{color:var(--pmc-lav);border-color:rgba(196,181,253,.4)}
+.score{margin-left:auto;display:flex;align-items:baseline;gap:6px;font-family:var(--mono)}
+.score b{font-size:18px;color:var(--pmc-amber);font-weight:600}
+.score small{color:var(--pmc-steel);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.topbar .btn{font:11px var(--ui);background:var(--pmc-signal);color:#101318;border:0;border-radius:4px;padding:6px 12px;font-weight:600;cursor:pointer}
+.topbar .btn.ghost{background:transparent;color:var(--pmc-steel-strong);border:1px solid var(--border-strong)}
+/* ---------- split workspace ---------- */
+.split{flex:1;display:flex;min-height:0}
+.pane-spec{flex:1.2;min-width:0;border-right:1px solid var(--border);display:flex;flex-direction:column}
+.pane-evidence{flex:1;min-width:0;display:flex;flex-direction:column;background:#0C0F13}
+.pane-head{height:36px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 16px;font:10px var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--pmc-steel)}
+.pane-head .tab{padding:6px 4px;color:var(--pmc-steel-strong);border-bottom:1px solid transparent}
+.pane-head .tab.on{color:var(--pmc-paper);border-bottom-color:var(--pmc-signal)}
+.scroll{flex:1;overflow:auto;padding:16px 20px}
+/* spec doc */
+.doc h1{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:600;letter-spacing:-.02em;margin-bottom:4px}
+.doc .meta{font:11px var(--mono);color:var(--pmc-steel);margin-bottom:20px}
+.doc h2{font-size:13px;font-weight:600;margin:22px 0 8px;color:var(--pmc-paper)}
+.doc p,.doc li{color:var(--pmc-steel-strong);line-height:1.65;font-size:13px}
+.doc ul{padding-left:18px}
+.req{border:1px solid var(--border);border-left:2px solid var(--pmc-signal);border-radius:4px;padding:10px 12px;margin:8px 0;background:var(--pmc-slate)}
+.req .rid{font:10px var(--mono);color:var(--pmc-steel);text-transform:uppercase;letter-spacing:.08em}
+.req.drift{border-left-color:var(--pmc-amber)}
+.req.blocking{border-left-color:var(--pmc-red)}
+code.cite{font:11px var(--mono);color:var(--pmc-azure);background:rgba(138,216,240,.08);border:1px solid rgba(138,216,240,.22);border-radius:3px;padding:0 5px;white-space:nowrap}
+code.cite.stale{color:var(--pmc-amber);border-color:rgba(255,180,84,.3);background:rgba(255,180,84,.07)}
+code.cite.bad{color:var(--pmc-red);border-color:rgba(255,133,133,.35);background:rgba(255,133,133,.07);text-decoration:line-through}
+/* evidence inspector */
+.ev-card{border:1px solid var(--border);border-radius:4px;margin:0 0 12px;background:var(--pmc-slate)}
+.ev-head{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:12px;font-weight:600}
+.ev-body{padding:0 12px 12px;color:var(--pmc-steel-strong);font-size:12px;line-height:1.6}
+.ev-code{font:11px var(--mono);background:#101318;border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin-top:8px;overflow-x:auto;color:var(--pmc-steel-strong)}
+.ev-code .k{color:var(--pmc-azure)}
+.ai-note{border:1px solid rgba(196,181,253,.3);border-left:2px solid var(--pmc-lav);border-radius:4px;padding:10px 12px;margin:0 0 12px;background:rgba(196,181,253,.04)}
+.ai-note .tag{font:9.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--pmc-lav);display:block;margin-bottom:6px}
+.ai-note p{color:var(--pmc-steel-strong);font-size:12px;line-height:1.6}
+.check{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--border);font-size:12px;color:var(--pmc-steel-strong)}
+.check input{margin-top:2px;accent-color:var(--pmc-signal)}
+/* resize grip */
+.grip{width:4px;cursor:col-resize;align-self:stretch;background:transparent}
+.grip:hover{background:rgba(185,247,107,.25)}
+.prototype{position:fixed;bottom:10px;right:12px;font:10px var(--mono);color:var(--pmc-steel);background:rgba(32,37,45,.9);border:1px solid var(--border);border-radius:3px;padding:3px 8px}
+</style>
+</head>
+<body>
+
+<nav class="rail" aria-label="Workspace navigation">
+  <div class="brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="2.5" height="16" fill="#B9F76B"/><rect x="8" y="7" width="13" height="2.5" fill="#F1F5EF"/><rect x="8" y="14.5" width="13" height="2.5" fill="#F1F5EF"/></svg>
+    pmcursor
+  </div>
+  <div class="nav-sec">Workspace</div>
+  <a class="nav-item active" href="#">Living PRD</a>
+  <a class="nav-item" href="#">Requirements</a>
+  <a class="nav-item" href="#">Drift findings <span class="dot" aria-label="3 open"></span></a>
+  <a class="nav-item" href="#">Edge cases</a>
+  <div class="nav-sec">Release</div>
+  <a class="nav-item" href="#">Readiness</a>
+  <a class="nav-item" href="#">Scope coverage</a>
+  <a class="nav-item" href="#">Release notes</a>
+  <div class="nav-sec">Repositories</div>
+  <a class="nav-item" href="#">creova-gif/pmcursor</a>
+  <a class="nav-item" href="#">indexer <span style="margin-left:auto;font:10px var(--mono);color:var(--pmc-steel)">a1b2c3d</span></a>
+  <button class="cmdk" type="button">Search / commands <kbd>⌘K</kbd></button>
+</nav>
+
+<div class="main">
+  <header class="topbar">
+    <span><span class="crumb">order-service</span> / PROJECT_SPEC.md</span>
+    <span class="chip v">indexed · a1b2c3d</span>
+    <span class="chip u">2 stale</span>
+    <div class="score"><small>alignment</small><b>76</b><small>/100</small></div>
+    <button class="btn ghost" type="button">History</button>
+    <button class="btn" type="button">Run audit</button>
+  </header>
+
+  <div class="split">
+    <!-- LEFT: living spec -->
+    <section class="pane-spec" aria-label="Living PRD editor">
+      <div class="pane-head">
+        <span class="tab on">Specification</span>
+        <span class="tab">Findings (3)</span>
+        <span class="tab">Checklist</span>
+        <span style="margin-left:auto">editable · req-ids on</span>
+      </div>
+      <div class="scroll doc">
+        <h1>Order Service — Product Spec</h1>
+        <p class="meta">REQ-DOC-001 · rev 14 · verified against creova-gif/pmcursor @ a1b2c3d · indexed 12 min ago</p>
+
+        <h2>Data model</h2>
+        <div class="req">
+          <span class="rid">REQ-001 · verified</span>
+          <p><code>Order</code> in <code class="cite">src/models.py:12</code> with fields <code class="cite">order_id: str</code>, <code class="cite">total_cents: int</code></p>
+        </div>
+        <div class="req drift">
+          <span class="rid">REQ-002 · drift detected</span>
+          <p><code>currency: str</code> cited at <code class="cite stale">src/models.py:18</code> — field exists but line shifted to <code class="cite">src/models.py:21</code></p>
+        </div>
+        <div class="req blocking">
+          <span class="rid">REQ-003 · blocking</span>
+          <p><code>discount_pct: float</code> cited at <code class="cite bad">src/models.py:24</code> — no such field in indexed model</p>
+        </div>
+
+        <h2>API surface</h2>
+        <ul>
+          <li><code>GET /orders/{order_id}</code> returns <code>Order</code> — <code class="cite">src/routes.py:44</code></li>
+          <li><code>POST /orders</code> emits telemetry <code>order.created</code> — <code class="cite">src/routes.py:61</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="grip" role="separator" aria-label="Resize panes" aria-orientation="vertical"></div>
+
+    <!-- RIGHT: evidence inspector -->
+    <aside class="pane-evidence" aria-label="Evidence inspector">
+      <div class="pane-head">
+        <span class="tab on">Evidence</span>
+        <span class="tab">Contracts</span>
+        <span class="tab">ADRs</span>
+        <span style="margin-left:auto">repo @ a1b2c3d</span>
+      </div>
+      <div class="scroll">
+        <div class="ev-card">
+          <div class="ev-head"><span class="chip d">drift</span> REQ-002 — citation shifted</div>
+          <div class="ev-body">
+            Deterministic finding · index v3
+            <div class="ev-code"><span class="k">class</span> Order(BaseModel):<br>&nbsp;&nbsp;order_id: str&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--pmc-steel)"># :13</span><br>&nbsp;&nbsp;total_cents: int&nbsp;<span style="color:var(--pmc-steel)"># :14</span><br>&nbsp;&nbsp;currency: str&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--pmc-amber)"># :21 ← spec cites :18</span></div>
+            <p style="margin-top:8px"><a href="#" style="color:var(--pmc-signal)">fix-prd</a> can repair: update citation → :21</p>
+          </div>
+        </div>
+
+        <div class="ev-card">
+          <div class="ev-head"><span class="chip b">blocking</span> REQ-003 — fabricated citation</div>
+          <div class="ev-body">
+            <code class="cite bad">discount_pct</code> not present in <code class="cite">src/models.py:12-23</code>. Either remove the requirement or index the repo containing it.
+          </div>
+        </div>
+
+        <div class="ai-note">
+          <span class="tag">◈ Generated — unverified</span>
+          <p>The missing <code>discount_pct</code> may relate to REQ-014 (promotions, unindexed). Confirm intent, then re-run audit. <em>This explanation is model output, not indexed evidence.</em></p>
+        </div>
+
+        <div class="ev-card">
+          <div class="ev-head"><span class="chip v">edge cases</span> generated checklist</div>
+          <div class="ev-body" style="padding-top:4px">
+            <label class="check"><input type="checkbox"> Negative <code>total_cents</code> rejected by <code class="cite">models.py:14</code></label>
+            <label class="check"><input type="checkbox"> Duplicate <code>order_id</code> → 409 in <code class="cite">routes.py:61</code></label>
+            <label class="check"><input type="checkbox"> <code>order.created</code> telemetry fires exactly once</label>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<span class="prototype">design prototype · illustrative data</span>
+</body>
+</html>
