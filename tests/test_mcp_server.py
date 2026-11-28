@@ -324,6 +324,52 @@ def test_mcp_server_missing_repo_dir_returns_is_error(tmp_path: Path) -> None:
     assert err_body["error_type"] == "FileNotFoundError"
 
 
+def test_mcp_server_unexpected_dispatch_error_returns_is_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A non-ValueError/OSError-family failure inside a tool call must
+    surface as an isError result, not kill the stdio server."""
+    repo = _build_sample_repo(tmp_path)
+    server = PMCursorMCPServer(allowed_workspace_root=tmp_path)
+
+    def _boom(_root: Path) -> RepoMap:
+        raise OSError("transient fs failure")
+
+    monkeypatch.setattr(mcp_server_module, "index_repository", _boom)
+    resp = server.handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 42,
+            "method": "tools/call",
+            "params": {
+                "name": "pmcursor_index",
+                "arguments": {"repo_root": str(repo)},
+            },
+        }
+    )
+    assert resp is not None
+    assert resp["result"]["isError"] is True
+    err_body = json.loads(resp["result"]["content"][0]["text"])
+    assert err_body["error_type"] == "OSError"
+    assert "transient fs failure" in err_body["error"]
+
+    # The server keeps serving requests afterwards.
+    monkeypatch.undo()
+    ok = server.handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 43,
+            "method": "tools/call",
+            "params": {
+                "name": "pmcursor_index",
+                "arguments": {"repo_root": str(repo)},
+            },
+        }
+    )
+    assert ok is not None
+    assert ok["result"]["isError"] is False
+
+
 def test_repo_index_cache_lru_eviction_and_metrics(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

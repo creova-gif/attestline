@@ -500,7 +500,7 @@ class PMCursorMCPServer:
 
         try:
             payload = self._dispatch_tool(tool_name, arguments)
-        except (PermissionError, FileNotFoundError, ValueError, TypeError) as exc:
+        except Exception as exc:  # noqa: BLE001 — a tool error must not kill the stdio loop
             error_payload = json.dumps(
                 {"error": str(exc), "error_type": type(exc).__name__}
             )
