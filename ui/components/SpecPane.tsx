@@ -1,10 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type {
+  DriftFinding,
   DriftReport,
   EdgeCaseChecklist,
   SeverityLevel,
 } from "@/lib/types";
+
+export type SpecTab = "spec" | "findings" | "checklist";
 
 const SEVERITY_ORDER: SeverityLevel[] = ["critical", "high", "medium", "low"];
 
@@ -12,16 +16,83 @@ function severityRank(severity: SeverityLevel): number {
   return SEVERITY_ORDER.indexOf(severity);
 }
 
+function reqClass(severity: SeverityLevel): string {
+  if (severity === "critical") return "req blocking";
+  if (severity === "high" || severity === "medium") return "req drift";
+  return "req";
+}
+
+function citeClass(finding: DriftFinding): string {
+  if (finding.category === "fabricated_citation") return "cite bad";
+  if (finding.code_citation) return "cite";
+  return "cite stale";
+}
+
+/** Minimal markdown renderer: # / ## headings, - bullets, `code`, paragraphs. */
+function inlineMarkdown(text: string): ReactNode {
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, i) =>
+    part.startsWith("`") && part.endsWith("`") ? (
+      <code key={i}>{part.slice(1, -1)}</code>
+    ) : (
+      part
+    ),
+  );
+}
+
+function SpecDocument({ markdown }: { markdown: string }) {
+  const lines = markdown.split("\n");
+  const blocks: ReactNode[] = [];
+  let list: string[] = [];
+
+  const flushList = (key: string) => {
+    if (list.length === 0) return;
+    blocks.push(
+      <ul key={key}>
+        {list.map((item, i) => (
+          <li key={i}>{inlineMarkdown(item)}</li>
+        ))}
+      </ul>,
+    );
+    list = [];
+  };
+
+  lines.forEach((raw, index) => {
+    const line = raw.trimEnd();
+    if (line.startsWith("## ")) {
+      flushList(`ul-${index}`);
+      blocks.push(<h2 key={index}>{inlineMarkdown(line.slice(3))}</h2>);
+    } else if (line.startsWith("# ")) {
+      flushList(`ul-${index}`);
+      blocks.push(<h1 key={index}>{inlineMarkdown(line.slice(2))}</h1>);
+    } else if (line.startsWith("- ")) {
+      list.push(line.slice(2));
+    } else if (line === "") {
+      flushList(`ul-${index}`);
+    } else {
+      flushList(`ul-${index}`);
+      blocks.push(<p key={index}>{inlineMarkdown(line)}</p>);
+    }
+  });
+  flushList("ul-end");
+
+  return <div className="doc">{blocks}</div>;
+}
+
 export default function SpecPane({
   prdMarkdown,
   onPrdChange,
   report,
   checklist,
+  activeTab,
+  onTabChange,
 }: {
   prdMarkdown: string;
   onPrdChange: (value: string) => void;
   report: DriftReport | null;
   checklist: EdgeCaseChecklist | null;
+  activeTab: SpecTab;
+  onTabChange: (tab: SpecTab) => void;
 }) {
   const findings = report
     ? [...report.findings].sort(
@@ -30,97 +101,135 @@ export default function SpecPane({
     : [];
 
   return (
-    <section className="pane pane-left" aria-labelledby="prd-pane-heading">
-      <h2 id="prd-pane-heading" className="pane-heading">
-        Living PRD
-      </h2>
+    <section className="pane-spec" aria-labelledby="prd-pane-heading">
+      <div className="pane-head">
+        <h2 id="prd-pane-heading" className="sr-only">
+          Living PRD
+        </h2>
+        <button
+          type="button"
+          className={`tab${activeTab === "spec" ? " on" : ""}`}
+          onClick={() => onTabChange("spec")}
+        >
+          Specification
+        </button>
+        <button
+          type="button"
+          className={`tab${activeTab === "findings" ? " on" : ""}`}
+          onClick={() => onTabChange("findings")}
+        >
+          Findings{report ? ` (${findings.length})` : ""}
+        </button>
+        <button
+          type="button"
+          className={`tab${activeTab === "checklist" ? " on" : ""}`}
+          onClick={() => onTabChange("checklist")}
+        >
+          Checklist{checklist ? ` (${checklist.total_items})` : ""}
+        </button>
+        <span className="meta-right">
+          {report?.prd_path ?? "editable"} · live render
+        </span>
+      </div>
 
-      {report ? (
-        <div className="score-strip" aria-label="Alignment score details">
-          <span>overall {report.alignment_score.overall_score}</span>
-          <span>deterministic {report.alignment_score.deterministic_score}</span>
-          <span>workflow {report.alignment_score.workflow_score}</span>
-          <span>{report.total_citations_checked} citations checked</span>
-        </div>
-      ) : null}
+      <div className="scroll">
+        {activeTab === "spec" ? (
+          <>
+            {report ? (
+              <div className="score-strip" aria-label="Alignment score details">
+                <span>overall {report.alignment_score.overall_score}</span>
+                <span>
+                  deterministic {report.alignment_score.deterministic_score}
+                </span>
+                <span>workflow {report.alignment_score.workflow_score}</span>
+                <span>{report.total_citations_checked} citations checked</span>
+              </div>
+            ) : null}
 
-      {findings.length > 0 ? (
-        <table className="findings-table">
-          <caption className="sr-only">Drift findings</caption>
-          <thead>
-            <tr>
-              <th scope="col">Severity</th>
-              <th scope="col">Category</th>
-              <th scope="col">Spec reference</th>
-              <th scope="col">Citation</th>
-              <th scope="col">Finding</th>
-            </tr>
-          </thead>
-          <tbody>
-            {findings.map((finding, index) => (
-              <tr key={`${finding.spec_reference}-${index}`}>
-                <td>
-                  <span className={`badge sev-${finding.severity}`}>
-                    {finding.severity}
-                  </span>
-                </td>
-                <td>
-                  <code>{finding.category}</code>
-                </td>
-                <td className="cell-wrap">{finding.spec_reference}</td>
-                <td>
-                  {finding.code_citation ? (
-                    <code>{finding.code_citation}</code>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td className="cell-wrap">
+            <SpecDocument markdown={prdMarkdown} />
+
+            <h3 className="section-title">
+              <label htmlFor="prd-source">Spec source · editable</label>
+            </h3>
+            <textarea
+              id="prd-source"
+              className="prd-source"
+              value={prdMarkdown}
+              onChange={(event) => onPrdChange(event.target.value)}
+              spellCheck={false}
+              rows={14}
+            />
+          </>
+        ) : null}
+
+        {activeTab === "findings" ? (
+          !report ? (
+            <p className="empty-note">
+              Run an audit to check the spec against indexed contracts.
+            </p>
+          ) : findings.length === 0 ? (
+            <p className="empty-note">
+              No drift findings — spec and code agree.
+            </p>
+          ) : (
+            findings.map((finding, index) => (
+              <div
+                className={reqClass(finding.severity)}
+                key={`${finding.spec_reference}-${index}`}
+              >
+                <span className="rid">
+                  {finding.severity} · {finding.category.replace(/_/g, " ")} ·{" "}
+                  {finding.spec_reference}
+                </span>
+                <p>
                   {finding.message}
-                  <span className="remediation">{finding.remediation}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : report ? (
-        <p className="empty-note">No drift findings — spec and code agree.</p>
-      ) : null}
+                  {finding.code_citation ? (
+                    <>
+                      {" "}
+                      <code className={citeClass(finding)}>
+                        {finding.code_citation}
+                      </code>
+                    </>
+                  ) : null}
+                </p>
+                <span className="remediation">{finding.remediation}</span>
+              </div>
+            ))
+          )
+        ) : null}
 
-      {checklist ? (
-        <details className="checklist-block">
-          <summary>
-            Edge-case checklist — {checklist.total_items} items (
-            {checklist.p0_count} P0)
-          </summary>
-          <ol className="checklist-items">
-            {checklist.items.map((item) => (
-              <li key={`${item.contract_name}-${item.citation}`}>
-                <span className={`badge pri-${item.priority.toLowerCase()}`}>
-                  {item.priority}
-                </span>{" "}
-                <strong>{item.contract_name}</strong>{" "}
-                <code>{item.citation}</code>
-                <p>{item.scenario}</p>
-                <p className="remediation">Expected: {item.expected_behavior}</p>
-              </li>
-            ))}
-          </ol>
-        </details>
-      ) : null}
-
-      <div>
-        <h3 className="section-title">
-          <label htmlFor="prd-source">PRD source</label>
-        </h3>
-        <textarea
-          id="prd-source"
-          className="prd-source"
-          value={prdMarkdown}
-          onChange={(event) => onPrdChange(event.target.value)}
-          spellCheck={false}
-          rows={22}
-        />
+        {activeTab === "checklist" ? (
+          !checklist ? (
+            <p className="empty-note">
+              Generate an edge-case checklist to see prioritized scenarios.
+            </p>
+          ) : (
+            <>
+              <div className="score-strip">
+                <span>{checklist.total_items} items</span>
+                <span>{checklist.p0_count} P0</span>
+              </div>
+              {checklist.items.map((item) => (
+                <div
+                  className="check"
+                  key={`${item.contract_name}-${item.citation}`}
+                >
+                  <div>
+                    <span className={`badge pri-${item.priority.toLowerCase()}`}>
+                      {item.priority}
+                    </span>{" "}
+                    <strong>{item.contract_name}</strong>{" "}
+                    <code className="cite">{item.citation}</code>
+                    <p>{item.scenario}</p>
+                    <p className="remediation">
+                      Expected: {item.expected_behavior}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </>
+          )
+        ) : null}
       </div>
     </section>
   );
