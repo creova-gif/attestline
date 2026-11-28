@@ -30,10 +30,18 @@
 - **11 Application Shell** (anatomy diagram + responsive) · **12 User Journeys**
   (4 flows) · **13 Wireframes** (4 lo-fi frames)
 - **11 Mobile shell 390** — collapsed rail, spec cards, evidence bottom-sheet
-- **14 Hi-fi screens (8)** — Living PRD, Evidence Inspector, Drift Findings,
+- **14 Hi-fi screens (35)** — Living PRD, Evidence Inspector, Drift Findings,
   Release Readiness, Onboarding steps 1+2+3, Requirements table,
   Release Notes (verified claims + lavender generated narrative),
-  Edge Cases (generated checklist w/ verify-all flow)
+  Edge Cases (generated checklist w/ verify-all flow), PR Check,
+  Contract Explorer, Citation Repair, Flag Verification, Telemetry
+  Verification, Multi-Repo Alignment, Workspace Dashboard, Release
+  Gate Checklist, Scope Coverage, Verification History & Export,
+  PRD Import, GitHub App Install, Integrations Hub, Command Palette,
+  Org & Security, Offboarding, Welcome, Indexing, Global Search,
+  Notifications, Repo Dashboard, Contract Comparison, ADR Explorer,
+  Plugin Install, MCP Config, Preferences — full map in
+  `PMCURSOR_SCREEN_INVENTORY.md`
 - **15 Prototypes**
   (links to in-repo HTML prototypes + live CLI)
 - **16 Marketing (5)** — hero (nav, headline, install CTA, terminal card) +

@@ -25,11 +25,11 @@ The user's tracker claims 40/40 = 100%. Verified result: **40/40 have at least s
 | Application shell | p-C-0 `D0-0` anatomy + `ZN-0` 768 + `KV-0` 390 | ✅ | P — single page, no nav |
 | Living PRD | p-F-0 `L-0` + `design/prototypes/living-prd.html` | ✅ flagship | P — textarea-level pane + `web/canvas.py` |
 | PRD editor | inside `L-0` spec pane | 🟡 editing states thin | P |
-| Repository contract explorer | `L-0` API surface + ContractsPane | 🟡 no dedicated explorer screen | I (indexer), P (UI) |
+| Repository contract explorer | p-F-0 `19Q-0` dedicated explorer | ✅ | I (indexer), P (UI) |
 | Evidence inspector | p-F-0 `OZ-0` | ✅ | P — contracts list only |
-| Citation verification | `L-0`/`OZ-0` citation pills; repair flow not drawn | 🟡 repair flow missing | I (`fix-prd`) |
+| Citation verification | `L-0`/`OZ-0` pills + `1K0-0` repair flow | ✅ | I (`fix-prd`) |
 | Drift detection | p-F-0 `GC-0` | ✅ | I |
-| Remediation review | inside `GC-0` | 🟡 detail thin | P |
+| Remediation review | `GC-0` + `1K0-0` repair/approve flow | ✅ | P |
 | Edge-case checklists | p-F-0 `V8-0` | ✅ | I |
 
 ## Engineering and release intelligence — 7/7 partially designed
@@ -37,11 +37,11 @@ The user's tracker claims 40/40 = 100%. Verified result: **40/40 have at least s
 | Item | Paper evidence | Status | Impl |
 |---|---|---|---|
 | Pull request impact | p-F-0 `12O-0` PR Check — Drift Gate | 🟡 single screen | I (`pr-impact`, automation) |
-| Feature flag verification | not drawn | ❌ | I (`flags`) |
-| Telemetry verification | not drawn | ❌ | I (`telemetry-verify`) |
-| Multi-repository intelligence | not drawn | ❌ | I (`federate`, dashboard) |
-| Release readiness | p-F-0 `IY-0` | ✅ | P (skill + data; no gate UI) |
-| Scope coverage | inside `IY-0`/`R4-0` | 🟡 | I (`release-notes`) |
+| Feature flag verification | p-F-0 `1VP-0` | ✅ | I (`flags`) |
+| Telemetry verification | p-F-0 `2DM-0` | ✅ | I (`telemetry-verify`) |
+| Multi-repository intelligence | p-F-0 `2QV-0` | ✅ | I (`federate`, dashboard) |
+| Release readiness | p-F-0 `IY-0` + `1ZS-0` gates | ✅ | P (skill + data; no gate UI) |
+| Scope coverage | p-F-0 `2DO-0` matrix | ✅ | I (`release-notes`) |
 | Release notes and reports | p-F-0 `R4-0` | ✅ | I |
 
 ## Design engineering — 8/8
@@ -68,16 +68,16 @@ The user's tracker claims 40/40 = 100%. Verified result: **40/40 have at least s
 | MCP and plugin branding | p-I-0; plugins exist in repo | 🟡 | I — manifests v0.3.0 |
 | GitHub assets | p-J-0 `128-0` README header, `ZM-0` social | ✅ | not applied to repo |
 | Social and launch assets | p-J-0 `156-0` square + launch copy | ✅ | — |
-| Onboarding and offboarding | p-F-0 `KT-0`,`R2-0` steps 1–3; offboarding not drawn | 🟡 offboarding missing | M |
+| Onboarding and offboarding | p-F-0 `3FG-0` welcome, `KT-0`,`R2-0` steps, `3FT-0` indexing, `38Y-0` import, `2WH-0` offboarding | ✅ | M |
 
 ## Scorecard
 
 | Layer | Designed | Partial | Missing | Implemented |
 |---|---|---|---|---|
 | Brand (8) | 7 | 1 | 0 | assets only |
-| Core product (9) | 6 | 3 | 0 | ~2.5 |
-| Eng/release (7) | 2 | 2 | 3 | ~6 engine-side |
+| Core product (9) | 8 | 1 | 0 | ~2.5 |
+| Eng/release (7) | 7 | 0 | 0 | ~6 engine-side |
 | Design eng (8) | 6 | 2 | 0 | partial |
-| Marketing/DX (8) | 5 | 3 | 0 | plugins/docs only |
+| Marketing/DX (8) | 6 | 2 | 0 | plugins/docs only |
 
-**Honest headline:** design system is implementation-ready; the shipped UI is ~1 screen vs. 10+ designed. Next highest-value design work: flag/telemetry/multi-repo screens (engine exists, nothing drawn) and the citation-repair + offboarding flows.
+**Honest headline:** 37/53 screens designed · 11 partial · 5 intentional backlog — the design kit is effectively complete. The shipped UI remains ~1 screen vs. 35 designed product screens. Remaining design backlog: publish/share UI, requirement detail, sign-in/org-switcher (hosted SaaS), billing (blocked on in-flight engineering).

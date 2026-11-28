@@ -5,7 +5,9 @@
 **Auditor:** design workstream, `design/brand-identity-and-product-system`
 **Method:** Every page was read programmatically — artboard IDs, names, and dimensions below are verbatim from the file. Four artboards were screenshot-inspected for quality (Brand Identity, Living PRD, Technical Components, Engineering Handoff).
 
-**Verdict: the workspace is real and substantially complete — 46 editable artboards across all 22 pages.** The user's 100% checklist is accurate as *design coverage*. It is not software readiness: the shipped Next.js UI remains a single screen wired to 3 of ~24 API endpoints (see `PMCURSOR_DISCOVERY.md` §2).
+**Verdict: the workspace is real and substantially complete — 71 editable artboards across all 22 pages.** The user's 100% checklist is accurate as *design coverage*. It is not software readiness: the shipped Next.js UI remains a single screen wired to 3 of ~24 API endpoints (see `PMCURSOR_DISCOVERY.md` §2).
+
+> **Update (post-audit):** 25 additional product screens were drawn on p-F-0 to close the §4 gap list — file grew 46 → 71 artboards. Full list in §2.
 
 ---
 
@@ -27,16 +29,16 @@
 | p-C-0 · 11 Application Shell | 3 (`D0-0` 1440, `ZN-0` 768 tablet, `KV-0` 390 mobile) | Shell anatomy + responsive layouts | Complete |
 | p-D-0 · 12 User Journeys | 1 (`D1-0` 1440×620) | 4 flows | Complete (spec-level) |
 | p-E-0 · 13 Lo-Fi Wireframes | 1 (`D2-0` 1440×720) | 4 wireframes | Complete |
-| p-F-0 · 14 Hi-Fi Product Screens | **10** — see §2 | Flagship product surfaces | Complete — highest fidelity in file (601 nodes) |
+| p-F-0 · 14 Hi-Fi Product Screens | **35** — see §2 | Flagship product surfaces | Complete — highest fidelity in file (5,008 nodes) |
 | p-G-0 · 15 Prototypes | 2 (`EY-0` flow map, `13P-0`) | Links to in-repo HTML prototypes + CLI | Complete (references) |
 | p-H-0 · 16 Marketing Website | **9** (`8P-0` Hero, `KU-0` Features, `15H-0` How It Works, `ZO-0` Pricing, `OY-0` Install & Footer, `X0-0` Docs, `X1-0` Changelog, `16C-0` Comparison, `16D-0` FAQ) | Marketing site pages | Complete |
 | p-I-0 · 17 Docs & DX | 1 (`EZ-0` 1440×620) | Docs IA, CLI/MCP/plugin surface | Complete (spec-level) |
 | p-J-0 · 18 Social & Launch | 4 (`8Q-0` spec sheet, `ZM-0` social card 1200×630, `128-0` README header 1280×320, `156-0` square 1080) | Rendered launch assets | Complete |
 | p-K-0 · 19 Accessibility | 1 (`F0-0` 1440×640) | Contrast ratios, state = mark+color, mechanics | Complete (spec-level) |
 | p-L-0 · 20 Engineering Handoff | 1 (`F1-0` 1440×680) | Assets, priorities, invariants, branch | Complete — sparse/textual |
-| p-M-0 · 21 Archived | 2 (`F2-0` thumbnail 1440×420, `ZP-0` full 1440×900) | Direction C exploration | Archived — possible redundant pair |
+| p-M-0 · 21 Archived | 2 (`F2-0` thumbnail 1440×420, `ZP-0` full 1440×900) | Direction C exploration | Archived — pair renamed to clarify roles |
 
-**Total: 46 artboards · 22 pages · ~1,600 nodes.** Fonts in file: Space Grotesk, Inter, JetBrains Mono, Instrument Serif (all confirmed present).
+**Total: 71 artboards · 22 pages.** Fonts in file: Space Grotesk, Inter, JetBrains Mono, Instrument Serif (all confirmed present).
 
 ## 2. Page 14 — hi-fi screens (the product core)
 
@@ -52,6 +54,24 @@
 | `V8-0` | Edge Cases | Generated checklist + verify-all |
 | `12O-0` | PR Check — Drift Gate | PR automation surface |
 
+**Added this session (25 screens, same L-0 visual language, each screenshot-verified):**
+
+| ID | Screen | ID | Screen |
+|---|---|---|---|
+| `19Q-0` | Repository Contract Explorer | `2WG-0` | Verification History & Report Export |
+| `1K0-0` | Citation Repair | `38Y-0` | PRD Import & First Audit |
+| `1VP-0` | Feature Flag Verification | `190-0` | GitHub App Installation |
+| `2DM-0` | Telemetry Verification | `1JY-0` | Integrations Hub |
+| `2QV-0` | Multi-Repository Alignment | `25C-0` | Command Palette |
+| `1JZ-0` | Workspace Dashboard | `2DN-0` | Organization & Security |
+| `1ZS-0` | Release Gate Checklist | `2WH-0` | Disconnect & Offboarding |
+| `2DO-0` | Scope Coverage | `3FG-0` | Welcome — First Run |
+| `3FT-0` | Repository Indexing | `3DH-0` | Contract Comparison |
+| `3G0-0` | Global Search | `3JJ-0` | ADR Explorer |
+| `3G1-0` | Notifications | `4D0-0` | Plugin Installation |
+| `3G2-0` | Repository Dashboard | `4MS-0` | MCP Configuration |
+| | | `4QI-0` | Preferences |
+
 ## 3. Quality observations (screenshot spot-checks)
 
 - **Living PRD (L-0):** production-grade; provenance model visibly enforced (green verified / amber drift / red blocking / lavender AI). This is the flagship and it carries the differentiation.
@@ -66,11 +86,9 @@
 - **Install block (artboard `OY-0`, node `P4-0`):** `npm i -g pmcursor && pmcursor audit` → `pip install pmcursor && pmcursor audit`. Same factual fix.
 - Docs page (`X0-0`/`Y8-0`) already read `pip install pmcursor` — correct, untouched.
 
-## 4. Coverage gaps vs. brief §29 screen inventory
+## 4. Coverage gaps vs. brief §29 screen inventory — resolved
 
-The brief lists 53 screens. Paper covers the flagship set (§2) + shells + marketing. **Not present as screens** (documented only or absent): workspace/project/repository dashboards, global search, command palette, notifications, PRD-import flow detail, citation-repair flow, contract comparison, ADR explorer, feature-flag verification, telemetry verification, multi-repo alignment, release gate checklist detail, scope coverage, verification history, report export, integration detail screens (GitHub App install, Linear, Jira, MCP config), org/admin settings, security & privacy, preferences, billing.
-
-Verdict: **designed core is strong; breadth screens remain the honest backlog.** They should be built on the shipped component kit rather than invented ad hoc.
+The brief lists 53 screens. **All product-surface gaps above are now drawn** — see `PMCURSOR_SCREEN_INVENTORY.md` for the row-level map: 37 designed / 11 partial / 5 missing. The 5 remaining missing are intentional backlog (sign-in + org switcher for hosted SaaS, requirement detail, publish/share UI, billing — the last blocked on the in-flight engineering layer).
 
 ## 5. Consistency with the repo
 
@@ -81,6 +99,6 @@ Verdict: **designed core is strong; breadth screens remain the honest backlog.**
 ## 6. Recommended next actions
 
 1. **Preserve everything** — no artboards need replacement; Direction A+B is approved and internally consistent.
-2. Tidy pass: merge/rename the two Direction-C archive artboards on p-M-0; tighten empty spec-sheet frames (set height to content).
-3. Build the §4 missing screens on the existing kit when prioritized — biggest UX gaps: citation-repair flow, flag/telemetry verification, release gate detail, integration connection states.
+2. ~~Tidy pass~~ — done: Direction-C archive pair renamed (`F2-0` thumbnail / `ZP-0` full). Empty lower frames on spec sheets remain cosmetic.
+3. ~~Build the §4 missing screens~~ — done: 25 drawn on p-F-0 this session (citation repair, flags, telemetry, multi-repo, gates, integrations, admin, nav surfaces). Remaining backlog = 5 intentional items (see §4).
 4. Do not restyle `ui/` or `web/canvas.py` without a reviewed proposal PR (engineering workstream boundary).
