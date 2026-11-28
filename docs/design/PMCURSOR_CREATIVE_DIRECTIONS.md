@@ -1,6 +1,6 @@
 # PMCursor — Creative Directions
 
-**Status:** Concept exploration — awaiting approval
+**Status:** Approved — A+B hybrid (A system, B citation layer)
 **Scope:** All three directions defined; **A and B developed further** per brief preference. C retained as a documented alternate.
 
 ---
