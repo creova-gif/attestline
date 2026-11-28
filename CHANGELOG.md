@@ -18,6 +18,8 @@ All notable changes to PMCursor are documented in this file.
 - `GET /readyz` now probes the org store when `PMCURSOR_ORG_STORE` is configured and returns 503 while it is unreadable; `OrgRegistry` gained `verify()` and normalizes schema-invalid stores to `OrgRegistryError`.
 - `run_server` now refuses `WEB_CONCURRENCY>1` when `PMCURSOR_ORG_STORE` is set (workers would clobber the file-backed registry) and warns that rate limiting, the index cache, and webhook dedup are per-process.
 - `docs/DEPLOYMENT.md` now documents the single-worker requirement (`WEB_CONCURRENCY=1`) — the previous multi-worker example would have silently weakened the per-process rate limiter and org store — plus the org-key tenancy setup, `/metrics` admin auth for scrapers, and the GitHub App env surface.
+- The dependency-free YAML fallback used for OpenAPI `.yaml` specs now parses block sequences flush-left under their parent key (valid YAML: `required:` followed by `- item` at the same indent) — `required` lists written that way were silently dropped, marking every field optional in extracted model contracts.
+- `.env.example` now covers `PMCURSOR_BQ_EVENT_COLUMN` and `PMCURSOR_BQ_PROPERTIES_COLUMN`.
 
 ## [0.3.0] - 2026-11-28
 
