@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   generateChecklist,
   indexRepo,
@@ -12,7 +12,15 @@ import type {
   RepoMap,
 } from "@/lib/types";
 import ContractsPane from "@/components/ContractsPane";
-import SpecPane from "@/components/SpecPane";
+import FlagsView from "@/components/FlagsView";
+import PublishView from "@/components/PublishView";
+import ReadinessView from "@/components/ReadinessView";
+import ReleaseNotesView from "@/components/ReleaseNotesView";
+import RequirementsView from "@/components/RequirementsView";
+import SpecPane, { type SpecTab } from "@/components/SpecPane";
+import SummaryView from "@/components/SummaryView";
+import TelemetryView from "@/components/TelemetryView";
+import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
 
@@ -23,6 +31,33 @@ const DEFAULT_PRD = `# Order Service PRD
 - \`GET /orders/{order_id}\` returns an \`Order\`
 `;
 
+type View =
+  | "workspace"
+  | "requirements"
+  | "readiness"
+  | "notes"
+  | "flags"
+  | "telemetry"
+  | "tickets"
+  | "summary"
+  | "publish";
+
+function TurnstileMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="4" width="2.5" height="16" fill="#B9F76B" />
+      <rect x="8" y="7" width="13" height="2.5" fill="#F1F5EF" />
+      <rect x="8" y="14.5" width="13" height="2.5" fill="#F1F5EF" />
+    </svg>
+  );
+}
+
+function repoLabel(repoRoot: string): string {
+  const trimmed = repoRoot.replace(/\/+$/, "");
+  if (trimmed === "" || trimmed === ".") return "workspace";
+  return trimmed.split("/").pop() ?? trimmed;
+}
+
 export default function Workspace() {
   const [prdMarkdown, setPrdMarkdown] = useState(DEFAULT_PRD);
   const [repoRoot, setRepoRoot] = useState(".");
@@ -32,6 +67,61 @@ export default function Workspace() {
   const [checklist, setChecklist] = useState<EdgeCaseChecklist | null>(null);
   const [busy, setBusy] = useState<"audit" | "checklist" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [specTab, setSpecTab] = useState<SpecTab>("spec");
+  const [view, setView] = useState<View>("workspace");
+  const [auditedPrd, setAuditedPrd] = useState<string | null>(null);
+  const [showOnboard, setShowOnboard] = useState(false);
+  const [importNote, setImportNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("pmc.onboarded") !== "1") {
+        setShowOnboard(true);
+      }
+    } catch {
+      // localStorage unavailable — show onboarding anyway
+      setShowOnboard(true);
+    }
+  }, []);
+
+  const onboardRef = useRef<HTMLDivElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!showOnboard) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    onboardRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dismissOnboard();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showOnboard]);
+
+  const dismissOnboard = () => {
+    setShowOnboard(false);
+    try {
+      window.localStorage.setItem("pmc.onboarded", "1");
+    } catch {
+      // ignore
+    }
+    prevFocusRef.current?.focus();
+  };
+
+  const importSpec = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPrdMarkdown(reader.result);
+        setPrdPath(file.name);
+        setImportNote(`imported ${file.name} — buffer replaced`);
+      }
+    };
+    reader.onerror = () => {
+      setImportNote(`could not read ${file.name}`);
+    };
+    reader.readAsText(file);
+  };
 
   const runAudit = useCallback(async () => {
     setBusy("audit");
@@ -47,6 +137,7 @@ export default function Workspace() {
       ]);
       setReport(nextReport);
       setRepoMap(nextMap);
+      setAuditedPrd(prdMarkdown);
     } catch (exc) {
       setError(exc instanceof Error ? exc.message : String(exc));
     } finally {
@@ -63,6 +154,8 @@ export default function Workspace() {
         repo_root: repoRoot,
       });
       setChecklist(next);
+      setView("workspace");
+      setSpecTab("checklist");
     } catch (exc) {
       setError(exc instanceof Error ? exc.message : String(exc));
     } finally {
@@ -70,86 +163,355 @@ export default function Workspace() {
     }
   }, [prdMarkdown, repoRoot]);
 
+  const goSpec = (tab: SpecTab) => {
+    setView("workspace");
+    setSpecTab(tab);
+  };
+
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const dirty = report !== null && prdMarkdown !== auditedPrd;
+  const score = report?.alignment_score.overall_score;
+  const findingCount = report?.findings.length ?? 0;
+
   return (
     <div className="workspace-shell">
       <a className="skip-link" href="#main-workspace">
         Skip to workspace
       </a>
-      <header className="canvas-header" role="banner">
-        <div className="header-titles">
-          <h1>PMCursor Spec Canvas</h1>
-          {report ? (
-            <p className="header-meta">
-              <span className={`status-chip status-${report.status.toLowerCase()}`}>
-                {report.status}
-              </span>
-              <span>
-                alignment {report.alignment_score.overall_score}/100
-              </span>
-              <span>
-                {report.matched_contracts}/{report.total_spec_contracts} contracts
-              </span>
-              {report.fabricated_citations_count > 0 ? (
-                <span className="status-chip status-blocked">
-                  {report.fabricated_citations_count} fabricated citations
-                </span>
-              ) : null}
-            </p>
-          ) : (
-            <p className="header-meta">Run an audit to populate the canvas.</p>
-          )}
+
+      <nav className="rail" aria-label="Workspace navigation">
+        <div className="brand">
+          <TurnstileMark />
+          pmcursor
         </div>
-        <form
-          className="controls"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void runAudit();
-          }}
+
+        <div className="nav-sec">Workspace</div>
+        <button
+          type="button"
+          className={`nav-item${view === "workspace" && specTab === "spec" ? " active" : ""}`}
+          onClick={() => goSpec("spec")}
         >
-          <label>
-            Repo root
-            <input
-              type="text"
-              value={repoRoot}
-              onChange={(event) => setRepoRoot(event.target.value)}
-              placeholder="."
-            />
-          </label>
-          <label>
-            PRD path
-            <input
-              type="text"
-              value={prdPath}
-              onChange={(event) => setPrdPath(event.target.value)}
-              placeholder="PROJECT_SPEC.md"
-            />
-          </label>
-          <button type="submit" disabled={busy !== null}>
-            {busy === "audit" ? "Auditing…" : "Run drift audit"}
-          </button>
+          Living PRD
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "workspace" && specTab === "findings" ? " active" : ""}`}
+          onClick={() => goSpec("findings")}
+        >
+          Drift findings
+          {findingCount > 0 ? (
+            <span className="dot" aria-label={`${findingCount} open`} />
+          ) : null}
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "workspace" && specTab === "checklist" ? " active" : ""}`}
+          onClick={() => goSpec("checklist")}
+        >
+          Edge cases
+          {checklist ? (
+            <span className="count">{checklist.total_items}</span>
+          ) : null}
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "requirements" ? " active" : ""}`}
+          onClick={() => setView("requirements")}
+        >
+          Requirements
+        </button>
+
+        <div className="nav-sec">Verify</div>
+        <button
+          type="button"
+          className={`nav-item${view === "flags" ? " active" : ""}`}
+          onClick={() => setView("flags")}
+        >
+          Flag verification
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "telemetry" ? " active" : ""}`}
+          onClick={() => setView("telemetry")}
+        >
+          Telemetry verification
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "tickets" ? " active" : ""}`}
+          onClick={() => setView("tickets")}
+        >
+          Ticket audit
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "summary" ? " active" : ""}`}
+          onClick={() => setView("summary")}
+        >
+          PM summary
+        </button>
+
+        <div className="nav-sec">Release</div>
+        <button
+          type="button"
+          className={`nav-item${view === "readiness" ? " active" : ""}`}
+          onClick={() => setView("readiness")}
+        >
+          Readiness
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "notes" ? " active" : ""}`}
+          onClick={() => setView("notes")}
+        >
+          Release notes
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "publish" ? " active" : ""}`}
+          onClick={() => setView("publish")}
+        >
+          Publish
+        </button>
+
+        <div className="nav-sec">Repository</div>
+        <label className="rail-field">
+          Repo root
+          <input
+            type="text"
+            value={repoRoot}
+            onChange={(event) => setRepoRoot(event.target.value)}
+            placeholder="."
+          />
+        </label>
+        <label className="rail-field">
+          Spec path
+          <input
+            type="text"
+            value={prdPath}
+            onChange={(event) => setPrdPath(event.target.value)}
+            placeholder="PROJECT_SPEC.md"
+          />
+        </label>
+        <button
+          type="button"
+          className="nav-item"
+          onClick={() => fileRef.current?.click()}
+        >
+          Import spec file…
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".md,.markdown,.mdx,text/markdown"
+          style={{ display: "none" }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) importSpec(file);
+            e.target.value = "";
+          }}
+        />
+        {repoMap ? (
+          <div className="rail-meta">
+            {repoMap.indexed_files.length} files indexed
+          </div>
+        ) : (
+          <div className="rail-meta">not indexed</div>
+        )}
+        {importNote ? <div className="rail-meta">{importNote}</div> : null}
+
+        <button
+          type="button"
+          className="nav-item"
+          onClick={() => setShowOnboard(true)}
+        >
+          Setup guide
+        </button>
+
+        <div className="rail-footer">pmcursor · ui 0.3.0 · api v1</div>
+      </nav>
+
+      <div className="main">
+        <header className="topbar">
+          <span>
+            <span className="crumb-strong">{repoLabel(repoRoot)}</span>
+            {" / "}
+            {view === "workspace" ? prdPath : view}
+          </span>
+          {report ? (
+            <span className={`chip status-${report.status.toLowerCase()}`}>
+              {report.status}
+            </span>
+          ) : null}
+          {report && report.fabricated_citations_count > 0 ? (
+            <span className="chip b">
+              {report.fabricated_citations_count} fabricated
+            </span>
+          ) : null}
+          {dirty ? <span className="chip d">unsaved edits</span> : null}
+          {report && score !== undefined ? (
+            <span className="score">
+              <small>alignment</small>
+              <b className={score >= 90 ? "ok" : undefined}>{score}</b>
+              <small>/100</small>
+            </span>
+          ) : (
+            <span className="score">
+              <small>run an audit to populate</small>
+            </span>
+          )}
           <button
             type="button"
+            className="btn ghost"
             disabled={busy !== null}
             onClick={() => void runChecklist()}
           >
             {busy === "checklist" ? "Generating…" : "Edge-case checklist"}
           </button>
-        </form>
-      </header>
-      {error ? (
-        <p className="error-banner" role="alert">
-          {error}
-        </p>
+          <button
+            type="button"
+            className="btn"
+            disabled={busy !== null}
+            onClick={() => void runAudit()}
+          >
+            {busy === "audit" ? "Auditing…" : "Run audit"}
+          </button>
+        </header>
+
+        {error ? (
+          <p className="error-banner" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <main id="main-workspace" className="split">
+          {/* All views stay mounted (display:contents/none) so per-view form
+              state — publish drafts, ticket fields, diffs — survives
+              navigation between surfaces. */}
+          <div
+            style={{ display: view === "workspace" ? "contents" : "none" }}
+          >
+            <SpecPane
+              prdMarkdown={prdMarkdown}
+              onPrdChange={setPrdMarkdown}
+              report={report}
+              checklist={checklist}
+              activeTab={specTab}
+              onTabChange={setSpecTab}
+            />
+            <ContractsPane repoMap={repoMap} />
+          </div>
+          <div
+            style={{ display: view === "requirements" ? "contents" : "none" }}
+          >
+            {/* Stale audit + edited buffer must not mark new reqs verified —
+                pass no report until the audit matches the buffer. */}
+            <RequirementsView
+              prdMarkdown={prdMarkdown}
+              report={dirty ? null : report}
+            />
+          </div>
+          <div style={{ display: view === "readiness" ? "contents" : "none" }}>
+            <ReadinessView repoRoot={repoRoot} prdPath={prdPath} />
+          </div>
+          <div style={{ display: view === "notes" ? "contents" : "none" }}>
+            <ReleaseNotesView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div style={{ display: view === "flags" ? "contents" : "none" }}>
+            <FlagsView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
+          </div>
+          <div style={{ display: view === "telemetry" ? "contents" : "none" }}>
+            <TelemetryView repoRoot={repoRoot} />
+          </div>
+          <div style={{ display: view === "tickets" ? "contents" : "none" }}>
+            <TicketsView repoRoot={repoRoot} />
+          </div>
+          <div style={{ display: view === "summary" ? "contents" : "none" }}>
+            <SummaryView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div style={{ display: view === "publish" ? "contents" : "none" }}>
+            <PublishView />
+          </div>
+        </main>
+      </div>
+
+      {showOnboard ? (
+        <div
+          className="onboard-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="onboard-heading"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) dismissOnboard();
+          }}
+        >
+          <div className="onboard" ref={onboardRef} tabIndex={-1}>
+            <h2 id="onboard-heading">Verify a spec in three steps</h2>
+            <p className="sub">
+              PMCursor audits a spec against the contracts it finds in a
+              repository — including whether its citations are real.
+            </p>
+
+            <div className="onboard-step">
+              <span className="n">1</span>
+              <div>
+                <h3>Point at a repository</h3>
+                <p>
+                  Set <strong>Repo root</strong> in the rail — the API server
+                  indexes models, routes, telemetry, and ADRs from that path
+                  when an audit runs.
+                </p>
+              </div>
+            </div>
+
+            <div className="onboard-step">
+              <span className="n">2</span>
+              <div>
+                <h3>Load a spec</h3>
+                <p>
+                  Edit the buffer in the Living PRD tab, or import a markdown
+                  file from disk — the buffer is sent to the API, not read
+                  from the repo.
+                </p>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => fileRef.current?.click()}
+                >
+                  Import spec file…
+                </button>
+              </div>
+            </div>
+
+            <div className="onboard-step">
+              <span className="n">3</span>
+              <div>
+                <h3>Run the audit</h3>
+                <p>
+                  <strong>Run audit</strong> indexes the repo and reports
+                  drift, missing contracts, and fabricated citations. The
+                  VERIFY and RELEASE sections run the deeper checks.
+                </p>
+              </div>
+            </div>
+
+            <div className="onboard-actions">
+              <button type="button" className="btn" onClick={dismissOnboard}>
+                Start verifying
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
-      <main id="main-workspace" className="split-workspace">
-        <SpecPane
-          prdMarkdown={prdMarkdown}
-          onPrdChange={setPrdMarkdown}
-          report={report}
-          checklist={checklist}
-        />
-        <ContractsPane repoMap={repoMap} />
-      </main>
     </div>
   );
 }

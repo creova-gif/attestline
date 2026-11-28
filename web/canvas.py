@@ -17,27 +17,27 @@ from pmcursor.models import (
 )
 
 _STATUS_COLORS: dict[CompletionStatus, str] = {
-    "DONE": "#10b981",
-    "DONE_WITH_CONCERNS": "#f59e0b",
-    "BLOCKED": "#ef4444",
-    "NEEDS_CONTEXT": "#9494a0",
+    "DONE": "#B9F76B",
+    "DONE_WITH_CONCERNS": "#FFB454",
+    "BLOCKED": "#FF8585",
+    "NEEDS_CONTEXT": "#738399",
 }
 
 _SEVERITY_COLORS: dict[SeverityLevel, str] = {
-    "critical": "#ef4444",
-    "high": "#f59e0b",
-    "medium": "#eab308",
-    "low": "#9494a0",
+    "critical": "#FF8585",
+    "high": "#FF6B6B",
+    "medium": "#FFB454",
+    "low": "#738399",
 }
 
 _STYLES = """
 :root {
-  --bg: #0a0a0c;
-  --pane: #121216;
-  --card: #18181f;
-  --border: #272730;
-  --text: #f4f4f6;
-  --muted: #9494a0;
+  --bg: #101318;
+  --pane: #20252D;
+  --card: #2A3038;
+  --border: rgba(241, 245, 239, 0.08);
+  --text: #F1F5EF;
+  --muted: #93A1B5;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
@@ -61,8 +61,8 @@ html, body {
   z-index: 1000;
   padding: 8px 14px;
   border-radius: 9999px;
-  background: #60a5fa;
-  color: #0a0a0c;
+  background: #B9F76B;
+  color: #101318;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -70,7 +70,7 @@ html, body {
 .skip-link:focus,
 .skip-link:focus-visible {
   left: 12px;
-  outline: 2px solid #f4f4f6;
+  outline: 2px solid #F1F5EF;
   outline-offset: 2px;
 }
 .canvas-header {
@@ -202,8 +202,8 @@ html, body {
   border-radius: 6px;
   font-size: 12px;
 }
-.check-pass { color: #10b981; font-weight: 600; }
-.check-fail { color: #ef4444; font-weight: 600; }
+.check-pass { color: #B9F76B; font-weight: 600; }
+.check-fail { color: #FF8585; font-weight: 600; }
 .findings-wrap {
   overflow-x: auto;
   border: 1px solid var(--border);
@@ -272,11 +272,11 @@ html, body {
   font-family: var(--sans);
   font-size: 13px;
 }
-.search-input:focus { border-color: #525263; }
+.search-input:focus { border-color: #738399; }
 .search-input:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid #8AD8F0;
   outline-offset: 2px;
-  border-color: #60a5fa;
+  border-color: #8AD8F0;
 }
 .search-input::placeholder { color: var(--muted); }
 .search-clear {
@@ -292,13 +292,13 @@ html, body {
   cursor: pointer;
 }
 .search-clear:hover {
-  border-color: #525263;
+  border-color: #738399;
   background: var(--card);
 }
 .search-clear:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid #8AD8F0;
   outline-offset: 2px;
-  border-color: #60a5fa;
+  border-color: #8AD8F0;
 }
 .search-clear[hidden] {
   display: none;
@@ -501,7 +501,7 @@ def _esc(value: str) -> str:
 
 
 def _render_header(report: DriftReport) -> str:
-    status_color = _STATUS_COLORS.get(report.status, "#9494a0")
+    status_color = _STATUS_COLORS.get(report.status, "#738399")
     score = report.alignment_score.overall_score
     return (
         '<header class="canvas-header" role="banner">'
@@ -566,7 +566,7 @@ def _render_findings_table(findings: list[DriftFinding]) -> str:
     else:
         rows: list[str] = []
         for finding in findings:
-            sev_color = _SEVERITY_COLORS.get(finding.severity, "#9494a0")
+            sev_color = _SEVERITY_COLORS.get(finding.severity, "#738399")
             citation_html = (
                 f'<span class="citation-pill">{_esc(finding.code_citation)}</span>'
                 if finding.code_citation is not None
