@@ -112,8 +112,16 @@ def validate_plugin_manifests(repo_root: Path) -> PluginValidationResult:
         raw_val = cursor_data.get(comp_key)
         if not isinstance(raw_val, str):
             continue
-        errors.extend(_validate_relative_path(raw_val, comp_key))
+        path_errors = _validate_relative_path(raw_val, comp_key)
+        errors.extend(path_errors)
+        if path_errors:
+            continue
         comp_dir = (resolved / raw_val).resolve()
+        if not comp_dir.is_relative_to(resolved):
+            errors.append(
+                f"Declared {comp_key} directory '{raw_val}' resolves outside the repository"
+            )
+            continue
         if not comp_dir.exists():
             errors.append(f"Declared {comp_key} directory '{raw_val}' does not exist")
             continue
