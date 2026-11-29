@@ -11,9 +11,11 @@ When `PMCURSOR_API_TOKEN` is configured, protected `/v1/*` endpoints require a v
 - `Authorization: Bearer <PMCURSOR_API_TOKEN>`
 - `X-PMCursor-Token: <PMCURSOR_API_TOKEN>`
 
-When `PMCURSOR_ORG_STORE` is configured (or `create_app(org_registry=...)`), per-organization API keys (`pmk_...`, issued via `pmcursor orgs`) authenticate the same way — either header — and bind the resolved `org_id` to the request. `GET /v1/whoami` reports which credential resolved (`admin`, `org-key`, or `open`). Org keys are stored as SHA-256 hashes; `pmcursor orgs` prints the plaintext once at issue time.
+When `PMCURSOR_ORG_STORE` is configured (or `create_app(org_registry=...)`), per-organization API keys (`pmk_...`, issued via `pmcursor orgs`) authenticate the same way — either header — and bind the resolved `org_id` to the request. `GET /v1/whoami` reports which credential resolved (`admin`, `org-key` + `org_id` + `role`, `sso`, or `open`). Org keys are stored as SHA-256 hashes; `pmcursor orgs` prints the plaintext once at issue time.
 
-Org keys get `403 Forbidden` on deployment-level endpoints (`POST /v1/cache/clear`, all `/v1/github-app/*` routes) — those are admin-only. Rate limits bucket per-tenant (`org:<org_id>`) when an org key resolves, otherwise per-IP; the repository index cache is likewise namespaced per org, and repo access is limited to admin-registered `workspace_roots` (`pmcursor orgs add-root`; an org with no roots gets `403` on repo-touching endpoints).
+Org keys carry a `role` (`admin`/`member`, default `member`; `orgs create` issues the org's first key as `admin`). An `admin` org key may issue and revoke keys *for its own org* via `POST /v1/orgs/{id}/keys` and `POST /v1/orgs/{id}/keys/{key_id}/revoke`; `member` keys are read-only (`GET /v1/orgs/me`, scoped `GET /v1/audit-log`). All org keys get `403 Forbidden` on deployment-level endpoints (`POST /v1/cache/clear`, all `/v1/github-app/*` routes, `GET`/`POST /v1/orgs`, `PUT /v1/orgs/{id}/roots`, `PUT /v1/orgs/{id}/github-orgs`) — those are admin-only. Rate limits bucket per-tenant (`org:<org_id>`) when an org credential resolves, otherwise per-IP; the repository index cache is likewise namespaced per org, and repo access is limited to admin-registered `workspace_roots` (`pmcursor orgs add-root`; an org with no roots gets `403` on repo-touching endpoints).
+
+When `PMCURSOR_GITHUB_OAUTH_CLIENT_ID`/`SECRET` are configured, GitHub OAuth sign-in mints `pms_` session tokens — signed, TTL-bound (`PMCURSOR_SSO_TTL_HOURS`, default 12), single-org credentials with `member` role. They authenticate the same way and resolve to the org whose `github_orgs` allowlist matched the user's GitHub-org membership; `whoami` reports `auth: "sso"` with the GitHub `subject`. The flow: `GET /v1/auth/github/authorize` → GitHub → `/v1/auth/github/callback` redirects to the UI with `#sso_token=…` (or `#sso_pre=…` resolved by `POST /v1/auth/github/select` when membership maps to several orgs).
 
 ### Webhook HMAC Signatures
 
@@ -53,7 +55,11 @@ All HTTP responses include the following headers from `request_context_middlewar
 |:---|:---|:---|:---|:---|
 | `GET` | `/health` | None | Liveness probe (`{"status": "ok"}`) | `application/json` |
 | `GET` | `/readyz` | None | Readiness probe reporting `cached_repos` (and `org_store` health when `PMCURSOR_ORG_STORE` is set); returns 503 while a configured dependency is unreadable | `application/json` |
-| `GET` | `/v1/whoami` | Token | Resolve the presented credential (`admin`, `org-key` + `org_id`, or `open` when no auth is configured) | `application/json` |
+| `GET` | `/v1/whoami` | Token | Resolve the presented credential (`admin`, `org-key` + `org_id` + `role`, `sso` + `subject`, or `open` when no auth is configured) | `application/json` |
+| `GET` | `/v1/auth/status` | None | Report whether GitHub SSO is configured, plus the `authorize_url` the UI links to | `SSOStatusResponse` (JSON) |
+| `GET` | `/v1/auth/github/authorize` | None | 302 to GitHub OAuth with a signed, freshness-bound `state` + browser-binding cookie | 302 redirect |
+| `GET` | `/v1/auth/github/callback` | None | OAuth redirect target — exchanges the code, maps `/user/orgs` membership to `github_orgs` allowlists, and 302s to the UI with `#sso_token=` / `#sso_pre=` / `#sso_error=` | 302 redirect |
+| `POST` | `/v1/auth/github/select` | None | Resolve a `prec_` pre-session into a `pms_` session for a chosen org | `SSOSessionResponse` (JSON) |
 | `GET` | `/metrics` | Admin | Prometheus counters/gauges (`pmcursor_http_requests_total`, `pmcursor_http_errors_total`, `pmcursor_rate_limited_total`, `pmcursor_webhook_duplicates_total`, `pmcursor_repo_cache_entries`, `pmcursor_repo_cache_hits_total`, `pmcursor_repo_cache_misses_total`) | `text/plain; version=0.0.4` |
 | `POST` | `/v1/drift/audit` | Token | Audit PRD markdown against indexed repository contracts | `DriftReport` (JSON) |
 | `POST` | `/v1/summarize` | Token | Summarize a drift audit into a PM-facing narrative (`offline: true` forces the deterministic template) | `PMDriftSummary` (JSON) |
@@ -71,6 +77,14 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `GET` | `/v1/dashboard` | Token | Compute organization alignment summary (`repo_root`, `prd_path` query params) | `OrgDashboardSummary` (JSON) |
 | `POST` | `/v1/publish` | Token | Publish a comment to a GitHub PR, Linear issue, or Jira issue | `PublishResult` (JSON) |
 | `POST` | `/v1/cache/clear` | Token | Clear all cached repository index entries | `application/json` |
+| `GET` | `/v1/orgs` | Admin | List all organizations (key material is never serialized — `key_id`/`label`/`role`/`revoked` only) | `OrgListResponse` (JSON) |
+| `POST` | `/v1/orgs` | Admin | Create an org; returns the initial `admin`-role `pmk_` key exactly once | `OrgCreateResponse` (JSON, sensitive) |
+| `GET` | `/v1/orgs/me` | Org key / SSO | The presenting org credential's own org view (read-only for `member`) | `OrgView` (JSON) |
+| `POST` | `/v1/orgs/{id}/keys` | Org admin | Issue a key for the org (`label`, `role` — org-admin keys only for their own org) | `OrgKeyIssueResponse` (JSON, sensitive) |
+| `POST` | `/v1/orgs/{id}/keys/{key_id}/revoke` | Org admin | Revoke a key on the org | `OrgView` (JSON) |
+| `PUT` | `/v1/orgs/{id}/roots` | Admin | Atomically replace the org's workspace-root list (the tenant boundary) | `OrgView` (JSON) |
+| `PUT` | `/v1/orgs/{id}/github-orgs` | Admin | Atomically replace the org's GitHub-org SSO allowlist | `OrgView` (JSON) |
+| `GET` | `/v1/audit-log` | Token | Read persisted security events (`event`, `org_id`, `since`, `limit` filters); org credentials are scoped to their own events; requires `PMCURSOR_AUDIT_LOG` | `AuditLogResponse` (JSON) |
 | `POST` | `/v1/webhooks/github` | HMAC | Handle GitHub webhook events (`ping`, `pull_request`, `merge_group`, `check_run`, installation lifecycle, or `PRImpactReport` audit). When a `GitHubAppAuth` is configured, eligible events queue a background drift audit that posts a check run via the installation token; failures also upsert a marker comment on the PR (`PMCURSOR_GITHUB_APP_AUTO_RUN=0` / `PMCURSOR_GITHUB_APP_PR_COMMENTS=0` to disable) | `PRImpactReport` / JSON |
 | `POST` | `/v1/webhooks/linear` | HMAC | Handle Linear issue webhooks and return a `TicketSyncReport` | `TicketSyncReport` / JSON |
 | `POST` | `/v1/webhooks/jira` | HMAC / Token | Handle Jira issue webhooks and return a `TicketSyncReport` | `TicketSyncReport` / JSON |
