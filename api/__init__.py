@@ -40,6 +40,13 @@ class SummarizeRequest(BaseModel):
     offline: bool = False
 
 
+class SemanticAuditRequest(BaseModel):
+    prd_markdown: str
+    repo_root: str = "."
+    prd_path: str = "PRD.md"
+    offline: bool = False
+
+
 class TicketAuditRequest(BaseModel):
     ticket_id: str
     title: str

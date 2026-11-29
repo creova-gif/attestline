@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from api.server import create_app
 from pmcursor.checklists import EdgeCaseChecklist
 from pmcursor.cli import main as cli_main
+from pmcursor.models import SemanticDriftReport
 from pmcursor.tickets import TicketSyncReport
 
 
@@ -61,12 +62,18 @@ def _payload_for_endpoint(endpoint: str, repo_root: Path) -> dict[str, Any]:
             "repo_root": str(repo_root),
             "prd_path": "PRD.md",
         }
+    if endpoint == "/v1/semantic-audit":
+        return {
+            "prd_markdown": _sample_prd(),
+            "repo_root": str(repo_root),
+            "prd_path": "PRD.md",
+        }
     raise ValueError(f"Unsupported endpoint: {endpoint}")
 
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas"],
+    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas", "/v1/semantic-audit"],
 )
 def test_endpoint_requires_api_token_returns_401(tmp_path: Path, endpoint: str) -> None:
     repo_root = _create_sample_repo(tmp_path)
@@ -87,7 +94,7 @@ def test_endpoint_requires_api_token_returns_401(tmp_path: Path, endpoint: str) 
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas"],
+    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas", "/v1/semantic-audit"],
 )
 def test_endpoint_escaping_workspace_returns_403(tmp_path: Path, endpoint: str) -> None:
     workspace = tmp_path / "workspace"
@@ -104,7 +111,7 @@ def test_endpoint_escaping_workspace_returns_403(tmp_path: Path, endpoint: str) 
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas"],
+    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas", "/v1/semantic-audit"],
 )
 def test_endpoint_missing_repo_root_returns_404(tmp_path: Path, endpoint: str) -> None:
     app = create_app()
@@ -168,6 +175,29 @@ def test_canvas_endpoint_returns_200_html(tmp_path: Path) -> None:
     assert "text/html" in response.headers["content-type"]
     assert "<html" in response.text.lower()
     assert "Order PRD" in response.text
+
+
+def test_semantic_audit_endpoint_returns_200(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+
+    response = client.post(
+        "/v1/semantic-audit",
+        json={
+            "prd_markdown": "# PRD\n\nThe service must verify every cited file:line.",
+            "repo_root": str(repo_root),
+            "prd_path": "PRD.md",
+            "offline": True,
+        },
+        headers={"Authorization": "Bearer secret-token"},
+    )
+
+    assert response.status_code == 200
+    report = SemanticDriftReport.model_validate(response.json())
+    assert report.method == "deterministic"
+    assert len(report.claims) == 1
+    assert report.claims[0].verdict == "unknown"
 
 
 def test_cli_checklist_stdout_and_json(
