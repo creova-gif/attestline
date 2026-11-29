@@ -22,7 +22,7 @@ from pmcursor.tickets import TicketProvider, audit_ticket_against_repo
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "pmcursor"
-SERVER_VERSION = "0.3.0"
+SERVER_VERSION = "0.4.0"
 
 SKIP_DIRS: frozenset[str] = frozenset(
     {
