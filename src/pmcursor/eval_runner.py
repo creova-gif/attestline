@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 
 from pmcursor.drift import check_spec_drift
 from pmcursor.indexer import index_repository
-from pmcursor.models import EvalBenchmarkResult
+from pmcursor.models import EvalBenchmarkResult, SemanticEvalResult
+from pmcursor.semantic_drift import audit_semantic_drift
 
 SAMPLE_MODELS_PY = '''from pydantic import BaseModel, Field
 
@@ -82,19 +84,102 @@ References `ADR-001` (`docs/adr/001-contract-first.md:1`).
 '''
 
 
+SEMANTIC_EVAL_PRD_MD = '''# PRD: Billing and webhook semantics
+
+## Requirements
+- The API must return each plan's plan_id and monthly_price_cents.
+- Admins must not issue API keys to unknown orgs.
+- Plans must cost at least 1000 cents per billing cycle.
+- Incoming GitHub webhook deliveries are queued for processing.
+- The webhook endpoint must reject payloads that fail schema validation.
+'''
+
+
+def _build_eval_fixture(root: Path) -> None:
+    app_dir = root / "app"
+    adr_dir = root / "docs" / "adr"
+    app_dir.mkdir(parents=True)
+    adr_dir.mkdir(parents=True)
+    (app_dir / "models.py").write_text(SAMPLE_MODELS_PY, encoding="utf-8")
+    (app_dir / "routes.py").write_text(SAMPLE_ROUTES_PY, encoding="utf-8")
+    (adr_dir / "001-contract-first.md").write_text(SAMPLE_ADR_MD, encoding="utf-8")
+
+
+class _ScriptedVerdictLLM:
+    """Deterministic LLMClient stand-in for the semantic eval fixture.
+
+    Every claim is judged ``implemented`` citing one real line and one
+    fabricated path — the audit must verify the former and reject the
+    latter, exercising the anti-hallucination gate on every verdict.
+    """
+
+    def __init__(self, real_path: str, real_line: int, fake_path: str) -> None:
+        self._payload = json.dumps(
+            {
+                "verdict": "implemented",
+                "confidence": 0.9,
+                "rationale": "Fixture verdict for eval.",
+                "citations": [
+                    {"path": real_path, "line": real_line},
+                    {"path": fake_path, "line": 44},
+                ],
+            }
+        )
+
+    def generate(self, *, system: str, prompt: str, max_tokens: int) -> str:
+        return self._payload
+
+
+def run_semantic_eval_benchmark() -> SemanticEvalResult:
+    """Run the deterministic semantic-audit benchmark.
+
+    Seeds five normative claims across all four claim kinds and a scripted
+    verdict whose citations mix one real ``file:line`` with one fabricated
+    path per claim. Passes only when every seeded claim is extracted and
+    every fabricated citation is rejected.
+    """
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        root = Path(tmp_dir)
+        _build_eval_fixture(root)
+        repo_map = index_repository(root)
+        report = audit_semantic_drift(
+            SEMANTIC_EVAL_PRD_MD,
+            repo_map,
+            prd_path="eval_semantic_prd.md",
+            repo_root=root,
+            llm_client=_ScriptedVerdictLLM(
+                "app/models.py", 4, "app/ghost_service.py"
+            ),
+        )
+
+    seeded_claims = 5
+    extracted_claims = len(report.claims)
+    seeded_fabricated = extracted_claims
+    rejected_fabricated = report.rejected_citations_count
+    unflagged_fabricated = max(0, seeded_fabricated - rejected_fabricated)
+
+    passed = (
+        extracted_claims == seeded_claims
+        and unflagged_fabricated == 0
+        and report.coverage_score == 100
+    )
+
+    return SemanticEvalResult(
+        passed=passed,
+        seeded_claims=seeded_claims,
+        extracted_claims=extracted_claims,
+        seeded_fabricated_citations=seeded_fabricated,
+        rejected_fabricated_citations=rejected_fabricated,
+        unflagged_fabricated_citations=unflagged_fabricated,
+        coverage_score=report.coverage_score,
+    )
+
+
 def run_eval_benchmark() -> EvalBenchmarkResult:
     """Run deterministic spec-vs-code drift benchmark verifying >=85% recall and 0 unflagged fabricated citations."""
     with tempfile.TemporaryDirectory() as tmp_dir:
         root = Path(tmp_dir)
-        app_dir = root / "app"
-        adr_dir = root / "docs" / "adr"
-        app_dir.mkdir(parents=True)
-        adr_dir.mkdir(parents=True)
-
-        (app_dir / "models.py").write_text(SAMPLE_MODELS_PY, encoding="utf-8")
-        (app_dir / "routes.py").write_text(SAMPLE_ROUTES_PY, encoding="utf-8")
-        (adr_dir / "001-contract-first.md").write_text(SAMPLE_ADR_MD, encoding="utf-8")
-
+        _build_eval_fixture(root)
         repo_map = index_repository(root)
         report = check_spec_drift(
             SEEDED_PRD_MD,
@@ -120,7 +205,10 @@ def run_eval_benchmark() -> EvalBenchmarkResult:
     detected_fabricated = report.fabricated_citations_count
     unflagged_fabricated = max(0, seeded_fabricated - detected_fabricated)
 
-    passed = recall >= 0.85 and unflagged_fabricated == 0
+    semantic = run_semantic_eval_benchmark()
+    passed = (
+        recall >= 0.85 and unflagged_fabricated == 0 and semantic.passed
+    )
 
     return EvalBenchmarkResult(
         passed=passed,
@@ -131,4 +219,5 @@ def run_eval_benchmark() -> EvalBenchmarkResult:
         detected_fabricated_citations=detected_fabricated,
         unflagged_fabricated_citations=unflagged_fabricated,
         alignment_score=report.alignment_score.overall_score,
+        semantic=semantic,
     )

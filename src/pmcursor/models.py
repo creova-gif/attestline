@@ -183,6 +183,20 @@ class PluginValidationResult(BaseModel):
     checked_components: list[str] = Field(default_factory=list)
 
 
+class SemanticEvalResult(BaseModel):
+    """Deterministic benchmark of semantic claim extraction and citation verification."""
+
+    model_config = ConfigDict(frozen=True)
+
+    passed: bool
+    seeded_claims: int = Field(ge=0)
+    extracted_claims: int = Field(ge=0)
+    seeded_fabricated_citations: int = Field(ge=0)
+    rejected_fabricated_citations: int = Field(ge=0)
+    unflagged_fabricated_citations: int = Field(ge=0)
+    coverage_score: int = Field(ge=0, le=100)
+
+
 class EvalBenchmarkResult(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -194,6 +208,7 @@ class EvalBenchmarkResult(BaseModel):
     detected_fabricated_citations: int = Field(ge=0)
     unflagged_fabricated_citations: int = Field(ge=0)
     alignment_score: int = Field(ge=0, le=100)
+    semantic: SemanticEvalResult | None = None
 
 
 SemanticClaimKind = Literal["obligation", "prohibition", "threshold", "behavior"]

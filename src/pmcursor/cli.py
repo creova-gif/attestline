@@ -537,6 +537,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"Fabricated Citations Caught: {bench.detected_fabricated_citations}/{bench.seeded_fabricated_citations} | "
                 f"Unflagged Fabricated: {bench.unflagged_fabricated_citations}"
             )
+            if bench.semantic is not None:
+                sem_verdict = "PASS" if bench.semantic.passed else "FAIL"
+                print(
+                    f"Semantic Audit: {sem_verdict} | Claims Extracted: "
+                    f"{bench.semantic.extracted_claims}/{bench.semantic.seeded_claims} | "
+                    f"Fabricated Citations Caught: "
+                    f"{bench.semantic.rejected_fabricated_citations}/"
+                    f"{bench.semantic.seeded_fabricated_citations} | "
+                    f"Coverage: {bench.semantic.coverage_score}%"
+                )
         return 0 if bench.passed else 1
 
     if args.command == "ticket-sync":

@@ -12,7 +12,10 @@ from pmcursor.drift import (
     fix_prd_markdown,
     format_drift_report_markdown,
 )
-from pmcursor.eval_runner import run_eval_benchmark
+from pmcursor.eval_runner import (
+    run_eval_benchmark,
+    run_semantic_eval_benchmark,
+)
 from pmcursor.feature_flags import (
     FeatureFlagContract,
     FeatureFlagProvider,
@@ -57,6 +60,7 @@ from pmcursor.models import (
     PRImpactReport,
     RepoMap,
     RouteContract,
+    SemanticEvalResult,
     SpecAlignmentScore,
     TelemetryContract,
     TelemetrySourceKind,
@@ -155,6 +159,7 @@ __all__ = [
     "RouteContract",
     "SQLiteOrgRegistry",
     "ScopeCoverageReport",
+    "SemanticEvalResult",
     "SpecAlignmentScore",
     "TelemetryConnector",
     "TelemetryConnectorResult",
@@ -193,6 +198,7 @@ __all__ = [
     "publish_linear_comment",
     "run_eval_benchmark",
     "run_mcp_server",
+    "run_semantic_eval_benchmark",
     "summarize_drift_report",
     "validate_plugin_manifests",
     "verify_telemetry_samples",
