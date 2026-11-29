@@ -19,7 +19,12 @@ from urllib.parse import parse_qs
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import (
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+)
 from pydantic import ValidationError
 
 from api import (
@@ -35,6 +40,7 @@ from api import (
     OrgCreateRequest,
     OrgCreateResponse,
     OrgDashboardSummary,
+    OrgGitHubOrgsRequest,
     OrgKeyIssueRequest,
     OrgKeyIssueResponse,
     OrgListResponse,
@@ -43,6 +49,9 @@ from api import (
     PublishCommentRequest,
     ReleaseNotesRequest,
     SemanticAuditRequest,
+    SSOSelectRequest,
+    SSOSessionResponse,
+    SSOStatusResponse,
     SummarizeRequest,
     TelemetryVerifyRequest,
     TicketAuditRequest,
@@ -108,6 +117,21 @@ from pmcursor.release_notes import (
     generate_release_notes_and_coverage,
 )
 from pmcursor.semantic_drift import audit_semantic_drift
+from pmcursor.sso import (
+    SESSION_PREFIX,
+    SSOError,
+    build_authorize_url,
+    default_sso_config,
+    exchange_code,
+    fetch_user_login,
+    fetch_user_org_slugs,
+    mint_pre_session,
+    mint_session,
+    new_state,
+    verify_pre_session,
+    verify_session,
+    verify_state,
+)
 from pmcursor.telemetry_connectors import (
     ConnectorFetchError,
     fetch_telemetry_events,
@@ -288,6 +312,18 @@ def _require_auth(
         )
         if org_id is not None:
             return org_id
+    presented = _presented_token(authorization, x_pmcursor_token)
+    if presented.startswith(f"{SESSION_PREFIX}_"):
+        # SSO session — a member-role credential bound to one org. The org
+        # must still exist; a removed org's sessions stop resolving here.
+        sso_config = default_sso_config(os.environ, resolved_token or None)
+        if sso_config is not None:
+            session = verify_session(sso_config, presented)
+            if session is not None and (
+                org_registry is None
+                or org_registry.get_org(session.org_id) is not None
+            ):
+                return session.org_id
     if resolved_token or org_registry is not None:
         _audit(
             "auth_failure",
@@ -421,6 +457,7 @@ def _org_view(org: Org) -> OrgView:
             for key in org.keys
         ],
         workspace_roots=list(org.workspace_roots),
+        github_orgs=list(org.github_orgs),
     )
 
 
@@ -648,6 +685,7 @@ def create_app(
     org_registry = (
         org_registry if org_registry is not None else default_org_registry()
     )
+    sso_config = default_sso_config(os.environ, api_token)
     effective_llm_client = llm_client if llm_client is not None else default_llm_client()
     effective_github_app = (
         github_app if github_app is not None else default_github_app()
@@ -856,11 +894,34 @@ def create_app(
             api_token, authorization, x_pmcursor_token, org_registry
         )
         if org_id is not None:
+            presented = _presented_token(authorization, x_pmcursor_token)
+            if presented.startswith(f"{SESSION_PREFIX}_"):
+                sso_config = default_sso_config(
+                    os.environ,
+                    (
+                        api_token
+                        if api_token is not None
+                        else os.environ.get("PMCURSOR_API_TOKEN", "")
+                    )
+                    or None,
+                )
+                session = (
+                    verify_session(sso_config, presented)
+                    if sso_config is not None
+                    else None
+                )
+                return {
+                    "authenticated": True,
+                    "auth": "sso",
+                    "org_id": org_id,
+                    "role": "member",
+                    "subject": session.login if session else None,
+                }
             role = "member"
             if org_registry is not None:
                 role = _presented_key_role(
                     org_registry,
-                    _presented_token(authorization, x_pmcursor_token),
+                    presented,
                     org_id,
                 )
             return {
@@ -1386,6 +1447,127 @@ def create_app(
             status = 404 if "does not exist" in detail else 400
             raise HTTPException(status_code=status, detail=detail) from exc
         return _org_view(updated)
+
+    @fastapi_app.put("/v1/orgs/{org_id}/github-orgs", response_model=OrgView)
+    def set_org_github_orgs_endpoint(
+        org_id: str,
+        payload: OrgGitHubOrgsRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> OrgView:
+        # The GitHub-org allowlist is the SSO membership boundary —
+        # deployment-admin only, like workspace roots.
+        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        registry = _require_org_registry(org_registry)
+        try:
+            updated = registry.set_github_orgs(
+                org_id, list(payload.github_orgs)
+            )
+        except OrgRegistryError as exc:
+            detail = str(exc)
+            status = 404 if "does not exist" in detail else 400
+            raise HTTPException(status_code=status, detail=detail) from exc
+        return _org_view(updated)
+
+    @fastapi_app.get("/v1/auth/status", response_model=SSOStatusResponse)
+    def auth_status() -> SSOStatusResponse:
+        return SSOStatusResponse(
+            github_sso=sso_config is not None,
+            authorize_url=(
+                f"{sso_config.api_base}/v1/auth/github/authorize"
+                if sso_config is not None
+                else ""
+            ),
+        )
+
+    @fastapi_app.get("/v1/auth/github/authorize")
+    def github_authorize() -> RedirectResponse:
+        if sso_config is None:
+            raise HTTPException(503, "github_sso_not_configured")
+        return RedirectResponse(
+            status_code=302,
+            url=build_authorize_url(
+                sso_config, new_state(sso_config.session_secret)
+            )
+        )
+
+    @fastapi_app.get("/v1/auth/github/callback")
+    def github_callback(
+        code: str = "", state: str = ""
+    ) -> RedirectResponse:
+        """OAuth redirect target — resolves identity to a session token.
+
+        On any failure the browser is redirected to the UI with an
+        ``#sso_error`` fragment rather than an error page: the UI owns the
+        sign-in UX, and fragments never reach server logs.
+        """
+        if sso_config is None:
+            raise HTTPException(503, "github_sso_not_configured")
+        if not code or not verify_state(sso_config.session_secret, state):
+            _audit("sso_denied", reason="bad_state")
+            return RedirectResponse(
+                status_code=302,
+                url=f"{sso_config.ui_url}/workspace#sso_error=bad_state"
+            )
+        try:
+            access_token = exchange_code(sso_config, code)
+            login = fetch_user_login(sso_config, access_token)
+            slugs = fetch_user_org_slugs(sso_config, access_token)
+        except SSOError:
+            _audit("sso_denied", reason="exchange_failed")
+            return RedirectResponse(
+                status_code=302,
+                url=f"{sso_config.ui_url}/workspace#sso_error=exchange_failed"
+            )
+        org_ids: set[str] = set()
+        if org_registry is not None:
+            for slug in slugs:
+                org_ids.update(org_registry.orgs_by_github_slug(slug))
+        if not org_ids:
+            _audit("sso_denied", reason="no_org", login=login)
+            return RedirectResponse(
+                status_code=302,
+                url=f"{sso_config.ui_url}/workspace#sso_error=no_org"
+            )
+        if len(org_ids) == 1:
+            org_id = next(iter(org_ids))
+            _audit("sso_session_minted", org_id=org_id, login=login)
+            token = mint_session(sso_config, login, org_id)
+            return RedirectResponse(
+                status_code=302,
+                url=f"{sso_config.ui_url}/workspace#sso_token={token}"
+            )
+        pre_token = mint_pre_session(sso_config, login, sorted(org_ids))
+        return RedirectResponse(
+            status_code=302,
+            url=f"{sso_config.ui_url}/workspace#sso_pre={pre_token}",
+        )
+
+    @fastapi_app.post(
+        "/v1/auth/github/select", response_model=SSOSessionResponse
+    )
+    def github_select(payload: SSOSelectRequest) -> SSOSessionResponse:
+        if sso_config is None:
+            raise HTTPException(503, "github_sso_not_configured")
+        resolved = verify_pre_session(sso_config, payload.pre_token)
+        if resolved is None:
+            _audit("sso_denied", reason="bad_pre_session")
+            raise HTTPException(401, "invalid_or_expired_pre_session")
+        login, org_ids = resolved
+        if payload.org_id not in org_ids:
+            _audit(
+                "sso_denied",
+                reason="org_not_allowed",
+                org_id=payload.org_id,
+                login=login,
+            )
+            raise HTTPException(403, "org_not_in_pre_session")
+        _audit("sso_session_minted", org_id=payload.org_id, login=login)
+        return SSOSessionResponse(
+            token=mint_session(sso_config, login, payload.org_id),
+            org_id=payload.org_id,
+            login=login,
+        )
 
     @fastapi_app.post("/v1/publish", response_model=PublishResult)
     def publish_endpoint(

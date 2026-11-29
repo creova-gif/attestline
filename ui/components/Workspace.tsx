@@ -5,6 +5,7 @@ import {
   generateChecklist,
   indexRepo,
   runDriftAudit,
+  setOrgKey,
 } from "@/lib/api";
 import type {
   DriftReport,
@@ -86,6 +87,34 @@ export default function Workspace() {
       // localStorage unavailable — show onboarding anyway
       setShowOnboard(true);
     }
+  }, []);
+
+  // GitHub OAuth callback lands on /workspace with the credential in the URL
+  // fragment (#sso_token= / #sso_pre= / #sso_error=). Consume it here, hand
+  // any pending state to the API access view via sessionStorage, and scrub
+  // the fragment so tokens never linger in history or get re-read.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash.length <= 1) return;
+    const params = new URLSearchParams(hash.slice(1));
+    const token = params.get("sso_token");
+    const pre = params.get("sso_pre");
+    const ssoError = params.get("sso_error");
+    if (!token && !pre && !ssoError) return;
+    try {
+      if (token) setOrgKey(token);
+      if (pre) window.sessionStorage.setItem("pmcursor_sso_pre", pre);
+      if (ssoError)
+        window.sessionStorage.setItem("pmcursor_sso_error", ssoError);
+    } catch {
+      // storage unavailable — still scrub the fragment
+    }
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search,
+    );
+    setView("api-access");
   }, []);
 
   const onboardRef = useRef<HTMLDivElement>(null);

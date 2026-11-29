@@ -5,11 +5,14 @@ import {
   clearOrgKey,
   createOrg,
   getOrgMe,
+  getSSOStatus,
   getWhoAmI,
   hasOrgKey,
   issueOrgKey,
   listOrgs,
   revokeOrgKey,
+  selectSSOOrg,
+  setOrgGitHubOrgs,
   setOrgKey,
   setOrgRoots,
 } from "@/lib/api";
@@ -76,12 +79,20 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
   const [rootsText, setRootsText] = useState("");
   const [keyInput, setKeyInput] = useState("");
   const [keyStored, setKeyStored] = useState(false);
+  const [githubOrgsText, setGithubOrgsText] = useState("");
+  const [ssoAuthorizeUrl, setSsoAuthorizeUrl] = useState("");
+  const [ssoPreToken, setSsoPreToken] = useState("");
+  const [ssoPreOrgs, setSsoPreOrgs] = useState<string[]>([]);
+  const [ssoNotice, setSsoNotice] = useState<string | null>(null);
   const latestRequest = useRef(0);
   const rootsDirty = useRef(false);
+  const githubOrgsDirty = useRef(false);
 
   // Deployment admin: list all orgs + create. Org admin (role on an org
-  // key): manage keys/roots for their own org only.
-  const deploymentAdmin = who !== null && who.auth !== "org-key";
+  // key): manage keys for their own org only. SSO sessions are org-scoped
+  // member credentials — never deployment admin.
+  const deploymentAdmin =
+    who !== null && (who.auth === "admin" || who.auth === "open");
   const admin = deploymentAdmin || who?.role === "admin";
   const currentOrg = admin
     ? orgs.find((o) => o.org_id === selected) ?? null
@@ -94,7 +105,7 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
       setError(null);
       try {
         const identity = await getWhoAmI();
-        if (identity.auth === "org-key") {
+        if (identity.auth === "org-key" || identity.auth === "sso") {
           const mine = await getOrgMe();
           if (requestId !== latestRequest.current) return;
           setWho(identity);
@@ -102,6 +113,9 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
           setSelected(mine.org_id);
           if (!rootsDirty.current) {
             setRootsText(mine.workspace_roots.join("\n"));
+          }
+          if (!githubOrgsDirty.current) {
+            setGithubOrgsText(mine.github_orgs.join("\n"));
           }
         } else {
           const list = await listOrgs();
@@ -120,6 +134,8 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
           if (!rootsDirty.current || nextSelected !== selected) {
             rootsDirty.current = false;
             setRootsText(org?.workspace_roots.join("\n") ?? "");
+            githubOrgsDirty.current = false;
+            setGithubOrgsText(org?.github_orgs.join("\n") ?? "");
           }
         }
       } catch (exc) {
@@ -135,6 +151,39 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
 
   useEffect(() => {
     setKeyStored(hasOrgKey());
+    void getSSOStatus()
+      .then((s) => setSsoAuthorizeUrl(s.github_sso ? s.authorize_url : ""))
+      .catch(() => setSsoAuthorizeUrl(""));
+    // Consume fragments the OAuth callback left for us via sessionStorage.
+    try {
+      const pre = window.sessionStorage.getItem("pmcursor_sso_pre");
+      if (pre) {
+        window.sessionStorage.removeItem("pmcursor_sso_pre");
+        const raw = pre.slice(5).split(".")[0];
+        const payload = JSON.parse(
+          atob(raw.replace(/-/g, "+").replace(/_/g, "/")),
+        ) as { orgs?: string[] };
+        if (Array.isArray(payload.orgs) && payload.orgs.length > 0) {
+          setSsoPreToken(pre);
+          setSsoPreOrgs(payload.orgs);
+        }
+      }
+      const ssoError = window.sessionStorage.getItem("pmcursor_sso_error");
+      if (ssoError) {
+        window.sessionStorage.removeItem("pmcursor_sso_error");
+        setSsoNotice(
+          {
+            bad_state: "Sign-in expired or was tampered with — try again.",
+            exchange_failed:
+              "GitHub sign-in failed while exchanging the code — try again.",
+            no_org:
+              "Your GitHub account is not a member of any organization allowed to sign in here.",
+          }[ssoError] ?? "GitHub sign-in failed.",
+        );
+      }
+    } catch {
+      // sessionStorage unavailable — SSO helpers simply stay unset
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -171,6 +220,8 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
     const org = orgs.find((o) => o.org_id === orgId);
     rootsDirty.current = false;
     setRootsText(org?.workspace_roots.join("\n") ?? "");
+    githubOrgsDirty.current = false;
+    setGithubOrgsText(org?.github_orgs.join("\n") ?? "");
     setRevealedKey(null);
   };
 
@@ -227,6 +278,32 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
       rootsDirty.current = false;
     });
 
+  const onSaveGitHubOrgs = () =>
+    run(async () => {
+      if (!selected) return;
+      const slugs = githubOrgsText
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      await setOrgGitHubOrgs({ org_id: selected, github_orgs: slugs });
+      githubOrgsDirty.current = false;
+    });
+
+  const onSelectSSOOrg = (orgId: string) =>
+    run(async () => {
+      const session = await selectSSOOrg({
+        pre_token: ssoPreToken,
+        org_id: orgId,
+      });
+      // A minted pms_ session is a member credential — same slot, same
+      // Authorization header path as an org key.
+      setOrgKey(session.token);
+      setKeyStored(true);
+      setSsoPreToken("");
+      setSsoPreOrgs([]);
+      setSsoNotice(`Signed in as ${session.login} (${session.org_id}).`);
+    });
+
   return (
     <section className="pane-spec" aria-labelledby="api-access-heading">
       <div className="pane-head">
@@ -278,9 +355,48 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
           )}
         </div>
         <p className="field-note">
-          A connected key scopes this session to that org (read-only). Stored
-          in this browser only — never sent anywhere but the PMCursor API.
+          A connected key scopes this session to that org. Stored in this
+          browser only — never sent anywhere but the PMCursor API.
         </p>
+
+        {ssoAuthorizeUrl || ssoPreToken || ssoNotice ? (
+          <>
+            {ssoNotice ? (
+              <p className="field-note" role="status">
+                {ssoNotice}
+              </p>
+            ) : null}
+            {ssoPreToken ? (
+              <div className="form-row">
+                <label className="rail-field">
+                  <span>Sign in — choose an organization</span>
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      if (e.target.value) void onSelectSSOOrg(e.target.value);
+                    }}
+                  >
+                    <option value="" disabled>
+                      Select org…
+                    </option>
+                    {ssoPreOrgs.map((orgId) => (
+                      <option key={orgId} value={orgId}>
+                        {orgId}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ) : null}
+            {ssoAuthorizeUrl ? (
+              <p>
+                <a className="btn ghost" href={ssoAuthorizeUrl}>
+                  Sign in with GitHub
+                </a>
+              </p>
+            ) : null}
+          </>
+        ) : null}
 
         {!who ? (
           <p className="empty-note">
@@ -442,6 +558,35 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
                           onClick={() => void onSaveRoots()}
                         >
                           Save roots
+                        </button>
+
+                        <label className="rail-field">
+                          <span>
+                            GitHub SSO orgs (one slug per line)
+                          </span>
+                          <textarea
+                            className="prd-source"
+                            rows={3}
+                            value={githubOrgsText}
+                            onChange={(e) => {
+                              githubOrgsDirty.current = true;
+                              setGithubOrgsText(e.target.value);
+                            }}
+                          />
+                        </label>
+                        <p className="field-note">
+                          Members of these GitHub organizations may sign in
+                          and receive a member-role session for this org.
+                          Like roots, this is a deployment-admin boundary —
+                          empty disables SSO for the org.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn ghost"
+                          disabled={busy}
+                          onClick={() => void onSaveGitHubOrgs()}
+                        >
+                          Save GitHub orgs
                         </button>
                       </>
                     ) : (
