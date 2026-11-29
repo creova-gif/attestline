@@ -11,6 +11,7 @@ All notable changes to PMCursor are documented in this file.
 - A gated `publish-pypi` job in `release.yml` publishes `dist/*` to PyPI via OIDC trusted publishing (no stored token) once `PYPI_PUBLISH_ENABLED=true` and a `pypi.org` trusted publisher are configured.
 - `pmcursor orgs migrate --to file|sqlite --to-store PATH` copies the org registry between backends non-destructively — key hashes, revocation, `last_used_at`, and workspace roots carry over so existing `pmk_` keys keep resolving; the destination store must be empty (merging is refused).
 - PyPI-ready packaging metadata in `pyproject.toml`: `readme`, SPDX `license = "MIT"`, `license-files`, author, classifiers, and project URLs; the release workflow now runs `twine check dist/*` so malformed metadata can't ship.
+- Persisted audit log (ADR-014): `PMCURSOR_AUDIT_LOG=/path/audit.jsonl` funnels `pmcursor.audit` events through a store-backed log handler into an append-only JSONL store, and `GET /v1/audit-log` serves them back with org/event/since filters — org keys are scoped to their own events, reads self-audit as `audit_log_read`, and the UI gains an Audit log view. The store rotates to `<path>.1` at 32MB and reads are bounded across both generations.
 
 ### Fixed
 
@@ -23,6 +24,7 @@ All notable changes to PMCursor are documented in this file.
 - Security audit events (`pmcursor.audit`) fired inside a request now carry `request_id=` matching the `X-Request-ID` response header and the JSON request log line, so auth failures, denials, and rate-limit events correlate end-to-end.
 - The `pmcursor-drift` composite action now SHA-pins `actions/setup-python` like the workflows do, and a governance test requires a full commit SHA on every `uses:` across `.github/workflows/` and `.github/actions/` so floating tags can't be added back.
 - The MCP stdio server now returns an `isError` tool result for any dispatch exception (previously, errors outside `PermissionError`/`FileNotFoundError`/`ValueError`/`TypeError` — e.g. an `OSError` mid-scan — propagated out of `handle_request` and killed the server loop).
+- `parse_audit_line` now honors its documented first-field-wins rule — a `org_id=` token inside a caller-controlled field value (e.g. a repo path containing spaces) could overwrite tenant attribution on persisted audit events; the unauthenticated `repo_root_denied` event now emits `org_id=` first so the slot is claimed before the caller-controlled value.
 
 ## [0.3.0] - 2026-11-28
 

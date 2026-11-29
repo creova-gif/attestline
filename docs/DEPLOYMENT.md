@@ -107,6 +107,7 @@ python3 -m pmcursor.cli orgs add-root --org-id acme --root /workspace/acme-repo
 - Org keys get `403` on admin endpoints: `POST /v1/cache/clear`, `/v1/github-app/*`, and `GET /metrics` (Prometheus scrapers must carry the admin token).
 - `GET /v1/whoami` reports which credential resolved (`admin` / `org-key` + `org_id` / `open`).
 - Security decisions emit structured `event=` lines on the `pmcursor.audit` logger — route it to your log pipeline for auth-failure/denial alerting. Credential material is never logged. Events fired inside a request carry `request_id=` matching the `X-Request-ID` response header and the JSON request log line.
+- Set `PMCURSOR_AUDIT_LOG=/path/to/audit.jsonl` to persist those events and serve `GET /v1/audit-log` (org keys see only their own events; admin sees all). The file rotates to `<path>.1` at 32MB; reads are bounded to the last 8MB across both generations. Field values are `key=value` space-separated — emitters place `org_id` first so a later `org_id=` token inside a caller-controlled value cannot reattribute an event.
 
 ---
 
