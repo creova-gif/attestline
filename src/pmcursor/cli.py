@@ -47,6 +47,10 @@ from pmcursor.release_notes import (
     generate_release_notes_and_coverage,
 )
 from pmcursor.sarif import drift_report_to_sarif
+from pmcursor.semantic_drift import (
+    audit_semantic_drift,
+    format_semantic_report_markdown,
+)
 from pmcursor.telemetry_connectors import (
     ConnectorFetchError,
     fetch_telemetry_events,
@@ -947,6 +951,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             print(pm_summary.narrative_markdown, end="")
             print()
+        return 0
+
+    if args.command == "semantic-audit":
+        prd_path = args.prd
+        repo_path = args.repo
+        if not _require_prd_and_repo(
+            prd_path,
+            repo_path,
+            "python3 -m pmcursor.cli semantic-audit --prd PROJECT_SPEC.md --repo .",
+        ):
+            return 2
+
+        prd_md = prd_path.read_text(encoding="utf-8")
+        repo_map = index_repository(repo_path)
+        llm_client = None if args.offline else default_llm_client()
+        semantic_report = audit_semantic_drift(
+            prd_md,
+            repo_map,
+            prd_path=prd_path.as_posix(),
+            repo_root=repo_path.resolve(),
+            llm_client=llm_client,
+        )
+        if args.json:
+            print(semantic_report.model_dump_json(indent=2))
+        else:
+            print(format_semantic_report_markdown(semantic_report), end="")
+        if args.fail_on_missing and semantic_report.missing_count > 0:
+            return 1
         return 0
 
     if args.command == "orgs":

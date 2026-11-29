@@ -194,3 +194,68 @@ class EvalBenchmarkResult(BaseModel):
     detected_fabricated_citations: int = Field(ge=0)
     unflagged_fabricated_citations: int = Field(ge=0)
     alignment_score: int = Field(ge=0, le=100)
+
+
+SemanticClaimKind = Literal["obligation", "prohibition", "threshold", "behavior"]
+SemanticVerdict = Literal["implemented", "partial", "missing", "unknown"]
+SemanticMethod = Literal["claude", "deterministic"]
+
+
+class SpecClaim(BaseModel):
+    """A normative, code-verifiable statement extracted from a spec document."""
+
+    model_config = ConfigDict(frozen=True)
+
+    claim_id: str
+    section: str
+    text: str
+    kind: SemanticClaimKind
+    line: int = Field(ge=1)
+
+
+class EvidenceCitation(BaseModel):
+    """A ``file:line`` evidence pointer with repository-verified provenance."""
+
+    model_config = ConfigDict(frozen=True)
+
+    path: str
+    line: int = Field(ge=1)
+    verified: bool
+
+
+class SemanticClaimVerdict(BaseModel):
+    """The audit outcome for one spec claim.
+
+    ``unverified_citations`` records evidence the model cited that did not
+    verify against the repository — kept visible instead of silently dropped
+    so hallucinated evidence is itself reported.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    claim: SpecClaim
+    verdict: SemanticVerdict
+    confidence: float = Field(ge=0.0, le=1.0)
+    rationale: str
+    evidence: list[EvidenceCitation] = Field(default_factory=list)
+    unverified_citations: list[str] = Field(default_factory=list)
+
+
+class SemanticDriftReport(BaseModel):
+    """Behavioral drift audit: spec claims vs. code evidence.
+
+    ``coverage_score`` is implemented verdicts over judged claims; claims the
+    model could not assess (``unknown``) count against coverage.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    prd_path: str
+    method: SemanticMethod
+    claims: list[SemanticClaimVerdict] = Field(default_factory=list)
+    implemented_count: int = Field(ge=0)
+    partial_count: int = Field(ge=0)
+    missing_count: int = Field(ge=0)
+    unknown_count: int = Field(ge=0)
+    rejected_citations_count: int = Field(ge=0)
+    coverage_score: int = Field(ge=0, le=100)
