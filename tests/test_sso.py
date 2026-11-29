@@ -482,3 +482,27 @@ def test_sso_sessions_use_org_rate_limit_bucket(
     assert first.status_code == 200
     assert second.status_code == 200
     assert third.status_code == 429
+
+
+def test_fetch_user_org_slugs_paginates(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _config(tmp_path)
+    pages: dict[int, list[dict[str, str]]] = {
+        1: [{"login": f"org-{i}"} for i in range(100)],
+        2: [{"login": "target-org"}, {"login": "other"}],
+    }
+    calls: list[str] = []
+
+    def fake_request(url: str, **kwargs: object) -> object:
+        calls.append(url)
+        page = int(parse_qs(urlparse(url).query)["page"][0])
+        return pages.get(page, [])
+
+    monkeypatch.setattr(sso, "_request_json", fake_request)
+
+    slugs = sso.fetch_user_org_slugs(config, "token")
+
+    assert "target-org" in slugs
+    assert len(slugs) == 102
+    assert len(calls) == 2

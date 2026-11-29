@@ -61,6 +61,7 @@ _STATE_MAX_AGE_SECONDS = 600
 _PRE_SESSION_TTL_SECONDS = 300
 _DEFAULT_TTL_HOURS = 12
 _HTTP_TIMEOUT_SECONDS = 10.0
+_MAX_ORG_PAGES = 10
 
 
 class SSOError(RuntimeError):
@@ -302,19 +303,28 @@ def fetch_user_login(config: SSOConfig, access_token: str) -> str:
 
 
 def fetch_user_org_slugs(config: SSOConfig, access_token: str) -> set[str]:
-    """Lowercased slugs of the GitHub orgs the user belongs to (first page)."""
-    parsed = _request_json(
-        f"{config.github_api_base.rstrip('/')}/user/orgs?per_page=100",
-        method="GET",
-        headers={"Authorization": f"Bearer {access_token}"},
-    )
-    if not isinstance(parsed, list):
-        raise SSOError("GitHub /user/orgs returned unexpected payload")
-    return {
-        item["login"].lower()
-        for item in parsed
-        if isinstance(item, dict) and isinstance(item.get("login"), str)
-    }
+    """Lowercased slugs of all GitHub orgs the user belongs to.
+
+    ``/user/orgs`` paginates at 100; users above that (common in large
+    GitHub estates) would otherwise hit a wrong-deny when their org sits
+    on a later page. Pages stop on a short page, capped at 10.
+    """
+    slugs: set[str] = set()
+    for page in range(1, _MAX_ORG_PAGES + 1):
+        parsed = _request_json(
+            f"{config.github_api_base.rstrip('/')}/user/orgs"
+            f"?per_page=100&page={page}",
+            method="GET",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        if not isinstance(parsed, list):
+            raise SSOError("GitHub /user/orgs returned unexpected payload")
+        for item in parsed:
+            if isinstance(item, dict) and isinstance(item.get("login"), str):
+                slugs.add(item["login"].lower())
+        if len(parsed) < 100:
+            break
+    return slugs
 
 
 _EPHEMERAL_SECRET: bytes | None = None
