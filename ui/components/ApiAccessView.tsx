@@ -154,7 +154,16 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
     void getSSOStatus()
       .then((s) => setSsoAuthorizeUrl(s.github_sso ? s.authorize_url : ""))
       .catch(() => setSsoAuthorizeUrl(""));
-    // Consume fragments the OAuth callback left for us via sessionStorage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    // Loads on first activation and refreshes on every reactivation —
+    // the view stays mounted while hidden, so orgs can go stale.
+    if (!active) return;
+    // Consume fragments the OAuth callback left via sessionStorage here, on
+    // activation — Workspace's own mount effect writes them after this view's
+    // mount effect, so reading on mount would miss them.
     try {
       const pre = window.sessionStorage.getItem("pmcursor_sso_pre");
       if (pre) {
@@ -184,13 +193,7 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
     } catch {
       // sessionStorage unavailable — SSO helpers simply stay unset
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    // Loads on first activation and refreshes on every reactivation —
-    // the view stays mounted while hidden, so orgs can go stale.
-    if (active) void load();
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 

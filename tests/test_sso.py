@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -376,3 +377,108 @@ def test_sso_events_reach_audit_store(
     minted = [e for e in store.query(limit=50) if e.event == "sso_session_minted"]
     assert minted[0].org_id == "acme"
     assert minted[0].fields["login"] == "octocat"
+def test_callback_requires_state_cookie(tmp_path: Path, sso_env: None) -> None:
+    """A signed state without the browser-bound cookie is rejected — a
+    callback URL harvested on another browser cannot plant a session."""
+    client = _client(tmp_path, _registry(tmp_path))
+    state = _authorize_state(client)
+    client.cookies.clear()
+    resp = client.get(
+        f"/v1/auth/github/callback?code=ok&state={state}",
+        follow_redirects=False,
+    )
+    assert "sso_error=bad_state" in resp.headers["location"]
+
+
+def test_session_rejected_when_registry_disabled(
+    tmp_path: Path, sso_env: None
+) -> None:
+    """With no org registry a session must not authenticate — there is no
+    tenant boundary to enforce workspace roots against."""
+    config = default_sso_config(ENV, "admintoken")
+    assert config is not None
+    token = mint_session(config, "octocat", "acme")
+    # org_registry=None + PMCURSOR_ORG_STORE unset → registry stays None.
+    client = TestClient(
+        create_app(api_token="admintoken", org_registry=None)
+    )
+    resp = client.get(
+        "/v1/whoami", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert resp.status_code == 401
+
+
+def test_env_token_secret_mint_verify_consistency(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """create_app(api_token=None) + env token + no PMCURSOR_SSO_SECRET:
+    the callback and _require_auth must derive the same signing secret."""
+    monkeypatch.setenv("PMCURSOR_API_TOKEN", "envtok")
+    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_ID", "cid")
+    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET", "csec")
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    client = TestClient(create_app(api_token=None, org_registry=registry))
+    # What the verify path derives: explicit secret unset → api-token-derived.
+    cfg = default_sso_config(os.environ, "envtok")
+    assert cfg is not None
+    token = mint_session(cfg, "octocat", "acme")
+    resp = client.get(
+        "/v1/whoami", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert resp.status_code == 200
+    assert resp.json()["auth"] == "sso"
+
+
+def test_empty_optional_env_falls_back_to_defaults() -> None:
+    """Present-but-empty optional URLs (a sourced .env.example) use the
+    documented defaults instead of breaking the authorize URL."""
+    config = default_sso_config(
+        {
+            "PMCURSOR_GITHUB_OAUTH_CLIENT_ID": "cid",
+            "PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET": "csec",
+            "PMCURSOR_PUBLIC_URL": "",
+            "PMCURSOR_UI_URL": "",
+            "PMCURSOR_GITHUB_API_BASE": "",
+            "PMCURSOR_GITHUB_OAUTH_BASE": "",
+        },
+        "tok",
+    )
+    assert config is not None
+    assert config.api_base == "http://localhost:8000"
+    assert config.ui_url == "http://localhost:3001"
+    assert config.github_api_base == "https://api.github.com"
+    assert config.github_oauth_base == "https://github.com"
+
+
+def test_sso_sessions_use_org_rate_limit_bucket(
+    tmp_path: Path, sso_env: None
+) -> None:
+    """SSO sessions resolve to their org's rate-limit bucket — a shared
+    proxy IP can't pool or starve tenants."""
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    config = default_sso_config(ENV, "admintoken")
+    assert config is not None
+    token = mint_session(config, "octocat", "acme")
+    client = TestClient(
+        create_app(
+            api_token="admintoken",
+            org_registry=registry,
+            rate_limit_per_minute=2,
+            trust_proxy=True,
+        )
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+    first = client.get(
+        "/v1/whoami", headers={**headers, "X-Forwarded-For": "1.1.1.1"}
+    )
+    second = client.get(
+        "/v1/whoami", headers={**headers, "X-Forwarded-For": "2.2.2.2"}
+    )
+    third = client.get(
+        "/v1/whoami", headers={**headers, "X-Forwarded-For": "3.3.3.3"}
+    )
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert third.status_code == 429

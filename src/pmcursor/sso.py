@@ -335,18 +335,18 @@ def default_sso_config(
         ttl = int(env.get("PMCURSOR_SSO_TTL_HOURS", str(_DEFAULT_TTL_HOURS)))
     except ValueError:
         ttl = _DEFAULT_TTL_HOURS
-    api_base = env.get("PMCURSOR_PUBLIC_URL", "http://localhost:8000").rstrip("/")
+    def _url(key: str, fallback: str) -> str:
+        # env.get returns "" for variables present-but-empty (e.g. a sourced
+        # .env.example) — normalize those to the default.
+        return (env.get(key) or fallback).strip().rstrip("/")
+
     return SSOConfig(
         client_id=client_id,
         client_secret=client_secret,
-        api_base=api_base,
-        ui_url=env.get("PMCURSOR_UI_URL", "http://localhost:3001").rstrip("/"),
+        api_base=_url("PMCURSOR_PUBLIC_URL", "http://localhost:8000"),
+        ui_url=_url("PMCURSOR_UI_URL", "http://localhost:3001"),
         session_secret=secret,
         ttl_hours=max(1, ttl),
-        github_api_base=env.get(
-            "PMCURSOR_GITHUB_API_BASE", "https://api.github.com"
-        ).rstrip("/"),
-        github_oauth_base=env.get(
-            "PMCURSOR_GITHUB_OAUTH_BASE", "https://github.com"
-        ).rstrip("/"),
+        github_api_base=_url("PMCURSOR_GITHUB_API_BASE", "https://api.github.com"),
+        github_oauth_base=_url("PMCURSOR_GITHUB_OAUTH_BASE", "https://github.com"),
     )

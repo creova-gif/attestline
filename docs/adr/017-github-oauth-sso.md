@@ -21,7 +21,11 @@ TTL-bound, member-role credentials — instead of `pmk_` keys.
   (`PUT /v1/orgs/{id}/github-orgs`, `orgs set-github-orgs`), gated exactly
   like workspace roots — a tenant cannot widen its own boundary.
 - `GET /v1/auth/github/authorize` 302s to GitHub with an HMAC-signed,
-  freshness-bound `state` (stateless CSRF). The callback exchanges the code,
+  freshness-bound `state`, and also drops a `pmcursor_sso_state`
+  `HttpOnly; SameSite=Lax` cookie echoing it — the callback requires the
+  cookie to match, binding the flow to the initiating browser (login-CSRF:
+  a harvested callback URL cannot plant a session in someone else's
+  browser). The callback exchanges the code,
   reads `/user` + `/user/orgs`, and intersects slugs with `github_orgs`
   mappings: one match mints a session; many mint a 5-minute `prec_`
   pre-session the UI resolves via `POST /v1/auth/github/select`; zero →

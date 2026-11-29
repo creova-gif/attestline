@@ -17,7 +17,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs
 
-from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Response
+from fastapi import (
+    BackgroundTasks,
+    Cookie,
+    FastAPI,
+    Header,
+    HTTPException,
+    Response,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import (
     HTMLResponse,
@@ -319,9 +326,12 @@ def _require_auth(
         sso_config = default_sso_config(os.environ, resolved_token or None)
         if sso_config is not None:
             session = verify_session(sso_config, presented)
-            if session is not None and (
-                org_registry is None
-                or org_registry.get_org(session.org_id) is not None
+            # Sessions only authenticate while the registry can confirm the
+            # org exists — without it there is no tenant boundary to enforce.
+            if (
+                session is not None
+                and org_registry is not None
+                and org_registry.get_org(session.org_id) is not None
             ):
                 return session.org_id
     if resolved_token or org_registry is not None:
@@ -685,7 +695,15 @@ def create_app(
     org_registry = (
         org_registry if org_registry is not None else default_org_registry()
     )
-    sso_config = default_sso_config(os.environ, api_token)
+    # Resolve the token the same way _require_auth does so the SSO signing
+    # secret (derived from the API token when PMCURSOR_SSO_SECRET is unset)
+    # matches between minting (callback/select) and verification (_require_auth).
+    resolved_api_token = (
+        api_token
+        if api_token is not None
+        else os.environ.get("PMCURSOR_API_TOKEN", "")
+    ) or None
+    sso_config = default_sso_config(os.environ, resolved_api_token)
     effective_llm_client = llm_client if llm_client is not None else default_llm_client()
     effective_github_app = (
         github_app if github_app is not None else default_github_app()
@@ -795,6 +813,17 @@ def create_app(
                     )
                     if resolved_org is not None:
                         bucket_key = f"org:{resolved_org}"
+                    elif presented.startswith(f"{SESSION_PREFIX}_") and (
+                        sso_config is not None
+                    ):
+                        # SSO sessions resolve to their org's bucket too so a
+                        # shared proxy IP can't pool or starve tenants.
+                        sso_session = verify_session(sso_config, presented)
+                        if sso_session is not None and (
+                            org_registry.get_org(sso_session.org_id)
+                            is not None
+                        ):
+                            bucket_key = f"org:{sso_session.org_id}"
             if bucket_key is None:
                 bucket_key = "ip:" + _extract_client_ip(
                     request, trust_proxy=effective_trust_proxy
@@ -896,15 +925,6 @@ def create_app(
         if org_id is not None:
             presented = _presented_token(authorization, x_pmcursor_token)
             if presented.startswith(f"{SESSION_PREFIX}_"):
-                sso_config = default_sso_config(
-                    os.environ,
-                    (
-                        api_token
-                        if api_token is not None
-                        else os.environ.get("PMCURSOR_API_TOKEN", "")
-                    )
-                    or None,
-                )
                 session = (
                     verify_session(sso_config, presented)
                     if sso_config is not None
@@ -1484,16 +1504,29 @@ def create_app(
     def github_authorize() -> RedirectResponse:
         if sso_config is None:
             raise HTTPException(503, "github_sso_not_configured")
-        return RedirectResponse(
+        state = new_state(sso_config.session_secret)
+        response = RedirectResponse(
             status_code=302,
-            url=build_authorize_url(
-                sso_config, new_state(sso_config.session_secret)
-            )
+            url=build_authorize_url(sso_config, state),
         )
+        # Bind the OAuth state to this browser (login-CSRF): the callback
+        # requires the cookie to echo the signed state, so a callback URL
+        # harvested from another browser cannot plant a session there.
+        response.set_cookie(
+            "pmcursor_sso_state",
+            state,
+            max_age=600,
+            httponly=True,
+            samesite="lax",
+            secure=sso_config.api_base.startswith("https://"),
+        )
+        return response
 
     @fastapi_app.get("/v1/auth/github/callback")
     def github_callback(
-        code: str = "", state: str = ""
+        code: str = "",
+        state: str = "",
+        pmcursor_sso_state: str = Cookie(default=""),
     ) -> RedirectResponse:
         """OAuth redirect target — resolves identity to a session token.
 
@@ -1503,45 +1536,43 @@ def create_app(
         """
         if sso_config is None:
             raise HTTPException(503, "github_sso_not_configured")
-        if not code or not verify_state(sso_config.session_secret, state):
-            _audit("sso_denied", reason="bad_state")
-            return RedirectResponse(
+
+        def _ui_redirect(fragment: str) -> RedirectResponse:
+            response = RedirectResponse(
                 status_code=302,
-                url=f"{sso_config.ui_url}/workspace#sso_error=bad_state"
+                url=f"{sso_config.ui_url}/workspace{fragment}",
             )
+            response.delete_cookie("pmcursor_sso_state")
+            return response
+
+        if (
+            not code
+            or pmcursor_sso_state != state
+            or not verify_state(sso_config.session_secret, state)
+        ):
+            _audit("sso_denied", reason="bad_state")
+            return _ui_redirect("#sso_error=bad_state")
         try:
             access_token = exchange_code(sso_config, code)
             login = fetch_user_login(sso_config, access_token)
             slugs = fetch_user_org_slugs(sso_config, access_token)
         except SSOError:
             _audit("sso_denied", reason="exchange_failed")
-            return RedirectResponse(
-                status_code=302,
-                url=f"{sso_config.ui_url}/workspace#sso_error=exchange_failed"
-            )
+            return _ui_redirect("#sso_error=exchange_failed")
         org_ids: set[str] = set()
         if org_registry is not None:
             for slug in slugs:
                 org_ids.update(org_registry.orgs_by_github_slug(slug))
         if not org_ids:
             _audit("sso_denied", reason="no_org", login=login)
-            return RedirectResponse(
-                status_code=302,
-                url=f"{sso_config.ui_url}/workspace#sso_error=no_org"
-            )
+            return _ui_redirect("#sso_error=no_org")
         if len(org_ids) == 1:
             org_id = next(iter(org_ids))
             _audit("sso_session_minted", org_id=org_id, login=login)
             token = mint_session(sso_config, login, org_id)
-            return RedirectResponse(
-                status_code=302,
-                url=f"{sso_config.ui_url}/workspace#sso_token={token}"
-            )
+            return _ui_redirect(f"#sso_token={token}")
         pre_token = mint_pre_session(sso_config, login, sorted(org_ids))
-        return RedirectResponse(
-            status_code=302,
-            url=f"{sso_config.ui_url}/workspace#sso_pre={pre_token}",
-        )
+        return _ui_redirect(f"#sso_pre={pre_token}")
 
     @fastapi_app.post(
         "/v1/auth/github/select", response_model=SSOSessionResponse
