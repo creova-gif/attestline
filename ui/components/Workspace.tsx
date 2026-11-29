@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ApiError,
   generateChecklist,
+  getWhoAmI,
   indexRepo,
   runDriftAudit,
   setOrgKey,
@@ -14,6 +16,7 @@ import type {
 } from "@/lib/types";
 import ApiAccessView from "@/components/ApiAccessView";
 import AuditLogView from "@/components/AuditLogView";
+import SignInView from "@/components/SignInView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
 import PublishView from "@/components/PublishView";
@@ -45,7 +48,8 @@ type View =
   | "summary"
   | "publish"
   | "audit-log"
-  | "api-access";
+  | "api-access"
+  | "sign-in";
 
 function TurnstileMark() {
   return (
@@ -77,6 +81,19 @@ export default function Workspace() {
   const [auditedPrd, setAuditedPrd] = useState<string | null>(null);
   const [showOnboard, setShowOnboard] = useState(false);
   const [importNote, setImportNote] = useState<string | null>(null);
+  // Public deployments (PMCURSOR_UI_PUBLIC) send no deployment credential —
+  // a 401 here means the browser must sign in before anything else works.
+  const [authGate, setAuthGate] = useState(false);
+
+  useEffect(() => {
+    getWhoAmI()
+      .then(() => setAuthGate(false))
+      .catch((exc) => {
+        if (exc instanceof ApiError && exc.status === 401) {
+          setAuthGate(true);
+        }
+      });
+  }, []);
 
   useEffect(() => {
     try {
@@ -138,7 +155,7 @@ export default function Workspace() {
       );
     }
     scrub();
-    setView("api-access");
+    setView("sign-in");
   }, []);
 
   const onboardRef = useRef<HTMLDivElement>(null);
@@ -230,6 +247,22 @@ export default function Workspace() {
   const dirty = report !== null && prdMarkdown !== auditedPrd;
   const score = report?.alignment_score.overall_score;
   const findingCount = report?.findings.length ?? 0;
+
+  if (authGate) {
+    return (
+      <div className="workspace-shell">
+        <div className="main">
+          <SignInView
+            active
+            onSignedIn={() => {
+              setAuthGate(false);
+              setView("sign-in");
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="workspace-shell">
@@ -346,6 +379,15 @@ export default function Workspace() {
           onClick={() => setView("api-access")}
         >
           API access
+        </button>
+
+        <div className="nav-sec">Account</div>
+        <button
+          type="button"
+          className={`nav-item${view === "sign-in" ? " active" : ""}`}
+          onClick={() => setView("sign-in")}
+        >
+          Sign in
         </button>
 
         <div className="nav-sec">Repository</div>
@@ -520,7 +562,13 @@ export default function Workspace() {
           <div
             style={{ display: view === "api-access" ? "contents" : "none" }}
           >
-            <ApiAccessView active={view === "api-access"} />
+            <ApiAccessView
+              active={view === "api-access"}
+              onOpenSignIn={() => setView("sign-in")}
+            />
+          </div>
+          <div style={{ display: view === "sign-in" ? "contents" : "none" }}>
+            <SignInView active={view === "sign-in"} />
           </div>
         </main>
       </div>

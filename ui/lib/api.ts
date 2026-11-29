@@ -47,6 +47,16 @@ function authHeaders(): Record<string, string> {
   return key ? { Authorization: `Bearer ${key}` } : {};
 }
 
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 async function checkResponse(resp: Response): Promise<Response> {
   if (resp.ok) return resp;
   const text = await resp.text();
@@ -57,7 +67,7 @@ async function checkResponse(resp: Response): Promise<Response> {
   } catch {
     // keep raw text
   }
-  throw new Error(`PMCursor API ${resp.status}: ${detail}`);
+  throw new ApiError(resp.status, `PMCursor API ${resp.status}: ${detail}`);
 }
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {

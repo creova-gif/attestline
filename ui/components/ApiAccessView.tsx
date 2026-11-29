@@ -2,18 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  clearOrgKey,
   createOrg,
   getOrgMe,
-  getSSOStatus,
   getWhoAmI,
-  hasOrgKey,
   issueOrgKey,
   listOrgs,
   revokeOrgKey,
-  selectSSOOrg,
   setOrgGitHubOrgs,
-  setOrgKey,
   setOrgRoots,
 } from "@/lib/api";
 import type { OrgView, WhoAmI } from "@/lib/types";
@@ -93,7 +88,13 @@ function MemberTable({ org }: { org: OrgView }) {
   );
 }
 
-export default function ApiAccessView({ active = true }: { active?: boolean }) {
+export default function ApiAccessView({
+  active = true,
+  onOpenSignIn,
+}: {
+  active?: boolean;
+  onOpenSignIn?: () => void;
+}) {
   const [who, setWho] = useState<WhoAmI | null>(null);
   const [orgs, setOrgs] = useState<OrgView[]>([]);
   const [selected, setSelected] = useState("");
@@ -104,13 +105,7 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
   const [keyLabel, setKeyLabel] = useState("");
   const [keyRole, setKeyRole] = useState<"admin" | "member">("member");
   const [rootsText, setRootsText] = useState("");
-  const [keyInput, setKeyInput] = useState("");
-  const [keyStored, setKeyStored] = useState(false);
   const [githubOrgsText, setGithubOrgsText] = useState("");
-  const [ssoAuthorizeUrl, setSsoAuthorizeUrl] = useState("");
-  const [ssoPreToken, setSsoPreToken] = useState("");
-  const [ssoPreOrgs, setSsoPreOrgs] = useState<string[]>([]);
-  const [ssoNotice, setSsoNotice] = useState<string | null>(null);
   const latestRequest = useRef(0);
   const rootsDirty = useRef(false);
   const githubOrgsDirty = useRef(false);
@@ -184,71 +179,12 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
   );
 
   useEffect(() => {
-    void getSSOStatus()
-      .then((s) => setSsoAuthorizeUrl(s.github_sso ? s.authorize_url : ""))
-      .catch(() => setSsoAuthorizeUrl(""));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
     // Loads on first activation and refreshes on every reactivation —
     // the view stays mounted while hidden, so orgs can go stale.
     if (!active) return;
-    // A session minted by an in-tab SSO sign-in lands before this view
-    // activates — re-read stored-credential state here, not on mount.
-    setKeyStored(hasOrgKey());
-    // Consume fragments the OAuth callback left via sessionStorage here, on
-    // activation — Workspace's own mount effect writes them after this view's
-    // mount effect, so reading on mount would miss them.
-    try {
-      const pre = window.sessionStorage.getItem("pmcursor_sso_pre");
-      if (pre) {
-        window.sessionStorage.removeItem("pmcursor_sso_pre");
-        const raw = pre.slice(5).split(".")[0];
-        const payload = JSON.parse(
-          atob(raw.replace(/-/g, "+").replace(/_/g, "/")),
-        ) as { orgs?: string[] };
-        if (Array.isArray(payload.orgs) && payload.orgs.length > 0) {
-          setSsoPreToken(pre);
-          setSsoPreOrgs(payload.orgs);
-        }
-      }
-      const ssoError = window.sessionStorage.getItem("pmcursor_sso_error");
-      if (ssoError) {
-        window.sessionStorage.removeItem("pmcursor_sso_error");
-        setSsoNotice(
-          {
-            bad_state: "Sign-in expired or was tampered with — try again.",
-            exchange_failed:
-              "GitHub sign-in failed while exchanging the code — try again.",
-            no_org:
-              "Your GitHub account is not a member of any organization allowed to sign in here.",
-          }[ssoError] ?? "GitHub sign-in failed.",
-        );
-      }
-    } catch {
-      // sessionStorage unavailable — SSO helpers simply stay unset
-    }
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
-
-  const connectOrgKey = async () => {
-    const key = keyInput.trim();
-    if (!key) return;
-    setOrgKey(key);
-    setKeyStored(true);
-    setKeyInput("");
-    setRevealedKey(null);
-    await load();
-  };
-
-  const disconnectOrgKey = async () => {
-    clearOrgKey();
-    setKeyStored(false);
-    setRevealedKey(null);
-    await load();
-  };
 
   const selectOrg = (orgId: string) => {
     // Invalidate any in-flight refresh — its completion must not restore
@@ -331,21 +267,6 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
         githubOrgsDirty.current = false;
     });
 
-  const onSelectSSOOrg = (orgId: string) =>
-    run(async () => {
-      const session = await selectSSOOrg({
-        pre_token: ssoPreToken,
-        org_id: orgId,
-      });
-      // A minted pms_ session is a member credential — same slot, same
-      // Authorization header path as an org key.
-      setOrgKey(session.token);
-      setKeyStored(true);
-      setSsoPreToken("");
-      setSsoPreOrgs([]);
-      setSsoNotice(`Signed in as ${session.login} (${session.org_id}).`);
-    });
-
   return (
     <section className="pane-spec" aria-labelledby="api-access-heading">
       <div className="pane-head">
@@ -366,92 +287,21 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
         ) : null}
 
         <div className="form-row">
-          <label className="rail-field">
-            <span>Org key (pmk_…)</span>
-            <input
-              type="password"
-              value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)}
-              placeholder={keyStored ? "key connected" : "paste key to connect"}
-              autoComplete="off"
-            />
-          </label>
-          {keyStored ? (
+          <p className="field-note">
+            {who && (who.auth === "org-key" || who.auth === "sso")
+              ? `Connected as ${who.org_id ?? ""} (${who.auth}${who.subject ? ` · ${who.subject}` : ""}).`
+              : "Org-key and GitHub sign-in moved to the Sign in screen."}
+          </p>
+          {onOpenSignIn ? (
             <button
               type="button"
               className="btn ghost"
-              disabled={busy}
-              onClick={() => void disconnectOrgKey()}
+              onClick={onOpenSignIn}
             >
-              Disconnect
+              Sign in / switch account
             </button>
-          ) : (
-            <button
-              type="button"
-              className="btn ghost"
-              disabled={busy || !keyInput.trim()}
-              onClick={() => void connectOrgKey()}
-            >
-              Connect
-            </button>
-          )}
+          ) : null}
         </div>
-        <p className="field-note">
-          A connected key scopes this session to that org. Stored in this
-          browser only — never sent anywhere but the PMCursor API.
-        </p>
-
-        {ssoAuthorizeUrl || ssoPreToken || ssoNotice ? (
-          <>
-            {ssoNotice ? (
-              <p className="field-note" role="status">
-                {ssoNotice}
-              </p>
-            ) : null}
-            {ssoPreToken ? (
-              <div className="form-row">
-                <label className="rail-field">
-                  <span>Sign in — choose an organization</span>
-                  <select
-                    defaultValue=""
-                    onChange={(e) => {
-                      if (e.target.value) void onSelectSSOOrg(e.target.value);
-                    }}
-                  >
-                    <option value="" disabled>
-                      Select org…
-                    </option>
-                    {ssoPreOrgs.map((orgId) => (
-                      <option key={orgId} value={orgId}>
-                        {orgId}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            ) : null}
-            {ssoAuthorizeUrl ? (
-              <p>
-                <a
-                  className="btn ghost"
-                  href={ssoAuthorizeUrl}
-                  onClick={() => {
-                    // Mark this tab as expecting an SSO callback so a planted
-                    // #sso_token fragment in a fresh tab is ignored.
-                    try {
-                      window.sessionStorage.setItem("pmcursor_sso_expect", "1");
-                    } catch {
-                      // storage unavailable — callback will be ignored; the
-                      // workspace shows a retry message for that case
-                    }
-                  }}
-                >
-                  Sign in with GitHub
-                </a>
-              </p>
-            ) : null}
-          </>
-        ) : null}
 
         {!who ? (
           <p className="empty-note">
