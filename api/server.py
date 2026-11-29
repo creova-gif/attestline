@@ -42,6 +42,7 @@ from api import (
     OrgView,
     PublishCommentRequest,
     ReleaseNotesRequest,
+    SemanticAuditRequest,
     SummarizeRequest,
     TelemetryVerifyRequest,
     TicketAuditRequest,
@@ -89,7 +90,12 @@ from pmcursor.llm import (
     summarize_drift_report,
 )
 from pmcursor.mcp_server import RepoIndexCache
-from pmcursor.models import DriftReport, PRImpactReport, RepoMap
+from pmcursor.models import (
+    DriftReport,
+    PRImpactReport,
+    RepoMap,
+    SemanticDriftReport,
+)
 from pmcursor.publisher import (
     PublishResult,
     publish_github_pr_comment,
@@ -101,6 +107,7 @@ from pmcursor.release_notes import (
     compute_scope_coverage,
     generate_release_notes_and_coverage,
 )
+from pmcursor.semantic_drift import audit_semantic_drift
 from pmcursor.telemetry_connectors import (
     ConnectorFetchError,
     fetch_telemetry_events,
@@ -981,6 +988,26 @@ def create_app(
         )
         client = None if body.offline else effective_llm_client
         return summarize_drift_report(report, llm_client=client)
+
+    @fastapi_app.post("/v1/semantic-audit", response_model=SemanticDriftReport)
+    def semantic_audit(
+        body: SemanticAuditRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> SemanticDriftReport:
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        repo_path = _resolve_allowed_repo_root(
+            body.repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        repo_map = cache.get_or_index(repo_path, scope=org_id or "")
+        client = None if body.offline else effective_llm_client
+        return audit_semantic_drift(
+            body.prd_markdown,
+            repo_map,
+            prd_path=body.prd_path,
+            repo_root=repo_path,
+            llm_client=client,
+        )
 
     @fastapi_app.post("/v1/tickets/audit", response_model=TicketSyncReport)
     def tickets_audit(

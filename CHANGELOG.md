@@ -15,6 +15,7 @@ All notable changes to PMCursor are documented in this file.
 - `pmcursor semantic-audit` (M31): extracts normative spec claims — obligations, prohibitions, numeric thresholds, and behaviors — then judges each against token-scored code-evidence windows with an LLM verdict (`implemented`/`partial`/`missing`/`unknown`) and a coverage score. Every model-cited `file:line` is verified against the repository; hallucinated citations are reported as rejected instead of trusted. `--offline` gives a deterministic claims+evidence report, and `--fail-on-missing` makes it a CI gate.
 - The `pmcursor-drift` composite GitHub Action gained `semantic-audit` / `semantic-fail-on-missing` inputs (and a `semantic-exit-code` output): set `ANTHROPIC_API_KEY` on the step for verdicts, otherwise the report is deterministic claims+evidence.
 - New MCP tool `pmcursor_semantic_audit` exposes the semantic audit to agent clients, returning `SemanticDriftReport` JSON with verified `file:line` evidence.
+- New `POST /v1/semantic-audit` endpoint completes M31 surface parity (CLI + CI + MCP + HTTP): same auth, workspace-root, and per-org scoping as `/v1/drift/audit`; `offline: true` forces deterministic mode.
 
 ### Fixed
 
