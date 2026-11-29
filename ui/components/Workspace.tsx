@@ -467,7 +467,7 @@ export default function Workspace() {
           <div
             style={{ display: view === "api-access" ? "contents" : "none" }}
           >
-            <ApiAccessView />
+            <ApiAccessView active={view === "api-access"} />
           </div>
         </main>
       </div>

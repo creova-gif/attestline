@@ -60,7 +60,7 @@ function KeyTable({
   );
 }
 
-export default function ApiAccessView() {
+export default function ApiAccessView({ active = true }: { active?: boolean }) {
   const [who, setWho] = useState<WhoAmI | null>(null);
   const [orgs, setOrgs] = useState<OrgView[]>([]);
   const [selected, setSelected] = useState("");
@@ -73,6 +73,7 @@ export default function ApiAccessView() {
   const [keyInput, setKeyInput] = useState("");
   const [keyStored, setKeyStored] = useState(false);
   const latestRequest = useRef(0);
+  const rootsDirty = useRef(false);
 
   const admin = who?.auth !== "org-key";
   const currentOrg = admin
@@ -92,7 +93,9 @@ export default function ApiAccessView() {
           setWho(identity);
           setOrgs([mine]);
           setSelected(mine.org_id);
-          setRootsText(mine.workspace_roots.join("\n"));
+          if (!rootsDirty.current) {
+            setRootsText(mine.workspace_roots.join("\n"));
+          }
         } else {
           const list = await listOrgs();
           if (requestId !== latestRequest.current) return;
@@ -105,7 +108,12 @@ export default function ApiAccessView() {
               : (list.orgs[0]?.org_id ?? "");
           setSelected(nextSelected);
           const org = list.orgs.find((o) => o.org_id === nextSelected);
-          setRootsText(org?.workspace_roots.join("\n") ?? "");
+          // Keep an unsaved roots draft only while the same org stays
+          // selected — a draft belongs to the org it was typed against.
+          if (!rootsDirty.current || nextSelected !== selected) {
+            rootsDirty.current = false;
+            setRootsText(org?.workspace_roots.join("\n") ?? "");
+          }
         }
       } catch (exc) {
         if (requestId === latestRequest.current) {
@@ -120,10 +128,15 @@ export default function ApiAccessView() {
 
   useEffect(() => {
     setKeyStored(hasOrgKey());
-    void load();
-    // Load once on mount; subsequent refreshes go through run().
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    // Loads on first activation and refreshes on every reactivation —
+    // the view stays mounted while hidden, so orgs can go stale.
+    if (active) void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   const connectOrgKey = async () => {
     const key = keyInput.trim();
@@ -143,8 +156,13 @@ export default function ApiAccessView() {
   };
 
   const selectOrg = (orgId: string) => {
+    // Invalidate any in-flight refresh — its completion must not restore
+    // the pre-selection org or discard this draft.
+    latestRequest.current += 1;
+    setBusy(false);
     setSelected(orgId);
     const org = orgs.find((o) => o.org_id === orgId);
+    rootsDirty.current = false;
     setRootsText(org?.workspace_roots.join("\n") ?? "");
     setRevealedKey(null);
   };
@@ -197,6 +215,7 @@ export default function ApiAccessView() {
         .map((r) => r.trim())
         .filter(Boolean);
       await setOrgRoots({ org_id: selected, workspace_roots: roots });
+      rootsDirty.current = false;
     });
 
   return (
@@ -380,7 +399,10 @@ export default function ApiAccessView() {
                         className="prd-source"
                         rows={4}
                         value={rootsText}
-                        onChange={(e) => setRootsText(e.target.value)}
+                        onChange={(e) => {
+                          rootsDirty.current = true;
+                          setRootsText(e.target.value);
+                        }}
                       />
                     </label>
                     <p className="field-note">
