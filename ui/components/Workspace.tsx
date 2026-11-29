@@ -11,6 +11,7 @@ import type {
   EdgeCaseChecklist,
   RepoMap,
 } from "@/lib/types";
+import ApiAccessView from "@/components/ApiAccessView";
 import AuditLogView from "@/components/AuditLogView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
@@ -42,7 +43,8 @@ type View =
   | "tickets"
   | "summary"
   | "publish"
-  | "audit-log";
+  | "audit-log"
+  | "api-access";
 
 function TurnstileMark() {
   return (
@@ -285,6 +287,13 @@ export default function Workspace() {
         >
           Audit log
         </button>
+        <button
+          type="button"
+          className={`nav-item${view === "api-access" ? " active" : ""}`}
+          onClick={() => setView("api-access")}
+        >
+          API access
+        </button>
 
         <div className="nav-sec">Repository</div>
         <label className="rail-field">
@@ -454,6 +463,11 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "audit-log" ? "contents" : "none" }}>
             <AuditLogView />
+          </div>
+          <div
+            style={{ display: view === "api-access" ? "contents" : "none" }}
+          >
+            <ApiAccessView />
           </div>
         </main>
       </div>

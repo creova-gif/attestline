@@ -19,3 +19,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [012](012-org-registry-backend-migration.md) | Org-registry backend migration preserving key hashes |
 | [013](013-ui-design-token-adoption.md) | UI design-token adoption (PMCursor brand) |
 | [014](014-persisted-audit-log.md) | Persisted audit log store and org-scoped /v1/audit-log |
+| [015](015-org-admin-api.md) | Admin-gated org management API (/v1/orgs*) |

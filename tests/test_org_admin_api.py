@@ -1,0 +1,190 @@
+"""Tests for the admin-gated org management API (/v1/orgs*)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from api.server import create_app
+from pmcursor.audit_log import FileAuditStore
+from pmcursor.tenancy import OrgRegistry
+
+ADMIN = {"Authorization": "Bearer admintoken"}
+
+
+def _client(
+    tmp_path: Path, registry: OrgRegistry, store: FileAuditStore | None = None
+) -> TestClient:
+    return TestClient(
+        create_app(
+            api_token="admintoken",
+            org_registry=registry,
+            audit_store=store,
+        )
+    )
+
+
+def _registry(tmp_path: Path) -> OrgRegistry:
+    return OrgRegistry(tmp_path / "orgs.json")
+
+
+def test_admin_creates_and_lists_org(tmp_path: Path) -> None:
+    client = _client(tmp_path, _registry(tmp_path))
+    created = client.post(
+        "/v1/orgs", json={"name": "Acme Corp"}, headers=ADMIN
+    )
+    assert created.status_code == 201
+    body = created.json()
+    assert body["org"]["org_id"] == "acme-corp"
+    assert body["org"]["name"] == "Acme Corp"
+    assert body["api_key"].startswith("pmk_")
+    # Safe projection: no key material in the org view.
+    assert "key_hash" not in str(body["org"])
+
+    listed = client.get("/v1/orgs", headers=ADMIN)
+    assert listed.status_code == 200
+    assert [o["org_id"] for o in listed.json()["orgs"]] == ["acme-corp"]
+    assert "key_hash" not in str(listed.json())
+
+
+def test_org_key_cannot_use_admin_endpoints(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    _, key = registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+    org_headers = {"Authorization": f"Bearer {key}"}
+
+    assert client.get("/v1/orgs", headers=org_headers).status_code == 403
+    assert (
+        client.post(
+            "/v1/orgs", json={"name": "Evil"}, headers=org_headers
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/v1/orgs/acme/keys", json={}, headers=org_headers
+        ).status_code
+        == 403
+    )
+
+
+def test_org_key_reads_own_org(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    _, key = registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+
+    resp = client.get("/v1/orgs/me", headers={"Authorization": f"Bearer {key}"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["org_id"] == "acme"
+    assert len(body["keys"]) == 1
+    assert "key_hash" not in str(body)
+
+    # Admin token has no org context.
+    assert client.get("/v1/orgs/me", headers=ADMIN).status_code == 404
+
+
+def test_issue_and_revoke_key(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+
+    issued = client.post(
+        "/v1/orgs/acme/keys", json={"label": "ci"}, headers=ADMIN
+    )
+    assert issued.status_code == 201
+    body = issued.json()
+    assert body["api_key"].startswith("pmk_")
+    assert body["key_id"]
+
+    # The issued key authenticates.
+    whoami = client.get(
+        "/v1/whoami",
+        headers={"Authorization": f"Bearer {body['api_key']}"},
+    )
+    assert whoami.json()["org_id"] == "acme"
+
+    revoked = client.post(
+        f"/v1/orgs/acme/keys/{body['key_id']}/revoke", headers=ADMIN
+    )
+    assert revoked.status_code == 200
+    assert revoked.json() == {"revoked": True, "key_id": body["key_id"]}
+
+    # Revoked key no longer authenticates.
+    denied = client.post(
+        "/v1/index",
+        json={"repo_root": "."},
+        headers={"Authorization": f"Bearer {body['api_key']}"},
+    )
+    assert denied.status_code == 401
+
+    # Second revoke is a 409, unknown key a 404.
+    assert (
+        client.post(
+            f"/v1/orgs/acme/keys/{body['key_id']}/revoke", headers=ADMIN
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post("/v1/orgs/acme/keys/nope/revoke", headers=ADMIN).status_code
+        == 404
+    )
+
+
+def test_revoke_scoped_to_org(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    registry.create_org("Beta", org_id="beta")
+    beta_key_id = registry.get_org("beta").keys[0].key_id  # type: ignore[union-attr]
+    client = _client(tmp_path, registry)
+
+    # Beta's key id under the acme path → 404, and beta's key still works.
+    resp = client.post(
+        f"/v1/orgs/acme/keys/{beta_key_id}/revoke", headers=ADMIN
+    )
+    assert resp.status_code == 404
+
+
+def test_roots_replaced_via_put(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+    root_a = str((tmp_path / "a").resolve())
+    root_b = str((tmp_path / "b").resolve())
+
+    resp = client.put(
+        "/v1/orgs/acme/roots",
+        json={"workspace_roots": [root_a, root_b]},
+        headers=ADMIN,
+    )
+    assert resp.status_code == 200
+    assert sorted(resp.json()["workspace_roots"]) == sorted([root_a, root_b])
+
+    resp = client.put(
+        "/v1/orgs/acme/roots",
+        json={"workspace_roots": [root_b]},
+        headers=ADMIN,
+    )
+    assert resp.json()["workspace_roots"] == [root_b]
+
+
+def test_lifecycle_events_land_in_audit_store(tmp_path: Path) -> None:
+    store = FileAuditStore(tmp_path / "audit.jsonl")
+    client = _client(tmp_path, _registry(tmp_path), store)
+
+    client.post("/v1/orgs", json={"name": "Acme"}, headers=ADMIN)
+    client.post("/v1/orgs/acme/keys", json={}, headers=ADMIN)
+
+    events = {e.event for e in store.query()}
+    assert "org_created" in events
+    assert "org_key_issued" in events
+
+
+def test_no_registry_returns_404(tmp_path: Path) -> None:
+    client = TestClient(create_app(api_token="admintoken"))
+    assert client.get("/v1/orgs", headers=ADMIN).status_code == 404
+    assert (
+        client.post("/v1/orgs", json={"name": "X"}, headers=ADMIN).status_code
+        == 404
+    )
