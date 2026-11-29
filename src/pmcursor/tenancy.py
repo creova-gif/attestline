@@ -78,6 +78,10 @@ class Org(BaseModel):
     # empty list can authenticate but cannot reach any repository — roots are
     # a least-privilege grant registered by the deployment admin.
     workspace_roots: list[str] = Field(default_factory=list)
+    # GitHub organization slugs (lowercased) whose members may SSO into this
+    # org — the membership boundary for the OAuth flow, registered by the
+    # deployment admin like workspace roots.
+    github_orgs: list[str] = Field(default_factory=list)
 
 
 def _utcnow() -> str:
@@ -112,6 +116,17 @@ def _resolve_org_id(name: str, org_id: str | None) -> str:
     if not name.strip():
         raise OrgRegistryError("org name must be non-empty")
     return resolved
+
+
+_GITHUB_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+){0,38}$")
+
+
+def _normalize_github_slug(slug: str) -> str:
+    """Lowercase + validate a GitHub org slug (alnum + inner hyphens)."""
+    normalized = slug.strip().lower()
+    if not _GITHUB_SLUG_RE.match(normalized):
+        raise OrgRegistryError(f"invalid GitHub org slug {slug!r}")
+    return normalized
 
 
 def _new_key_record(label: str, role: OrgRole = "member") -> tuple[OrgApiKey, str]:
@@ -152,6 +167,10 @@ class OrgStore(Protocol):
     def remove_workspace_root(self, org_id: str, root: str) -> Org: ...
 
     def set_workspace_roots(self, org_id: str, roots: list[str]) -> Org: ...
+
+    def set_github_orgs(self, org_id: str, slugs: list[str]) -> Org: ...
+
+    def orgs_by_github_slug(self, slug: str) -> list[str]: ...
 
     def revoke_key(self, key_id: str) -> bool: ...
 
@@ -347,7 +366,12 @@ class OrgRegistry:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
             updated = org.model_copy(update={"workspace_roots": wanted})
             self._orgs[org_id] = updated
-            self._save()
+            try:
+                self._save()
+            except BaseException:
+                # Keep memory consistent with what is actually on disk.
+                self._orgs[org_id] = org
+                raise
             for root in org.workspace_roots:
                 if root not in wanted:
                     logger.info(
@@ -363,6 +387,38 @@ class OrgRegistry:
                         root,
                     )
             return updated
+
+    def set_github_orgs(self, org_id: str, slugs: list[str]) -> Org:
+        """Atomically replace an org's GitHub-org SSO allowlist."""
+        wanted = list(dict.fromkeys(_normalize_github_slug(s) for s in slugs))
+        with self._lock:
+            org = self._orgs.get(org_id)
+            if org is None:
+                raise OrgRegistryError(f"org {org_id!r} does not exist")
+            updated = org.model_copy(update={"github_orgs": wanted})
+            self._orgs[org_id] = updated
+            try:
+                self._save()
+            except BaseException:
+                # Keep memory consistent with what is actually on disk.
+                self._orgs[org_id] = org
+                raise
+            logger.info(
+                "event=org_github_orgs_updated org_id=%s slugs=%s",
+                org_id,
+                ",".join(wanted),
+            )
+            return updated
+
+    def orgs_by_github_slug(self, slug: str) -> list[str]:
+        """Org ids whose GitHub-org allowlist contains ``slug``."""
+        needle = slug.strip().lower()
+        with self._lock:
+            return [
+                org_id
+                for org_id, org in self._orgs.items()
+                if needle in org.github_orgs
+            ]
 
     def revoke_key(self, key_id: str) -> bool:
         """Revoke a key by its key id. Returns True when a key was revoked."""
@@ -452,6 +508,13 @@ class SQLiteOrgRegistry:
         root TEXT NOT NULL,
         PRIMARY KEY (org_id, root)
     );
+    CREATE TABLE IF NOT EXISTS org_github_orgs(
+        org_id TEXT NOT NULL REFERENCES orgs(org_id),
+        slug TEXT NOT NULL,
+        PRIMARY KEY (org_id, slug)
+    );
+    CREATE INDEX IF NOT EXISTS idx_org_github_orgs_slug
+        ON org_github_orgs(slug);
     """
 
     def __init__(self, store_path: Path) -> None:
@@ -575,12 +638,21 @@ class SQLiteOrgRegistry:
                 "SELECT root FROM org_roots WHERE org_id = ? ORDER BY rowid", (org_id,)
             )
         ]
+        github_orgs = [
+            row[0]
+            for row in self._fetchall(
+                "SELECT slug FROM org_github_orgs WHERE org_id = ?"
+                " ORDER BY rowid",
+                (org_id,),
+            )
+        ]
         return Org(
             org_id=org_id,
             name=name,
             created_at=created_at,
             keys=keys,
             workspace_roots=roots,
+            github_orgs=github_orgs,
         )
 
     def _require_org(self, org_id: str) -> tuple[str, str, str]:
@@ -636,6 +708,11 @@ class SQLiteOrgRegistry:
                     self._conn.execute(
                         "INSERT INTO org_roots(org_id, root) VALUES (?, ?)",
                         (org.org_id, root),
+                    )
+                for slug in org.github_orgs:
+                    self._conn.execute(
+                        "INSERT INTO org_github_orgs(org_id, slug) VALUES (?, ?)",
+                        (org.org_id, slug),
                     )
                 self._conn.execute("COMMIT")
             except sqlite3.IntegrityError as exc:
@@ -808,6 +885,48 @@ class SQLiteOrgRegistry:
         if org is None:
             raise OrgRegistryError(f"org {org_id!r} does not exist")
         return org
+
+    def set_github_orgs(self, org_id: str, slugs: list[str]) -> Org:
+        """Atomically replace an org's GitHub-org SSO allowlist."""
+        wanted = list(dict.fromkeys(_normalize_github_slug(s) for s in slugs))
+        with self._lock:
+            self._require_org(org_id)
+            try:
+                self._conn.execute("BEGIN IMMEDIATE")
+                self._conn.execute(
+                    "DELETE FROM org_github_orgs WHERE org_id = ?", (org_id,)
+                )
+                for slug in wanted:
+                    self._conn.execute(
+                        "INSERT INTO org_github_orgs(org_id, slug) VALUES (?, ?)",
+                        (org_id, slug),
+                    )
+                self._conn.execute("COMMIT")
+            except sqlite3.Error as exc:
+                self._rollback()
+                raise OrgRegistryError(f"set_github_orgs failed: {exc}") from exc
+        logger.info(
+            "event=org_github_orgs_updated org_id=%s slugs=%s",
+            org_id,
+            ",".join(wanted),
+        )
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def orgs_by_github_slug(self, slug: str) -> list[str]:
+        """Org ids whose GitHub-org allowlist contains ``slug``."""
+        needle = slug.strip().lower()
+        with self._lock:
+            return [
+                row[0]
+                for row in self._fetchall(
+                    "SELECT org_id FROM org_github_orgs WHERE slug = ?"
+                    " ORDER BY org_id",
+                    (needle,),
+                )
+            ]
 
     def revoke_key(self, key_id: str) -> bool:
         """Revoke a key by its key id. Returns True when a key was revoked."""

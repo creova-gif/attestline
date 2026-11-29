@@ -113,6 +113,16 @@ python3 -m pmcursor.cli orgs add-root --org-id acme --root /workspace/acme-repo
 - New key material is returned exactly once at issuance and is never stored or served in plaintext afterward.
 - The Next.js UI proxy (`ui/`) forwards a caller's `Authorization` header unchanged when present, and otherwise attaches `PMCURSOR_API_TOKEN` server-side. If the UI is reachable beyond localhost and that env var holds an admin token, every visitor inherits admin powers — either leave `PMCURSOR_API_TOKEN` unset in the UI deployment, or set `PMCURSOR_UI_PUBLIC=1` so the proxy never attaches it (each user then connects their own `pmk_…` org key, which scopes their session to that org's read-only view).
 
+### GitHub OAuth SSO (member sign-in)
+
+Members can sign in with GitHub instead of receiving `pmk_` keys — the deployment verifies their GitHub-org membership and mints a signed, TTL-bound `pms_` session token scoped to one PMCursor org with `member` role.
+
+1. Create a GitHub OAuth App with authorization callback URL `<api-base>/v1/auth/github/callback` and set `PMCURSOR_GITHUB_OAUTH_CLIENT_ID` / `PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET`. `GET /v1/auth/status` reports `github_sso: true` once both are set.
+2. Set `PMCURSOR_PUBLIC_URL` to this API's external base URL (the OAuth `redirect_uri` host) and `PMCURSOR_UI_URL` to the UI base URL — the callback redirects there with the session token in a URL fragment (`#sso_token=…`), which never reaches server logs or the proxy's access log.
+3. Per org, allowlist the GitHub-org slugs whose members may sign in — same tenant boundary as workspace roots, so it stays deployment-admin-only: `PUT /v1/orgs/{id}/github-orgs` or `orgs set-github-orgs --org-id acme --github-org my-company`.
+4. Optional: `PMCURSOR_SSO_TTL_HOURS` (default 12), `PMCURSOR_SSO_SECRET` (falls back to a key derived from `PMCURSOR_API_TOKEN`, then to a per-process ephemeral secret — set it explicitly when sharing a store across workers or to survive restarts), `PMCURSOR_GITHUB_OAUTH_BASE` + `PMCURSOR_GITHUB_API_BASE` for GitHub Enterprise Server.
+5. Sessions are member-role credentials only: admin keys still come from `orgs issue-key`. Sign-ins emit `sso_session_minted` / `sso_denied` on the `pmcursor.audit` funnel like every other security event.
+
 ---
 
 ## 4. Webhook Secrets & Security Best Practices

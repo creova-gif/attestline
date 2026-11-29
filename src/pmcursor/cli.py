@@ -1117,6 +1117,27 @@ def main(argv: Sequence[str] | None = None) -> int:
                         f"{org.workspace_roots}"
                     )
                 return 0
+            if args.action == "set-github-orgs":
+                if not args.org_id:
+                    print(
+                        "Error: --org-id is required for the "
+                        "set-github-orgs action.\n"
+                        "  Try: python3 -m pmcursor.cli orgs set-github-orgs "
+                        "--org-id acme --github-org my-company",
+                        file=sys.stderr,
+                    )
+                    return 2
+                org = registry.set_github_orgs(
+                    args.org_id, list(args.github_org)
+                )
+                if args.json:
+                    print(json.dumps(org.model_dump(mode="json"), indent=2))
+                else:
+                    print(
+                        f"{args.org_id}: GitHub SSO allowlist now "
+                        f"{org.github_orgs or '(empty — SSO disabled)'}"
+                    )
+                return 0
             if args.action == "revoke-key":
                 if not args.key_id:
                     print(

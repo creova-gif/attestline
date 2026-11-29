@@ -611,10 +611,16 @@ def _assert_org_semantics_equal(src: OrgRegistry | SQLiteOrgRegistry, dest: OrgR
     src_org = src.get_org(org_id)
     dest_org = dest.get_org(org_id)
     assert src_org is not None and dest_org is not None
-    assert (src_org.org_id, src_org.name, src_org.workspace_roots) == (
+    assert (
+        src_org.org_id,
+        src_org.name,
+        src_org.workspace_roots,
+        src_org.github_orgs,
+    ) == (
         dest_org.org_id,
         dest_org.name,
         dest_org.workspace_roots,
+        dest_org.github_orgs,
     )
     assert sorted(
         (k.key_id, k.key_hash, k.label, k.revoked, k.last_used_at)
@@ -630,6 +636,7 @@ def test_migrate_file_to_sqlite_preserves_org_state(tmp_path: Path) -> None:
     _, key = file_reg.create_org("Acme Corp")
     file_reg.issue_key("acme-corp", label="ci")
     file_reg.add_workspace_root("acme-corp", str(tmp_path))
+    file_reg.set_github_orgs("acme-corp", ["My-Co"])
     file_reg.resolve_key(key)  # stamps last_used_at
     org = file_reg.get_org("acme-corp")
     assert org is not None

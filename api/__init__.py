@@ -147,6 +147,7 @@ class OrgView(BaseModel):
     created_at: str
     keys: list[OrgApiKeyView]
     workspace_roots: list[str]
+    github_orgs: list[str] = []
 
 
 class OrgListResponse(BaseModel):
@@ -175,6 +176,34 @@ class OrgKeyIssueResponse(BaseModel):
 
 class OrgRootsRequest(BaseModel):
     workspace_roots: list[str]
+
+
+class OrgGitHubOrgsRequest(BaseModel):
+    github_orgs: list[str]
+
+
+class SSOStatusResponse(BaseModel):
+    """Whether GitHub OAuth sign-in is configured on this deployment."""
+
+    github_sso: bool
+    # Absolute authorize URL the UI links to directly — the OAuth redirect
+    # must not traverse the buffered UI proxy (its Location would be lost).
+    authorize_url: str = ""
+
+
+class SSOSelectRequest(BaseModel):
+    """Pick an org after a multi-org GitHub sign-in."""
+
+    pre_token: str
+    org_id: str
+
+
+class SSOSessionResponse(BaseModel):
+    """A minted pms_ session token — member-role org credential."""
+
+    token: str
+    org_id: str
+    login: str
 
 
 def audit_prd_against_repo(request: DriftAuditRequest) -> DriftReport:

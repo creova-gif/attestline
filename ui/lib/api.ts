@@ -17,6 +17,8 @@ import type {
   TicketProvider,
   TicketSyncReport,
   WhoAmI,
+  SSOSession,
+  SSOStatus,
 } from "@/lib/types";
 
 const ORG_KEY_STORAGE = "pmcursor_org_key";
@@ -224,4 +226,24 @@ export function setOrgRoots(args: {
   return putJson<OrgView>(`orgs/${args.org_id}/roots`, {
     workspace_roots: args.workspace_roots,
   });
+}
+
+export function setOrgGitHubOrgs(args: {
+  org_id: string;
+  github_orgs: string[];
+}): Promise<OrgView> {
+  return putJson<OrgView>(`orgs/${args.org_id}/github-orgs`, {
+    github_orgs: args.github_orgs,
+  });
+}
+
+export function getSSOStatus(): Promise<SSOStatus> {
+  return getJson<SSOStatus>("auth/status");
+}
+
+export function selectSSOOrg(args: {
+  pre_token: string;
+  org_id: string;
+}): Promise<SSOSession> {
+  return postJson<SSOSession>("auth/github/select", args);
 }

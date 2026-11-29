@@ -255,9 +255,10 @@ export interface AuditLogResponse {
 
 export interface WhoAmI {
   authenticated: boolean;
-  auth: "open" | "admin" | "org-key";
+  auth: "open" | "admin" | "org-key" | "sso";
   org_id: string | null;
   role: "admin" | "member" | null;
+  subject?: string | null;
 }
 
 export interface OrgApiKeyView {
@@ -275,6 +276,7 @@ export interface OrgView {
   created_at: string;
   keys: OrgApiKeyView[];
   workspace_roots: string[];
+  github_orgs: string[];
 }
 
 export interface OrgListResponse {
@@ -289,4 +291,15 @@ export interface OrgCreateResponse {
 export interface OrgKeyIssueResponse {
   key_id: string;
   api_key: string;
+}
+
+export interface SSOStatus {
+  github_sso: boolean;
+  authorize_url: string;
+}
+
+export interface SSOSession {
+  token: string;
+  org_id: string;
+  login: string;
 }

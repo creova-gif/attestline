@@ -5,6 +5,7 @@ import {
   generateChecklist,
   indexRepo,
   runDriftAudit,
+  setOrgKey,
 } from "@/lib/api";
 import type {
   DriftReport,
@@ -86,6 +87,58 @@ export default function Workspace() {
       // localStorage unavailable — show onboarding anyway
       setShowOnboard(true);
     }
+  }, []);
+
+  // GitHub OAuth callback lands on /workspace with the credential in the URL
+  // fragment (#sso_token= / #sso_pre= / #sso_error=). Consume it here, hand
+  // any pending state to the API access view via sessionStorage, and scrub
+  // the fragment so tokens never linger in history or get re-read.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash.length <= 1) return;
+    const params = new URLSearchParams(hash.slice(1));
+    const token = params.get("sso_token");
+    const pre = params.get("sso_pre");
+    const ssoError = params.get("sso_error");
+    if (!token && !pre && !ssoError) return;
+    const scrub = () =>
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    // Bind the handoff to a tab that actually initiated sign-in — a planted
+    // #sso_token link opened in a fresh tab carries no expect flag and must
+    // be dropped, not stored as the visitor's credential.
+    let expected = false;
+    try {
+      expected =
+        window.sessionStorage.getItem("pmcursor_sso_expect") === "1";
+      window.sessionStorage.removeItem("pmcursor_sso_expect");
+    } catch {
+      expected = false;
+    }
+    if (!expected) {
+      scrub();
+      setError(
+        "That sign-in link didn't come from this browser — " +
+          "use “Sign in with GitHub” to start again.",
+      );
+      return;
+    }
+    try {
+      if (token) setOrgKey(token);
+      if (pre) window.sessionStorage.setItem("pmcursor_sso_pre", pre);
+      if (ssoError)
+        window.sessionStorage.setItem("pmcursor_sso_error", ssoError);
+    } catch {
+      setError(
+        "Sign-in completed, but your browser could not store it — " +
+          "check private-mode or storage settings and try again.",
+      );
+    }
+    scrub();
+    setView("api-access");
   }, []);
 
   const onboardRef = useRef<HTMLDivElement>(null);

@@ -724,11 +724,13 @@ def build_parser() -> argparse.ArgumentParser:
             "revoke-key",
             "add-root",
             "remove-root",
+            "set-github-orgs",
             "migrate",
         ],
         help="create: register an org and print its first key; list: show orgs; "
         "issue-key: mint an additional key; revoke-key: revoke a key by id; "
         "add-root/remove-root: manage org workspace roots (per-tenant repo access); "
+        "set-github-orgs: replace the GitHub-org SSO allowlist; "
         "migrate: copy the registry to another backend preserving key hashes",
     )
     orgs_parser.add_argument(
@@ -763,6 +765,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--root",
         default="",
         help="Repo-root path to grant or revoke (add-root/remove-root actions)",
+    )
+    orgs_parser.add_argument(
+        "--github-org",
+        action="append",
+        default=[],
+        help="GitHub org slug allowed to SSO into the org "
+        "(set-github-orgs action; repeat for several)",
     )
     orgs_parser.add_argument(
         "--label",
