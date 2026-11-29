@@ -21,6 +21,8 @@ All notable changes to PMCursor are documented in this file.
 
 ### Fixed
 
+- `fetch_user_org_slugs` now paginates `/user/orgs` (up to 10 pages) — users in >100 GitHub orgs no longer get a wrong SSO deny when their allowlisted org sits on a later page.
+
 - Rewrote `docs/THREAT_MODEL.md` to match the shipped tenancy controls (removed an aspirational "GCP Secret Manager" claim that described a non-existent control) and added residual-risk limits (single-process state, file-backed registry, log-based audit trail).
 - `GET /readyz` now probes the org store when `PMCURSOR_ORG_STORE` is configured and returns 503 while it is unreadable; `OrgRegistry` gained `verify()` and normalizes schema-invalid stores to `OrgRegistryError`.
 - `run_server` now refuses `WEB_CONCURRENCY>1` when `PMCURSOR_ORG_STORE` is set (workers would clobber the file-backed registry) and warns that rate limiting, the index cache, and webhook dedup are per-process.
