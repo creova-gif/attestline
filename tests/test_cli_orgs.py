@@ -28,6 +28,23 @@ def test_orgs_create_list_issue_revoke_flow(
     listed = json.loads(capsys.readouterr().out)
     assert [o["org_id"] for o in listed["orgs"]] == ["acme-corp"]
 
+    assert main(
+        _orgs(
+            store,
+            "set-github-orgs",
+            "--org-id",
+            "acme-corp",
+            "--github-org",
+            "Creova-GIF",
+        )
+    ) == 0
+    capsys.readouterr()
+
+    assert main(_orgs(store, "list")) == 0
+    plain = capsys.readouterr().out
+    assert "acme-corp" in plain
+    assert "1 sso-org(s)" in plain
+
     assert main(_orgs(store, "issue-key", "--org-id", "acme-corp", "--label", "ci")) == 0
     out = capsys.readouterr().out
     assert "pmk_" in out
