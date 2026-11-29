@@ -44,25 +44,26 @@ TTL-bound, member-role credentials — instead of `pmk_` keys.
 - GHES supported via `PMCURSOR_GITHUB_API_BASE` / `PMCURSOR_GITHUB_OAUTH_BASE`.
 
 ## Alternatives Considered
-- **SSO mints `pmk_` keys:** keys are bearer-forever and can only be returned
-  once — a returning user would accumulate unrevocable credentials or be
-  locked out. Sessions expire; keys remain for CI/automation.
+- **SSO mints `pmk_` keys:** keys never expire and can only be returned
+  once — a returning user would either accumulate live credentials until
+  someone revokes them, or be locked out. Sessions expire on their own;
+  keys remain for CI/automation.
 - **OIDC-generic first:** broader reach, but needs discovery/JWKS plumbing
   and a claims-mapping model before any provider works. GitHub OAuth is one
   API pair and covers the actual tenant population; OIDC can layer on the
   same session-token mechanism later (the verifier is the only
   provider-specific piece).
 - **Server-side session table:** revocation-free expiry is the goal; a table
-  adds a store + sweep for marginal benefit while sessions are ≤12h.
+  adds a store + sweep for marginal benefit while sessions default to a
+  12-hour TTL (`PMCURSOR_SSO_TTL_HOURS`, minimum 1, no maximum).
 
 ## Consequences & Failure Modes
-- No session revocation short of rotating `PMCURSOR_SSO_SECRET` (kills all
-  sessions) or removing the org's `github_orgs` mapping — bounded by the TTL.
+- Issued sessions can only be invalidated by rotating `PMCURSOR_SSO_SECRET`
+  (kills all sessions) or deleting the org (resolve fails → 401). Removing a
+  `github_orgs` mapping blocks *new* sign-ins only — existing sessions live
+  out their TTL.
 - `GET /user/orgs` reads the first page (100 orgs); a user in >100 GitHub
   orgs whose match falls past page one gets `no_org` — acceptable, noted.
-- Removing an org invalidates its sessions at resolve time (`get_org`
-  miss → 401); removing a slug mapping only affects *new* sign-ins —
-  existing sessions live out their TTL.
 - SSO events (`sso_session_minted`, `sso_denied` with reason) flow through
   the `pmcursor.audit` funnel into the persisted store like every other
   security event.

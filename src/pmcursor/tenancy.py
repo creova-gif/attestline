@@ -366,7 +366,12 @@ class OrgRegistry:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
             updated = org.model_copy(update={"workspace_roots": wanted})
             self._orgs[org_id] = updated
-            self._save()
+            try:
+                self._save()
+            except BaseException:
+                # Keep memory consistent with what is actually on disk.
+                self._orgs[org_id] = org
+                raise
             for root in org.workspace_roots:
                 if root not in wanted:
                     logger.info(
@@ -392,7 +397,12 @@ class OrgRegistry:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
             updated = org.model_copy(update={"github_orgs": wanted})
             self._orgs[org_id] = updated
-            self._save()
+            try:
+                self._save()
+            except BaseException:
+                # Keep memory consistent with what is actually on disk.
+                self._orgs[org_id] = org
+                raise
             logger.info(
                 "event=org_github_orgs_updated org_id=%s slugs=%s",
                 org_id,

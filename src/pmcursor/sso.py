@@ -39,8 +39,10 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import http.client
 import json
 import secrets
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -114,7 +116,8 @@ def _unseal(secret: bytes, token: str) -> dict[str, Any] | None:
     body, sep, sig = token.rpartition(".")
     if not sep or not body or not sig:
         return None
-    if not hmac.compare_digest(_sign(secret, body), sig):
+    # compare_digest raises TypeError on non-ASCII str input — reject first.
+    if not sig.isascii() or not hmac.compare_digest(_sign(secret, body), sig):
         return None
     try:
         parsed = json.loads(_unb64(body))
@@ -230,7 +233,9 @@ def _request_json(
     headers: dict[str, str],
     payload: dict[str, Any] | None = None,
 ) -> Any:
-    _validate_outbound_url(url)
+    # All URLs here derive from operator-configured bases — GHES legitimately
+    # lives at private IP literals, unlike caller-supplied URLs.
+    _validate_outbound_url(url, allow_private_urls=True)
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(  # noqa: S310 — URL validated above
         url,
@@ -243,8 +248,10 @@ def _request_json(
             raw = resp.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         raise SSOError(f"GitHub returned HTTP {exc.code} for {url!r}") from exc
-    except urllib.error.URLError as exc:
-        raise SSOError(f"GitHub unreachable for {url!r}: {exc.reason}") from exc
+    except (OSError, http.client.HTTPException) as exc:
+        # URLError ⊂ OSError covers connect failures; HTTPException covers
+        # truncated/InvalidURL reads — both mean "retry the sign-in".
+        raise SSOError(f"GitHub unreachable for {url!r}: {exc}") from exc
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -256,7 +263,12 @@ def exchange_code(config: SSOConfig, code: str) -> str:
     parsed = _request_json(
         f"{config.github_oauth_base.rstrip('/')}/login/oauth/access_token",
         method="POST",
-        headers={"Content-Type": "application/json"},
+        headers={
+            # The OAuth endpoint is form-encoded by default — it only returns
+            # JSON when explicitly asked.
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        },
         payload={
             "client_id": config.client_id,
             "client_secret": config.client_secret,
@@ -306,13 +318,15 @@ def fetch_user_org_slugs(config: SSOConfig, access_token: str) -> set[str]:
 
 
 _EPHEMERAL_SECRET: bytes | None = None
+_EPHEMERAL_LOCK = threading.Lock()
 
 
 def _ephemeral_secret() -> bytes:
     """Process-shared fallback secret — stable so mint/verify agree."""
     global _EPHEMERAL_SECRET
-    if _EPHEMERAL_SECRET is None:
-        _EPHEMERAL_SECRET = secrets.token_bytes(32)
+    with _EPHEMERAL_LOCK:
+        if _EPHEMERAL_SECRET is None:
+            _EPHEMERAL_SECRET = secrets.token_bytes(32)
     return _EPHEMERAL_SECRET
 
 
@@ -336,9 +350,10 @@ def default_sso_config(
     except ValueError:
         ttl = _DEFAULT_TTL_HOURS
     def _url(key: str, fallback: str) -> str:
-        # env.get returns "" for variables present-but-empty (e.g. a sourced
-        # .env.example) — normalize those to the default.
-        return (env.get(key) or fallback).strip().rstrip("/")
+        # env.get returns "" (or whitespace) for present-but-empty values —
+        # e.g. a sourced .env.example — normalize those to the default.
+        raw = (env.get(key) or "").strip()
+        return (raw or fallback).rstrip("/")
 
     return SSOConfig(
         client_id=client_id,

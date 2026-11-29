@@ -87,6 +87,11 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
   const latestRequest = useRef(0);
   const rootsDirty = useRef(false);
   const githubOrgsDirty = useRef(false);
+  // Version counters distinguish edits made *while a save is pending* from
+  // the state that save persisted — clearing dirty unconditionally would
+  // let the post-save reload clobber text the user just typed.
+  const rootsVersion = useRef(0);
+  const githubOrgsVersion = useRef(0);
 
   // Deployment admin: list all orgs + create. Org admin (role on an org
   // key): manage keys for their own org only. SSO sessions are org-scoped
@@ -129,11 +134,13 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
               : (list.orgs[0]?.org_id ?? "");
           setSelected(nextSelected);
           const org = list.orgs.find((o) => o.org_id === nextSelected);
-          // Keep an unsaved roots draft only while the same org stays
+          // Keep each unsaved draft only while the same org stays
           // selected — a draft belongs to the org it was typed against.
           if (!rootsDirty.current || nextSelected !== selected) {
             rootsDirty.current = false;
             setRootsText(org?.workspace_roots.join("\n") ?? "");
+          }
+          if (!githubOrgsDirty.current || nextSelected !== selected) {
             githubOrgsDirty.current = false;
             setGithubOrgsText(org?.github_orgs.join("\n") ?? "");
           }
@@ -150,7 +157,6 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
   );
 
   useEffect(() => {
-    setKeyStored(hasOrgKey());
     void getSSOStatus()
       .then((s) => setSsoAuthorizeUrl(s.github_sso ? s.authorize_url : ""))
       .catch(() => setSsoAuthorizeUrl(""));
@@ -161,6 +167,9 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
     // Loads on first activation and refreshes on every reactivation —
     // the view stays mounted while hidden, so orgs can go stale.
     if (!active) return;
+    // A session minted by an in-tab SSO sign-in lands before this view
+    // activates — re-read stored-credential state here, not on mount.
+    setKeyStored(hasOrgKey());
     // Consume fragments the OAuth callback left via sessionStorage here, on
     // activation — Workspace's own mount effect writes them after this view's
     // mount effect, so reading on mount would miss them.
@@ -277,8 +286,9 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
         .split("\n")
         .map((r) => r.trim())
         .filter(Boolean);
+      const savedVersion = rootsVersion.current;
       await setOrgRoots({ org_id: selected, workspace_roots: roots });
-      rootsDirty.current = false;
+      if (rootsVersion.current === savedVersion) rootsDirty.current = false;
     });
 
   const onSaveGitHubOrgs = () =>
@@ -288,8 +298,10 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
         .split("\n")
         .map((s) => s.trim())
         .filter(Boolean);
+      const savedVersion = githubOrgsVersion.current;
       await setOrgGitHubOrgs({ org_id: selected, github_orgs: slugs });
-      githubOrgsDirty.current = false;
+      if (githubOrgsVersion.current === savedVersion)
+        githubOrgsDirty.current = false;
     });
 
   const onSelectSSOOrg = (orgId: string) =>
@@ -393,7 +405,20 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
             ) : null}
             {ssoAuthorizeUrl ? (
               <p>
-                <a className="btn ghost" href={ssoAuthorizeUrl}>
+                <a
+                  className="btn ghost"
+                  href={ssoAuthorizeUrl}
+                  onClick={() => {
+                    // Mark this tab as expecting an SSO callback so a planted
+                    // #sso_token fragment in a fresh tab is ignored.
+                    try {
+                      window.sessionStorage.setItem("pmcursor_sso_expect", "1");
+                    } catch {
+                      // storage unavailable — callback will be ignored; the
+                      // workspace shows a retry message for that case
+                    }
+                  }}
+                >
                   Sign in with GitHub
                 </a>
               </p>
@@ -543,6 +568,7 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
                             value={rootsText}
                             onChange={(e) => {
                               rootsDirty.current = true;
+                              rootsVersion.current += 1;
                               setRootsText(e.target.value);
                             }}
                           />
@@ -573,6 +599,7 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
                             value={githubOrgsText}
                             onChange={(e) => {
                               githubOrgsDirty.current = true;
+                              githubOrgsVersion.current += 1;
                               setGithubOrgsText(e.target.value);
                             }}
                           />
