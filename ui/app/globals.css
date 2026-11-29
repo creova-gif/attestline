@@ -944,3 +944,52 @@ code.cite {
     border-bottom: 1px solid var(--pmc-border-default);
   }
 }
+
+/* ---------- audit log ---------- */
+
+.audit-row {
+  border-left-color: var(--pmc-border-default);
+}
+
+.audit-row summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  flex-wrap: wrap;
+}
+
+.audit-row summary::-webkit-details-marker {
+  display: none;
+}
+
+.audit-row summary > .mono {
+  color: var(--pmc-text-muted);
+  font-size: 11px;
+}
+
+.audit-row[open] summary {
+  margin-bottom: 8px;
+}
+
+.audit-field {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 4px 12px;
+}
+
+.audit-field dt {
+  color: var(--pmc-text-muted);
+}
+
+.audit-field dd {
+  margin: 0;
+  color: var(--pmc-text-primary);
+}
+
+.cite.dim {
+  color: var(--pmc-text-muted);
+  border-color: var(--pmc-border-default);
+  background: transparent;
+}

@@ -11,6 +11,7 @@ import type {
   EdgeCaseChecklist,
   RepoMap,
 } from "@/lib/types";
+import AuditLogView from "@/components/AuditLogView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
 import PublishView from "@/components/PublishView";
@@ -40,7 +41,8 @@ type View =
   | "telemetry"
   | "tickets"
   | "summary"
-  | "publish";
+  | "publish"
+  | "audit-log";
 
 function TurnstileMark() {
   return (
@@ -275,6 +277,15 @@ export default function Workspace() {
           Publish
         </button>
 
+        <div className="nav-sec">Admin</div>
+        <button
+          type="button"
+          className={`nav-item${view === "audit-log" ? " active" : ""}`}
+          onClick={() => setView("audit-log")}
+        >
+          Audit log
+        </button>
+
         <div className="nav-sec">Repository</div>
         <label className="rail-field">
           Repo root
@@ -440,6 +451,9 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "publish" ? "contents" : "none" }}>
             <PublishView />
+          </div>
+          <div style={{ display: view === "audit-log" ? "contents" : "none" }}>
+            <AuditLogView />
           </div>
         </main>
       </div>

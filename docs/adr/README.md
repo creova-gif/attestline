@@ -18,3 +18,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [011](011-sqlite-org-registry-backend.md) | SQLite org-registry backend for multi-writer deployments |
 | [012](012-org-registry-backend-migration.md) | Org-registry backend migration preserving key hashes |
 | [013](013-ui-design-token-adoption.md) | UI design-token adoption (PMCursor brand) |
+| [014](014-persisted-audit-log.md) | Persisted audit log store and org-scoped /v1/audit-log |

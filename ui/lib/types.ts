@@ -240,3 +240,15 @@ export interface PublishResult {
   url: string;
   body_preview: string;
 }
+
+export interface AuditEvent {
+  event: string;
+  timestamp: string;
+  org_id: string;
+  fields: Record<string, string>;
+}
+
+export interface AuditLogResponse {
+  configured: boolean;
+  events: AuditEvent[];
+}
