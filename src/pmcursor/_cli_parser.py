@@ -709,6 +709,7 @@ def build_parser() -> argparse.ArgumentParser:
             "Examples:\n"
             "  python3 -m pmcursor.cli orgs create --name Acme\n"
             "  python3 -m pmcursor.cli orgs list --json\n"
+            "  python3 -m pmcursor.cli orgs show --org-id acme\n"
             "  python3 -m pmcursor.cli orgs issue-key --org-id acme --label ci\n"
             "  python3 -m pmcursor.cli orgs revoke-key --key-id ab12cd34\n"
             "  python3 -m pmcursor.cli orgs migrate --to sqlite --to-store .pmcursor/orgs.db"
@@ -720,6 +721,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[
             "create",
             "list",
+            "show",
             "issue-key",
             "revoke-key",
             "add-root",
@@ -728,6 +730,7 @@ def build_parser() -> argparse.ArgumentParser:
             "migrate",
         ],
         help="create: register an org and print its first key; list: show orgs; "
+        "show: detail for one org (keys, roots, allowlist, SSO members); "
         "issue-key: mint an additional key; revoke-key: revoke a key by id; "
         "add-root/remove-root: manage org workspace roots (per-tenant repo access); "
         "set-github-orgs: replace the GitHub-org SSO allowlist; "
@@ -755,7 +758,7 @@ def build_parser() -> argparse.ArgumentParser:
     orgs_parser.add_argument(
         "--org-id",
         default=None,
-        help="Organization id (create/issue-key actions; derived from --name when omitted)",
+        help="Organization id (create/show/issue-key actions; derived from --name when omitted)",
     )
     orgs_parser.add_argument(
         "--key-id",
@@ -799,6 +802,50 @@ def build_parser() -> argparse.ArgumentParser:
         "for --to postgres this is the DSN",
     )
     orgs_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit JSON output",
+    )
+
+    audit_parser = subparsers.add_parser(
+        "audit",
+        help="Query the persisted audit log (PMCURSOR_AUDIT_LOG store).",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m pmcursor.cli audit\n"
+            "  python3 -m pmcursor.cli audit --org-id acme --limit 50\n"
+            "  python3 -m pmcursor.cli audit --event org_key_issued --json\n"
+            "  python3 -m pmcursor.cli audit --since 2026-01-01T00:00:00Z\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    audit_parser.add_argument(
+        "--store",
+        default=None,
+        help="Audit log file path (default: PMCURSOR_AUDIT_LOG)",
+    )
+    audit_parser.add_argument(
+        "--org-id",
+        default=None,
+        help="Only show events for this org",
+    )
+    audit_parser.add_argument(
+        "--event",
+        default=None,
+        help="Only show this event name (e.g. org_key_issued)",
+    )
+    audit_parser.add_argument(
+        "--since",
+        default=None,
+        help="Only show events at or after this ISO-8601 timestamp",
+    )
+    audit_parser.add_argument(
+        "--limit",
+        type=int,
+        default=50,
+        help="Maximum events to print, newest first (default: 50)",
+    )
+    audit_parser.add_argument(
         "--json",
         action="store_true",
         help="Emit JSON output",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -281,3 +282,48 @@ def test_rotation_caps_total_store_size(tmp_path: Path) -> None:
     rotated = store.rotated_path.stat().st_size
     assert live <= 600
     assert live + rotated <= 1200
+
+
+def test_audit_command_filters_and_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from pmcursor.cli import main
+
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    store.append("auth_failure", {"org_id": "acme", "request_id": "r1"})
+    store.append("org_key_issued", {"org_id": "acme", "key_id": "k9"})
+    store.append("auth_failure", {"org_id": "beta"})
+
+    argv = ["audit", "--store", str(path)]
+    assert main(argv) == 0
+    plain = capsys.readouterr().out
+    assert plain.count("\n") == 3
+    assert "auth_failure" in plain and "org_key_issued" in plain
+
+    assert main([*argv, "--org-id", "acme"]) == 0
+    assert "beta" not in capsys.readouterr().out
+
+    assert main([*argv, "--event", "org_key_issued"]) == 0
+    assert capsys.readouterr().out.count("\n") == 1
+
+    assert main([*argv, "--json"]) == 0
+    events = json.loads(capsys.readouterr().out)["events"]
+    assert len(events) == 3
+    assert events[0]["event"] == "auth_failure"  # newest first
+
+    assert main([*argv, "--since", "bad-timestamp"]) == 2
+    assert "invalid" in capsys.readouterr().err
+
+
+def test_audit_command_requires_store(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from pmcursor.cli import main
+
+    monkeypatch.delenv("PMCURSOR_AUDIT_LOG", raising=False)
+    monkeypatch.chdir(tmp_path)
+    assert main(["audit"]) == 2
+    assert "PMCURSOR_AUDIT_LOG" in capsys.readouterr().err
