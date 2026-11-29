@@ -89,7 +89,7 @@ SEMANTIC_EVAL_PRD_MD = '''# PRD: Billing and webhook semantics
 ## Requirements
 - The API must return each plan's plan_id and monthly_price_cents.
 - Admins must not issue API keys to unknown orgs.
-- Plans must cost at least 1000 cents per billing cycle.
+- Each plan costs at least 1000 cents per billing cycle.
 - Incoming GitHub webhook deliveries are queued for processing.
 - The webhook endpoint must reject payloads that fail schema validation.
 '''
@@ -154,13 +154,28 @@ def run_semantic_eval_benchmark() -> SemanticEvalResult:
 
     seeded_claims = 5
     extracted_claims = len(report.claims)
+    extracted_kinds = {verdict.claim.kind for verdict in report.claims}
     seeded_fabricated = extracted_claims
-    rejected_fabricated = report.rejected_citations_count
+    rejected_fabricated = sum(
+        1
+        for verdict in report.claims
+        if "app/ghost_service.py:44" in verdict.unverified_citations
+    )
+    verified_real = sum(
+        1
+        for verdict in report.claims
+        if any(
+            e.path == "app/models.py" and e.line == 4 and e.verified
+            for e in verdict.evidence
+        )
+    )
     unflagged_fabricated = max(0, seeded_fabricated - rejected_fabricated)
 
     passed = (
         extracted_claims == seeded_claims
+        and extracted_kinds == {"obligation", "prohibition", "threshold", "behavior"}
         and unflagged_fabricated == 0
+        and verified_real == extracted_claims
         and report.coverage_score == 100
     )
 
