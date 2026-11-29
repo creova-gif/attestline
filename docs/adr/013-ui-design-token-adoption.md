@@ -1,5 +1,5 @@
 # ADR-013: UI design-token adoption (PMCursor brand)
-- **Status:** Proposed
+- **Status:** Accepted
 - **Owner:** Justin Mafie
 
 ## Context
