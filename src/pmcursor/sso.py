@@ -93,6 +93,7 @@ class SSOSession(BaseModel):
 
     login: str
     org_id: str
+    expires_at: int | None = None
 
 
 def _b64(raw: bytes) -> str:
@@ -177,7 +178,12 @@ def verify_session(config: SSOConfig, token: str) -> SSOSession | None:
     sub, org = payload.get("sub"), payload.get("org")
     if not isinstance(sub, str) or not isinstance(org, str) or not sub or not org:
         return None
-    return SSOSession(login=sub, org_id=org)
+    exp = payload.get("exp")
+    return SSOSession(
+        login=sub,
+        org_id=org,
+        expires_at=int(exp) if isinstance(exp, (int, float)) else None,
+    )
 
 
 def mint_pre_session(config: SSOConfig, login: str, org_ids: list[str]) -> str:

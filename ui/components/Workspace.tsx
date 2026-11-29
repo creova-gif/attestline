@@ -20,6 +20,7 @@ import SignInView from "@/components/SignInView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
 import PublishView from "@/components/PublishView";
+import SecurityView from "@/components/SecurityView";
 import ReadinessView from "@/components/ReadinessView";
 import ReleaseNotesView from "@/components/ReleaseNotesView";
 import RequirementsView from "@/components/RequirementsView";
@@ -48,6 +49,7 @@ type View =
   | "summary"
   | "publish"
   | "audit-log"
+  | "security"
   | "api-access"
   | "sign-in";
 
@@ -375,6 +377,13 @@ export default function Workspace() {
         </button>
         <button
           type="button"
+          className={`nav-item${view === "security" ? " active" : ""}`}
+          onClick={() => setView("security")}
+        >
+          Security
+        </button>
+        <button
+          type="button"
           className={`nav-item${view === "api-access" ? " active" : ""}`}
           onClick={() => setView("api-access")}
         >
@@ -558,6 +567,13 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "audit-log" ? "contents" : "none" }}>
             <AuditLogView />
+          </div>
+          <div style={{ display: view === "security" ? "contents" : "none" }}>
+            <SecurityView
+              active={view === "security"}
+              onOpenAuditLog={() => setView("audit-log")}
+              onOpenApiAccess={() => setView("api-access")}
+            />
           </div>
           <div
             style={{ display: view === "api-access" ? "contents" : "none" }}

@@ -259,6 +259,7 @@ export interface WhoAmI {
   org_id: string | null;
   role: "admin" | "member" | null;
   subject?: string | null;
+  expires_at?: number | null;
 }
 
 export interface OrgApiKeyView {
