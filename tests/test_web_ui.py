@@ -142,3 +142,28 @@ def test_ui_rejected_stored_credential_can_be_disconnected() -> None:
     view = (_UI_ROOT / "components/SignInView.tsx").read_text()
     assert "hasOrgKey" in view
     assert "keyStored && !member" in view
+
+
+def test_ui_security_view_surfaces_session_and_members() -> None:
+    view = (_UI_ROOT / "components/SecurityView.tsx").read_text()
+    for token in (
+        "getWhoAmI",
+        "getOrgMe",
+        "expires_at",
+        "MemberTable",
+        "onOpenAuditLog",
+    ):
+        assert token in view
+    workspace = (_UI_ROOT / "components/Workspace.tsx").read_text()
+    assert '"security"' in workspace
+    assert "SecurityView" in workspace
+    # The member directory is shared, not duplicated across views.
+    shared = (_UI_ROOT / "components/MemberTable.tsx").read_text()
+    assert "sso_members" in shared
+    api_access = (_UI_ROOT / "components/ApiAccessView.tsx").read_text()
+    assert "function MemberTable" not in api_access
+
+
+def test_ui_whoami_type_reports_session_expiry() -> None:
+    types_src = (_UI_ROOT / "lib/types.ts").read_text()
+    assert "expires_at" in types_src

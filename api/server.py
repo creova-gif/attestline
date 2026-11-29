@@ -946,6 +946,7 @@ def create_app(
                     "org_id": org_id,
                     "role": "member",
                     "subject": session.login if session else None,
+                    "expires_at": session.expires_at if session else None,
                 }
             role = "member"
             if org_registry is not None:

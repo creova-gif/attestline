@@ -55,7 +55,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 |:---|:---|:---|:---|:---|
 | `GET` | `/health` | None | Liveness probe (`{"status": "ok"}`) | `application/json` |
 | `GET` | `/readyz` | None | Readiness probe reporting `cached_repos` (and `org_store` health when `PMCURSOR_ORG_STORE` is set); returns 503 while a configured dependency is unreadable | `application/json` |
-| `GET` | `/v1/whoami` | Token | Resolve the presented credential (`admin`, `org-key` + `org_id` + `role`, `sso` + `subject`, or `open` when no auth is configured) | `application/json` |
+| `GET` | `/v1/whoami` | Token | Resolve the presented credential (`admin`, `org-key` + `org_id` + `role`, `sso` + `subject` + `expires_at` epoch seconds, or `open` when no auth is configured) | `application/json` |
 | `GET` | `/v1/auth/status` | None | Report whether GitHub SSO is configured, plus the `authorize_url` the UI links to | `SSOStatusResponse` (JSON) |
 | `GET` | `/v1/auth/github/authorize` | None | 302 to GitHub OAuth with a signed, freshness-bound `state` + browser-binding cookie | 302 redirect |
 | `GET` | `/v1/auth/github/callback` | None | OAuth redirect target — exchanges the code, maps `/user/orgs` membership to `github_orgs` allowlists, and 302s to the UI with `#sso_token=` / `#sso_pre=` / `#sso_error=` | 302 redirect |

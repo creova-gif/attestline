@@ -237,6 +237,8 @@ def test_callback_mints_session_for_single_org(
     assert body["org_id"] == "acme"
     assert body["role"] == "member"
     assert body["subject"] == "octocat"
+    assert isinstance(body["expires_at"], int)
+    assert body["expires_at"] > int(time.time())
 
     me = client.get("/v1/orgs/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 200
