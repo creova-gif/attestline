@@ -98,7 +98,8 @@ readinessProbe:
 Set `PMCURSOR_ORG_STORE` to a writable path (in compose, `/orgs/orgs.json` on the `pmcursor-orgs` volume) to enable per-organization API keys:
 
 ```bash
-python3 -m pmcursor.cli orgs create --name Acme          # prints pmk_... once
+python3 -m pmcursor.cli orgs create --name Acme          # prints pmk_... once (initial key is role=admin)
+python3 -m pmcursor.cli orgs issue-key --org-id acme --role member   # read-only member key
 python3 -m pmcursor.cli orgs add-root --org-id acme --root /workspace/acme-repo
 ```
 
@@ -108,7 +109,8 @@ python3 -m pmcursor.cli orgs add-root --org-id acme --root /workspace/acme-repo
 - `GET /v1/whoami` reports which credential resolved (`admin` / `org-key` + `org_id` / `open`).
 - Security decisions emit structured `event=` lines on the `pmcursor.audit` logger — route it to your log pipeline for auth-failure/denial alerting. Credential material is never logged. Events fired inside a request carry `request_id=` matching the `X-Request-ID` response header and the JSON request log line.
 - Set `PMCURSOR_AUDIT_LOG=/path/to/audit.jsonl` to persist those events and serve `GET /v1/audit-log` (org keys see only their own events; admin sees all). The file rotates to `<path>.1` at 32MB; reads are bounded to the last 8MB across both generations. Field values are `key=value` space-separated — emitters place `org_id` first so a later `org_id=` token inside a caller-controlled value cannot reattribute an event.
-- The org management API (`GET/POST /v1/orgs`, `POST /v1/orgs/{id}/keys`, `PUT /v1/orgs/{id}/roots`, `POST /v1/orgs/{id}/keys/{key_id}/revoke`) is admin-token only; `GET /v1/orgs/me` is the org-key self-read. New key material is returned exactly once at issuance and is never stored or served in plaintext afterward.
+- Org keys carry a `role` (`admin`/`member`, default `member`; `orgs create` issues the org's first key as `admin`). An `admin` org key may issue and revoke keys *for its own org* via `POST /v1/orgs/{id}/keys` and `POST /v1/orgs/{id}/keys/{key_id}/revoke` — `GET /v1/whoami` reports the resolved `role`. `GET/POST /v1/orgs` (org list/create) and `PUT /v1/orgs/{id}/roots` (the tenant authorization boundary) stay deployment-admin-only regardless of role.
+- New key material is returned exactly once at issuance and is never stored or served in plaintext afterward.
 - The Next.js UI proxy (`ui/`) forwards a caller's `Authorization` header unchanged when present, and otherwise attaches `PMCURSOR_API_TOKEN` server-side. If the UI is reachable beyond localhost and that env var holds an admin token, every visitor inherits admin powers — either leave `PMCURSOR_API_TOKEN` unset in the UI deployment, or set `PMCURSOR_UI_PUBLIC=1` so the proxy never attaches it (each user then connects their own `pmk_…` org key, which scopes their session to that org's read-only view).
 
 ---
