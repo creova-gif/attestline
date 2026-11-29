@@ -74,3 +74,7 @@ Releases are tag-driven: pushing `v*` runs `release.yml`, which lints, type-chec
 3. Optionally add reviewers/protection rules to the auto-created `pypi` environment (Settings → Environments).
 
 No API token is stored — publishing uses OIDC trusted publishing (`id-token: write`).
+
+## Code of Conduct
+
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
