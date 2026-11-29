@@ -6,7 +6,7 @@
 ## Context
 ADR-017 made SSO sessions fully stateless: a `pms_` token is HMAC-signed
 claims, minted and forgotten. That keeps sign-in simple but leaves org
-admins blind — `GET /v1/orgs/{id}` lists API keys, while GitHub sign-ins
+admins blind — `GET /v1/orgs` lists API keys, while GitHub sign-ins
 leave no record. The designed members surface (`5E2-0`) needs a real
 member directory; rendering only `pmk_` keys there would mislabel the
 people who actually signed in.
@@ -26,7 +26,7 @@ and `/select`) call `OrgStore.record_sso_sign_in(org_id, login)`.
   `OrgRegistryError` and emits `sso_member_record_failed` — the minted
   session is still delivered.
 - `sso_members` rides the existing `OrgView` projection, so
-  `GET /v1/orgs/{id}` and `/v1/orgs/me` expose it — member-visible like
+  `GET /v1/orgs` and `/v1/orgs/me` expose it — member-visible like
   the key list (GitHub logins are not secrets; the same `subject` already
   appears in `whoami` and `sso_session_minted` audit events).
 - Old stores deserialize with an empty directory; the SQLite table is
