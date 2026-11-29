@@ -20,3 +20,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [013](013-ui-design-token-adoption.md) | UI design-token adoption (PMCursor brand) |
 | [014](014-persisted-audit-log.md) | Persisted audit log store and org-scoped /v1/audit-log |
 | [015](015-org-admin-api.md) | Admin-gated org management API (/v1/orgs*) |
+| [016](016-org-key-roles.md) | Roles on org API keys (admin / member) |

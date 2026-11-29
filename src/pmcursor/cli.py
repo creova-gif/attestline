@@ -1042,7 +1042,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 2
-                api_key = registry.issue_key(args.org_id, label=args.label)
+                api_key = registry.issue_key(
+                    args.org_id, label=args.label, role=args.role
+                )
                 if args.json:
                     print(
                         json.dumps(

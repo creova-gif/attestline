@@ -101,7 +101,7 @@ def test_default_org_registry_env_gated(tmp_path: Path) -> None:
 def test_whoami_open_mode_without_auth() -> None:
     client = TestClient(create_app(api_token=""))
     body = client.get("/v1/whoami").json()
-    assert body == {"authenticated": False, "auth": "open", "org_id": None}
+    assert body == {"authenticated": False, "auth": "open", "org_id": None, "role": None}
 
 
 def test_whoami_admin_token(tmp_path: Path) -> None:
@@ -115,6 +115,7 @@ def test_whoami_admin_token(tmp_path: Path) -> None:
         "authenticated": True,
         "auth": "admin",
         "org_id": None,
+        "role": None,
     }
 
 
@@ -129,6 +130,7 @@ def test_org_key_authenticates_and_binds(tmp_path: Path) -> None:
         "authenticated": True,
         "auth": "org-key",
         "org_id": "acme",
+        "role": "admin",
     }
 
     # The org key authenticates real endpoints too — a bad key gets 401.
@@ -666,3 +668,60 @@ def test_migrate_empty_source_is_noop(tmp_path: Path) -> None:
     src = _registry(tmp_path)
     dest = _sqlite_registry(tmp_path)
     assert migrate_registry(src, dest) == 0
+
+
+def test_roles_on_both_backends(tmp_path: Path) -> None:
+    file_reg = OrgRegistry(tmp_path / "orgs.json")
+    lite_reg = _sqlite_registry(tmp_path)
+    for reg in (file_reg, lite_reg):
+        org, _ = reg.create_org("Acme")
+        assert org.keys[0].role == "admin"  # initial key bootstraps self-admin
+        member_key = reg.issue_key("acme", label="dev")
+        admin_key = reg.issue_key("acme", label="ops", role="admin")
+        roles = {k.key_id: k.role for k in reg.get_org("acme").keys}  # type: ignore[union-attr]
+        assert len(roles) == 3
+        assert roles[member_key.split("_")[1]] == "member"
+        assert roles[admin_key.split("_")[1]] == "admin"
+
+
+def test_sqlite_migrates_store_without_role_column(tmp_path: Path) -> None:
+    """A pre-role org_keys table gains the role column on open."""
+    import sqlite3
+
+    db = tmp_path / "orgs.db"
+    conn = sqlite3.connect(str(db))
+    conn.executescript(
+        """
+        CREATE TABLE orgs(org_id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE org_keys(
+            key_id TEXT PRIMARY KEY,
+            org_id TEXT NOT NULL REFERENCES orgs(org_id),
+            key_hash TEXT NOT NULL,
+            label TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            last_used_at TEXT,
+            revoked INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE org_roots(
+            org_id TEXT NOT NULL REFERENCES orgs(org_id),
+            root TEXT NOT NULL,
+            PRIMARY KEY (org_id, root)
+        );
+        INSERT INTO orgs VALUES('acme', 'Acme', '2025-01-01T00:00:00+00:00');
+        INSERT INTO org_keys(key_id, org_id, key_hash, label, created_at)
+            VALUES('abc123', 'acme', 'deadbeef', 'initial', '2025-01-01T00:00:00+00:00');
+        """
+    )
+    conn.close()
+
+    reg = SQLiteOrgRegistry(db)
+    org = reg.get_org("acme")
+    assert org is not None
+    assert org.keys[0].role == "member"  # pre-role rows migrate to member
+    # And role issuance works on the migrated schema.
+    reg.issue_key("acme", role="admin")
+    roles = {k.role for k in reg.get_org("acme").keys}  # type: ignore[union-attr]
+    assert roles == {"member", "admin"}
+    # A second registry opening the migrated store sees the column present.
+    reg_b = SQLiteOrgRegistry(db)
+    assert reg_b.get_org("acme").keys[0].role == "member"  # type: ignore[union-attr]

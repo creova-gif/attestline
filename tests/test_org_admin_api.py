@@ -51,9 +51,11 @@ def test_admin_creates_and_lists_org(tmp_path: Path) -> None:
 def test_org_key_cannot_use_admin_endpoints(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
     _, key = registry.create_org("Acme", org_id="acme")
+    registry.create_org("Beta", org_id="beta")
     client = _client(tmp_path, registry)
     org_headers = {"Authorization": f"Bearer {key}"}
 
+    # Deployment-admin endpoints stay off-limits even to org-admin keys.
     assert client.get("/v1/orgs", headers=org_headers).status_code == 403
     assert (
         client.post(
@@ -61,9 +63,10 @@ def test_org_key_cannot_use_admin_endpoints(tmp_path: Path) -> None:
         ).status_code
         == 403
     )
+    # Org-admin keys manage only their own org — cross-org is still denied.
     assert (
         client.post(
-            "/v1/orgs/acme/keys", json={}, headers=org_headers
+            "/v1/orgs/beta/keys", json={}, headers=org_headers
         ).status_code
         == 403
     )
@@ -222,6 +225,115 @@ def test_lifecycle_events_land_in_audit_store(tmp_path: Path) -> None:
     events = {e.event for e in store.query()}
     assert "org_created" in events
     assert "org_key_issued" in events
+
+
+def test_org_admin_key_manages_own_org(tmp_path: Path) -> None:
+    """An org-admin key can issue/revoke keys on its own org only."""
+    registry = _registry(tmp_path)
+    _, admin_key = registry.create_org("Acme", org_id="acme")
+    registry.create_org("Beta", org_id="beta")
+    client = _client(tmp_path, registry)
+    org_admin = {"Authorization": f"Bearer {admin_key}"}
+
+    # whoami reports the role.
+    me = client.get("/v1/whoami", headers=org_admin)
+    assert me.json()["role"] == "admin"
+
+    # Org-admin can manage its own org's keys.
+    issued = client.post(
+        "/v1/orgs/acme/keys", json={"label": "ci"}, headers=org_admin
+    )
+    assert issued.status_code == 201
+
+    # But not the tenant boundary — roots are deployment-admin only, so an
+    # org-admin key cannot self-grant another tenant's repositories on a
+    # shared deployment.
+    root = str((tmp_path / "repo").resolve())
+    (tmp_path / "repo").mkdir()
+    put = client.put(
+        "/v1/orgs/acme/roots",
+        json={"workspace_roots": [root]},
+        headers=org_admin,
+    )
+    assert put.status_code == 403
+
+    # But not a foreign org, and never the deployment-level endpoints.
+    assert (
+        client.post("/v1/orgs/beta/keys", json={}, headers=org_admin).status_code
+        == 403
+    )
+    assert (
+        client.put(
+            "/v1/orgs/beta/roots",
+            json={"workspace_roots": []},
+            headers=org_admin,
+        ).status_code
+        == 403
+    )
+    assert client.get("/v1/orgs", headers=org_admin).status_code == 403
+    assert (
+        client.post("/v1/orgs", json={"name": "Evil"}, headers=org_admin).status_code
+        == 403
+    )
+
+
+def test_member_key_cannot_manage_org(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    member_key = registry.issue_key("acme", label="dev")
+    client = _client(tmp_path, registry)
+    member = {"Authorization": f"Bearer {member_key}"}
+
+    assert client.get("/v1/whoami", headers=member).json()["role"] == "member"
+    assert (
+        client.post("/v1/orgs/acme/keys", json={}, headers=member).status_code
+        == 403
+    )
+    assert (
+        client.put(
+            "/v1/orgs/acme/roots",
+            json={"workspace_roots": []},
+            headers=member,
+        ).status_code
+        == 403
+    )
+    # Members keep their read path.
+    assert client.get("/v1/orgs/me", headers=member).status_code == 200
+
+
+def test_keys_without_role_load_as_member(tmp_path: Path) -> None:
+    """Pre-role stores deserialize keys as member (deployment admin migrates)."""
+    import json
+
+    store = tmp_path / "orgs.json"
+    store.write_text(
+        json.dumps(
+            {
+                "orgs": [
+                    {
+                        "org_id": "acme",
+                        "name": "Acme",
+                        "created_at": "2025-01-01T00:00:00+00:00",
+                        "keys": [
+                            {
+                                "key_id": "abc123",
+                                "key_hash": "f" * 64,
+                                "label": "initial",
+                                "created_at": "2025-01-01T00:00:00+00:00",
+                                "revoked": False,
+                                "last_used_at": None,
+                            }
+                        ],
+                        "workspace_roots": [],
+                    }
+                ]
+            }
+        )
+    )
+    registry = OrgRegistry(store)
+    org = registry.get_org("acme")
+    assert org is not None
+    assert org.keys[0].role == "member"
 
 
 def test_no_registry_returns_404(tmp_path: Path) -> None:

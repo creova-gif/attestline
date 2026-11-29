@@ -257,6 +257,7 @@ export interface WhoAmI {
   authenticated: boolean;
   auth: "open" | "admin" | "org-key";
   org_id: string | null;
+  role: "admin" | "member" | null;
 }
 
 export interface OrgApiKeyView {
@@ -265,6 +266,7 @@ export interface OrgApiKeyView {
   created_at: string;
   revoked: boolean;
   last_used_at: string | null;
+  role: "admin" | "member";
 }
 
 export interface OrgView {

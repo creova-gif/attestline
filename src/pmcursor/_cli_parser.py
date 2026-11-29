@@ -731,6 +731,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Key label (issue-key action)",
     )
     orgs_parser.add_argument(
+        "--role",
+        choices=["member", "admin"],
+        default="member",
+        help="Key role (issue-key action): member=repo access only, "
+        "admin=may also issue/revoke keys and edit roots for its org",
+    )
+    orgs_parser.add_argument(
         "--to",
         choices=["file", "sqlite"],
         default=None,

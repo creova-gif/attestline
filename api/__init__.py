@@ -129,6 +129,7 @@ class OrgApiKeyView(BaseModel):
     created_at: str
     revoked: bool = False
     last_used_at: str | None = None
+    role: Literal["admin", "member"] = "member"
 
 
 class OrgView(BaseModel):
@@ -157,6 +158,7 @@ class OrgCreateResponse(BaseModel):
 
 class OrgKeyIssueRequest(BaseModel):
     label: str = ""
+    role: Literal["admin", "member"] = "member"
 
 
 class OrgKeyIssueResponse(BaseModel):

@@ -38,6 +38,9 @@ function KeyTable({
             <span className={`chip ${key.revoked ? "d" : "v"}`}>
               {key.revoked ? "revoked" : "active"}
             </span>{" "}
+            <span className={`chip ${key.role === "admin" ? "w" : ""}`}>
+              {key.role}
+            </span>{" "}
             {key.label ? <span className="cite">{key.label}</span> : null}
           </p>
           <p className="field-note">
@@ -69,13 +72,17 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [newOrgName, setNewOrgName] = useState("");
   const [keyLabel, setKeyLabel] = useState("");
+  const [keyRole, setKeyRole] = useState<"admin" | "member">("member");
   const [rootsText, setRootsText] = useState("");
   const [keyInput, setKeyInput] = useState("");
   const [keyStored, setKeyStored] = useState(false);
   const latestRequest = useRef(0);
   const rootsDirty = useRef(false);
 
-  const admin = who?.auth !== "org-key";
+  // Deployment admin: list all orgs + create. Org admin (role on an org
+  // key): manage keys/roots for their own org only.
+  const deploymentAdmin = who !== null && who.auth !== "org-key";
+  const admin = deploymentAdmin || who?.role === "admin";
   const currentOrg = admin
     ? orgs.find((o) => o.org_id === selected) ?? null
     : orgs[0] ?? null;
@@ -202,9 +209,11 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
       const result = await issueOrgKey({
         org_id: selected,
         label: keyLabel.trim(),
+        role: keyRole,
       });
       setRevealedKey(result.api_key);
       setKeyLabel("");
+      setKeyRole("member");
     });
 
   const onSaveRoots = () =>
@@ -281,12 +290,12 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
           <>
             {!admin ? (
               <p className="field-note">
-                Read-only view — issuing, revoking, and root grants are
-                deployment-admin operations.
+                Read-only view — issuing, revoking, and root grants need an
+                org-admin key or the deployment admin token.
               </p>
             ) : null}
 
-            {admin ? (
+            {deploymentAdmin ? (
               <div className="form-row">
                 <label className="rail-field">
                   <span>Organization</span>
@@ -315,7 +324,7 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
               </div>
             ) : null}
 
-            {admin ? (
+            {deploymentAdmin ? (
               <div className="form-row">
                 <label className="rail-field">
                   <span>New organization</span>
@@ -383,6 +392,18 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
                           placeholder="ci · laptop · staging"
                         />
                       </label>
+                      <label className="rail-field">
+                        <span>Role</span>
+                        <select
+                          value={keyRole}
+                          onChange={(e) =>
+                            setKeyRole(e.target.value as "admin" | "member")
+                          }
+                        >
+                          <option value="member">member</option>
+                          <option value="admin">admin</option>
+                        </select>
+                      </label>
                       <button
                         type="button"
                         className="btn ghost"
@@ -393,31 +414,43 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
                       </button>
                     </div>
 
-                    <label className="rail-field">
-                      <span>Workspace roots (one per line)</span>
-                      <textarea
-                        className="prd-source"
-                        rows={4}
-                        value={rootsText}
-                        onChange={(e) => {
-                          rootsDirty.current = true;
-                          setRootsText(e.target.value);
-                        }}
-                      />
-                    </label>
-                    <p className="field-note">
-                      Org keys can only index and audit repositories under
-                      these roots. An empty list authenticates but reaches
-                      nothing.
-                    </p>
-                    <button
-                      type="button"
-                      className="btn ghost"
-                      disabled={busy}
-                      onClick={() => void onSaveRoots()}
-                    >
-                      Save roots
-                    </button>
+                    {deploymentAdmin ? (
+                      <>
+                        <label className="rail-field">
+                          <span>Workspace roots (one per line)</span>
+                          <textarea
+                            className="prd-source"
+                            rows={4}
+                            value={rootsText}
+                            onChange={(e) => {
+                              rootsDirty.current = true;
+                              setRootsText(e.target.value);
+                            }}
+                          />
+                        </label>
+                        <p className="field-note">
+                          Org keys can only index and audit repositories
+                          under these roots. An empty list authenticates
+                          but reaches nothing. Roots are the tenant
+                          boundary — only the deployment admin can change
+                          them.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn ghost"
+                          disabled={busy}
+                          onClick={() => void onSaveRoots()}
+                        >
+                          Save roots
+                        </button>
+                      </>
+                    ) : (
+                      <p className="field-note">
+                        Workspace roots are set by the deployment admin —
+                        org admins can issue and revoke keys but cannot
+                        change the tenant boundary.
+                      </p>
+                    )}
                   </>
                 ) : null}
               </>

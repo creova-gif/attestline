@@ -202,9 +202,11 @@ export function createOrg(args: {
 export function issueOrgKey(args: {
   org_id: string;
   label?: string;
+  role?: "admin" | "member";
 }): Promise<OrgKeyIssueResponse> {
   return postJson<OrgKeyIssueResponse>(`orgs/${args.org_id}/keys`, {
     label: args.label ?? "",
+    role: args.role ?? "member",
   });
 }
 

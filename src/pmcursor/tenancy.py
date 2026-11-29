@@ -28,9 +28,11 @@ import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+OrgRole = Literal["admin", "member"]
 
 ORG_KEY_PREFIX = "pmk"
 _KEY_ID_ALPHABET = "0123456789abcdef"
@@ -59,6 +61,10 @@ class OrgApiKey(BaseModel):
     created_at: str
     revoked: bool = False
     last_used_at: str | None = None
+    # member: repo access only. admin: may also issue/revoke keys and edit
+    # workspace roots for its own org. Keys written before roles existed
+    # deserialize as member — deployment admin can issue an admin key.
+    role: OrgRole = "member"
 
 
 class Org(BaseModel):
@@ -92,6 +98,11 @@ def _parse_key(token: str) -> tuple[str, str] | None:
     return key_id, secret
 
 
+def parse_org_key(token: str) -> tuple[str, str] | None:
+    """Parse a ``pmk_<key_id>_<secret>`` token into ``(key_id, secret)``."""
+    return _parse_key(token)
+
+
 def _resolve_org_id(name: str, org_id: str | None) -> str:
     resolved = org_id or re.sub(r"[^a-z0-9_-]+", "-", name.strip().lower()).strip("-_")
     if not _ORG_ID_RE.match(resolved):
@@ -103,7 +114,7 @@ def _resolve_org_id(name: str, org_id: str | None) -> str:
     return resolved
 
 
-def _new_key_record(label: str) -> tuple[OrgApiKey, str]:
+def _new_key_record(label: str, role: OrgRole = "member") -> tuple[OrgApiKey, str]:
     key_id = secrets.token_hex(8)
     secret = secrets.token_hex(24)
     return (
@@ -112,6 +123,7 @@ def _new_key_record(label: str) -> tuple[OrgApiKey, str]:
             key_hash=_hash_secret(secret),
             label=label,
             created_at=_utcnow(),
+            role=role,
         ),
         f"{ORG_KEY_PREFIX}_{key_id}_{secret}",
     )
@@ -131,7 +143,9 @@ class OrgStore(Protocol):
 
     def create_org(self, name: str, org_id: str | None = None) -> tuple[Org, str]: ...
 
-    def issue_key(self, org_id: str, label: str = "") -> str: ...
+    def issue_key(
+        self, org_id: str, label: str = "", role: OrgRole = "member"
+    ) -> str: ...
 
     def add_workspace_root(self, org_id: str, root: str) -> Org: ...
 
@@ -238,7 +252,7 @@ class OrgRegistry:
         with self._lock:
             if resolved_id in self._orgs:
                 raise OrgRegistryError(f"org {resolved_id!r} already exists")
-            record, plaintext = _new_key_record("initial")
+            record, plaintext = _new_key_record("initial", role="admin")
             org = Org(
                 org_id=resolved_id,
                 name=name.strip(),
@@ -248,20 +262,30 @@ class OrgRegistry:
             self._orgs[resolved_id] = org
             self._save()
             logger.info(
-                "event=org_created org_id=%s key_id=%s", resolved_id, record.key_id
+                "event=org_created org_id=%s key_id=%s role=%s",
+                resolved_id,
+                record.key_id,
+                record.role,
             )
             return org, plaintext
 
-    def issue_key(self, org_id: str, label: str = "") -> str:
+    def issue_key(
+        self, org_id: str, label: str = "", role: OrgRole = "member"
+    ) -> str:
         """Issue an additional API key for an org; returns plaintext once."""
         with self._lock:
             org = self._orgs.get(org_id)
             if org is None:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
-            record, plaintext = _new_key_record(label)
+            record, plaintext = _new_key_record(label, role=role)
             self._orgs[org_id] = org.model_copy(update={"keys": [*org.keys, record]})
             self._save()
-            logger.info("event=org_key_issued org_id=%s key_id=%s", org_id, record.key_id)
+            logger.info(
+                "event=org_key_issued org_id=%s key_id=%s role=%s",
+                org_id,
+                record.key_id,
+                record.role,
+            )
             return plaintext
 
     def add_workspace_root(self, org_id: str, root: str) -> Org:
@@ -420,7 +444,8 @@ class SQLiteOrgRegistry:
         label TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         last_used_at TEXT,
-        revoked INTEGER NOT NULL DEFAULT 0
+        revoked INTEGER NOT NULL DEFAULT 0,
+        role TEXT NOT NULL DEFAULT 'member'
     );
     CREATE TABLE IF NOT EXISTS org_roots(
         org_id TEXT NOT NULL REFERENCES orgs(org_id),
@@ -464,6 +489,37 @@ class SQLiteOrgRegistry:
             raise OrgRegistryError(
                 f"org store {self._store_path} cannot be opened: {exc}"
             ) from exc
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Add columns introduced after the first schema (idempotent).
+
+        The check and the ALTER run inside BEGIN IMMEDIATE so two workers
+        opening a pre-role store can't both observe the missing column and
+        race the ALTER (the second would hit 'duplicate column name').
+        """
+        try:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                columns = {
+                    row[1]
+                    for row in self._conn.execute(
+                        "PRAGMA table_info(org_keys)"
+                    ).fetchall()
+                }
+                if "role" not in columns:
+                    self._conn.execute(
+                        "ALTER TABLE org_keys"
+                        " ADD COLUMN role TEXT NOT NULL DEFAULT 'member'"
+                    )
+                self._conn.execute("COMMIT")
+            except sqlite3.Error:
+                self._conn.execute("ROLLBACK")
+                raise
+        except sqlite3.Error as exc:
+            raise OrgRegistryError(
+                f"org store {self._store_path} migration failed: {exc}"
+            ) from exc
 
     @property
     def store_path(self) -> Path:
@@ -505,9 +561,10 @@ class SQLiteOrgRegistry:
                 created_at=k_created,
                 last_used_at=last_used,
                 revoked=bool(revoked),
+                role="admin" if role == "admin" else "member",
             )
-            for key_id, key_hash, label, k_created, last_used, revoked in self._fetchall(
-                "SELECT key_id, key_hash, label, created_at, last_used_at, revoked"
+            for key_id, key_hash, label, k_created, last_used, revoked, role in self._fetchall(
+                "SELECT key_id, key_hash, label, created_at, last_used_at, revoked, role"
                 " FROM org_keys WHERE org_id = ? ORDER BY rowid",
                 (org_id,),
             )
@@ -563,7 +620,7 @@ class SQLiteOrgRegistry:
                     self._conn.execute(
                         "INSERT INTO org_keys"
                         "(key_id, org_id, key_hash, label, created_at,"
-                        " last_used_at, revoked) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        " last_used_at, revoked, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                         (
                             key.key_id,
                             org.org_id,
@@ -572,6 +629,7 @@ class SQLiteOrgRegistry:
                             key.created_at,
                             key.last_used_at,
                             int(key.revoked),
+                            key.role,
                         ),
                     )
                 for root in org.workspace_roots:
@@ -592,7 +650,7 @@ class SQLiteOrgRegistry:
     def create_org(self, name: str, org_id: str | None = None) -> tuple[Org, str]:
         """Create an org and return it with its first plaintext API key."""
         resolved_id = _resolve_org_id(name, org_id)
-        record, plaintext = _new_key_record("initial")
+        record, plaintext = _new_key_record("initial", role="admin")
         with self._lock:
             try:
                 self._conn.execute("BEGIN IMMEDIATE")
@@ -602,9 +660,9 @@ class SQLiteOrgRegistry:
                 )
                 self._conn.execute(
                     "INSERT INTO org_keys"
-                    "(key_id, org_id, key_hash, label, created_at)"
-                    " VALUES (?, ?, ?, ?, ?)",
-                    (record.key_id, resolved_id, record.key_hash, record.label, record.created_at),
+                    "(key_id, org_id, key_hash, label, created_at, role)"
+                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    (record.key_id, resolved_id, record.key_hash, record.label, record.created_at, record.role),
                 )
                 self._conn.execute("COMMIT")
             except sqlite3.IntegrityError as exc:
@@ -614,28 +672,38 @@ class SQLiteOrgRegistry:
                 self._rollback()
                 raise OrgRegistryError(f"create_org failed: {exc}") from exc
         logger.info(
-            "event=org_created org_id=%s key_id=%s", resolved_id, record.key_id
+            "event=org_created org_id=%s key_id=%s role=%s",
+            resolved_id,
+            record.key_id,
+            record.role,
         )
         org = self.get_org(resolved_id)
         if org is None:
             raise OrgRegistryError(f"org {resolved_id!r} missing after insert")
         return org, plaintext
 
-    def issue_key(self, org_id: str, label: str = "") -> str:
+    def issue_key(
+        self, org_id: str, label: str = "", role: OrgRole = "member"
+    ) -> str:
         """Issue an additional API key for an org; returns plaintext once."""
-        record, plaintext = _new_key_record(label)
+        record, plaintext = _new_key_record(label, role=role)
         with self._lock:
             self._require_org(org_id)
             try:
                 self._conn.execute(
                     "INSERT INTO org_keys"
-                    "(key_id, org_id, key_hash, label, created_at)"
-                    " VALUES (?, ?, ?, ?, ?)",
-                    (record.key_id, org_id, record.key_hash, record.label, record.created_at),
+                    "(key_id, org_id, key_hash, label, created_at, role)"
+                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    (record.key_id, org_id, record.key_hash, record.label, record.created_at, record.role),
                 )
             except sqlite3.Error as exc:
                 raise OrgRegistryError(f"issue_key failed: {exc}") from exc
-        logger.info("event=org_key_issued org_id=%s key_id=%s", org_id, record.key_id)
+        logger.info(
+            "event=org_key_issued org_id=%s key_id=%s role=%s",
+            org_id,
+            record.key_id,
+            record.role,
+        )
         return plaintext
 
     def add_workspace_root(self, org_id: str, root: str) -> Org:

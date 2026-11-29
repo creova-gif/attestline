@@ -115,6 +115,7 @@ from pmcursor.tenancy import (
     OrgRegistryError,
     OrgStore,
     default_org_registry,
+    parse_org_key,
 )
 from pmcursor.tickets import TicketSyncReport, audit_ticket_against_repo
 from web.canvas import render_split_pane_canvas
@@ -311,6 +312,55 @@ def _require_admin(
         )
 
 
+def _presented_key_role(
+    org_registry: OrgStore,
+    presented: str,
+    org_id: str,
+) -> str:
+    """Role of the presented org key — 'member' when it cannot be identified."""
+    parsed = parse_org_key(presented)
+    org = org_registry.get_org(org_id)
+    if parsed is None or org is None:
+        return "member"
+    for key in org.keys:
+        if key.key_id == parsed[0] and not key.revoked:
+            return key.role
+    return "member"
+
+
+def _require_org_admin(
+    org_id: str,
+    api_token: str | None,
+    authorization: str,
+    x_pmcursor_token: str,
+    org_registry: OrgStore | None = None,
+) -> None:
+    """Like _require_auth but allows deployment admin OR an org-admin key.
+
+    Org-scoped management endpoints (issue/revoke keys) accept the
+    deployment admin token, or an org key whose role is 'admin' *and* whose
+    org matches the path's org. Member keys and foreign orgs get 403.
+    """
+    resolved = _require_auth(
+        api_token, authorization, x_pmcursor_token, org_registry
+    )
+    if resolved is None:
+        return
+    role = ""
+    if org_registry is not None:
+        role = _presented_key_role(
+            org_registry,
+            _presented_token(authorization, x_pmcursor_token),
+            resolved,
+        )
+    if resolved != org_id or role != "admin":
+        _audit("admin_denied", org_id=resolved)
+        raise HTTPException(
+            status_code=403,
+            detail="Requires the deployment admin token or an org-admin key",
+        )
+
+
 def _resolve_allowed_repo_root(
     repo_root: str,
     allowed_workspace_root: Path | None,
@@ -359,6 +409,7 @@ def _org_view(org: Org) -> OrgView:
                 created_at=key.created_at,
                 revoked=key.revoked,
                 last_used_at=key.last_used_at,
+                role=key.role,
             )
             for key in org.keys
         ],
@@ -798,15 +849,37 @@ def create_app(
             api_token, authorization, x_pmcursor_token, org_registry
         )
         if org_id is not None:
-            return {"authenticated": True, "auth": "org-key", "org_id": org_id}
+            role = "member"
+            if org_registry is not None:
+                role = _presented_key_role(
+                    org_registry,
+                    _presented_token(authorization, x_pmcursor_token),
+                    org_id,
+                )
+            return {
+                "authenticated": True,
+                "auth": "org-key",
+                "org_id": org_id,
+                "role": role,
+            }
         resolved_admin = (
             api_token
             if api_token is not None
             else os.environ.get("PMCURSOR_API_TOKEN", "")
         )
         if resolved_admin or org_registry is not None:
-            return {"authenticated": True, "auth": "admin", "org_id": None}
-        return {"authenticated": False, "auth": "open", "org_id": None}
+            return {
+                "authenticated": True,
+                "auth": "admin",
+                "org_id": None,
+                "role": None,
+            }
+        return {
+            "authenticated": False,
+            "auth": "open",
+            "org_id": None,
+            "role": None,
+        }
 
     @fastapi_app.get("/metrics", response_class=PlainTextResponse)
     def metrics(
@@ -1229,12 +1302,14 @@ def create_app(
         authorization: str = Header(default="", alias="Authorization"),
         x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
     ) -> OrgKeyIssueResponse:
-        _require_admin(
-            api_token, authorization, x_pmcursor_token, org_registry
+        _require_org_admin(
+            org_id, api_token, authorization, x_pmcursor_token, org_registry
         )
         registry = _require_org_registry(org_registry)
         try:
-            api_key = registry.issue_key(org_id, label=payload.label)
+            api_key = registry.issue_key(
+                org_id, label=payload.label, role=payload.role
+            )
         except OrgRegistryError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         return OrgKeyIssueResponse(
@@ -1248,8 +1323,8 @@ def create_app(
         authorization: str = Header(default="", alias="Authorization"),
         x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
     ) -> dict[str, Any]:
-        _require_admin(
-            api_token, authorization, x_pmcursor_token, org_registry
+        _require_org_admin(
+            org_id, api_token, authorization, x_pmcursor_token, org_registry
         )
         registry = _require_org_registry(org_registry)
         org = registry.get_org(org_id)
@@ -1270,9 +1345,10 @@ def create_app(
         authorization: str = Header(default="", alias="Authorization"),
         x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
     ) -> OrgView:
-        _require_admin(
-            api_token, authorization, x_pmcursor_token, org_registry
-        )
+        # Roots are the tenant authorization boundary — deployment-admin
+        # only. An org-admin key must not be able to self-grant another
+        # tenant's repositories on a shared deployment.
+        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
         registry = _require_org_registry(org_registry)
         try:
             updated = registry.set_workspace_roots(
