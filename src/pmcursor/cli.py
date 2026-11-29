@@ -172,6 +172,9 @@ def _run_doctor(repo_path: Path, *, emit_json: bool) -> int:
             os.environ, os.environ.get("PMCURSOR_API_TOKEN") or None
         )
         is not None,
+        "audit_log_configured": bool(
+            os.environ.get("PMCURSOR_AUDIT_LOG", "").strip()
+        ),
     }
 
     if checks["org_store_configured"]:
@@ -224,6 +227,10 @@ def _run_doctor(repo_path: Path, *, emit_json: bool) -> int:
             (
                 "sso_configured",
                 "configured" if checks["sso_configured"] else "unset",
+            ),
+            (
+                "audit_log_configured",
+                "configured" if checks["audit_log_configured"] else "unset",
             ),
         ]
         if checks["org_store_configured"]:
@@ -1017,6 +1024,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "or pass --store.",
                 file=sys.stderr,
             )
+            return 2
+        if args.limit < 1:
+            print("Error: --limit must be at least 1.", file=sys.stderr)
             return 2
         try:
             records = store.query(

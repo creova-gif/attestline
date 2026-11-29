@@ -101,7 +101,13 @@ def test_default_org_registry_env_gated(tmp_path: Path) -> None:
 def test_whoami_open_mode_without_auth() -> None:
     client = TestClient(create_app(api_token=""))
     body = client.get("/v1/whoami").json()
-    assert body == {"authenticated": False, "auth": "open", "org_id": None, "role": None}
+    assert body == {
+        "authenticated": False,
+        "auth": "open",
+        "org_id": None,
+        "role": None,
+        "expires_at": None,
+    }
 
 
 def test_whoami_admin_token(tmp_path: Path) -> None:
@@ -116,6 +122,7 @@ def test_whoami_admin_token(tmp_path: Path) -> None:
         "auth": "admin",
         "org_id": None,
         "role": None,
+        "expires_at": None,
     }
 
 
@@ -131,6 +138,7 @@ def test_org_key_authenticates_and_binds(tmp_path: Path) -> None:
         "auth": "org-key",
         "org_id": "acme",
         "role": "admin",
+        "expires_at": None,
     }
 
     # The org key authenticates real endpoints too — a bad key gets 401.

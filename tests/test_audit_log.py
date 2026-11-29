@@ -327,3 +327,15 @@ def test_audit_command_requires_store(
     monkeypatch.chdir(tmp_path)
     assert main(["audit"]) == 2
     assert "PMCURSOR_AUDIT_LOG" in capsys.readouterr().err
+
+
+def test_audit_command_rejects_nonpositive_limit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from pmcursor.cli import main
+
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("auth_failure", {})
+    for bad in ("0", "-1"):
+        assert main(["audit", "--store", str(path), "--limit", bad]) == 2
+        assert "--limit" in capsys.readouterr().err
