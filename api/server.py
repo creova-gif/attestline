@@ -294,7 +294,9 @@ def _resolve_allowed_repo_root(
     if allowed_workspace_root is not None and not repo_path.is_relative_to(
         allowed_workspace_root.resolve()
     ):
-        _audit("repo_root_denied", repo_root=repo_path)
+        # Emit org_id first even when empty so a crafted repo_root containing
+        # " org_id=..." cannot inject tenant attribution into this event.
+        _audit("repo_root_denied", org_id="", repo_root=repo_path)
         raise HTTPException(
             status_code=403, detail="Repository root outside allowed workspace"
         )

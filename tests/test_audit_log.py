@@ -223,3 +223,62 @@ def test_stores_are_scoped_per_app_instance(tmp_path: Path) -> None:
     # event emission shares the process-global pmcursor.audit handler.
     b_events = client_b.get("/v1/audit-log").json()["events"]
     assert all(e["event"] != "only_in_a" for e in b_events)
+
+
+def test_repo_root_denied_cannot_inject_org_attribution(tmp_path: Path) -> None:
+    """A repo path containing ' org_id=beta' must not reattribute the event."""
+    store = _store(tmp_path)
+    workspace = tmp_path / "workspace"
+    hostile = tmp_path / "repo org_id=beta"
+    workspace.mkdir()
+    hostile.mkdir()
+    client = TestClient(
+        create_app(
+            api_token="",
+            allowed_workspace_root=workspace,
+            audit_store=store,
+        )
+    )
+
+    resp = client.post("/v1/index", json={"repo_root": str(hostile)})
+    assert resp.status_code == 403
+
+    denied = store.query(event="repo_root_denied")
+    assert len(denied) == 1
+    assert denied[0].org_id == ""
+    assert store.query(org_id="beta") == []
+
+
+def test_parse_audit_line_first_field_wins() -> None:
+    """A later key=value token must not overwrite an earlier field."""
+    parsed = parse_audit_line(
+        "event=org_roots_updated org_id=acme root=/tmp/x org_id=beta"
+    )
+    assert parsed is not None
+    _, fields = parsed
+    assert fields["org_id"] == "acme"
+
+
+def test_rotation_keeps_prior_generation_queryable(tmp_path: Path) -> None:
+    store = FileAuditStore(tmp_path / "audit.jsonl", max_bytes=600)
+    for index in range(12):
+        store.append("rot", {"i": index})
+
+    assert store.rotated_path.exists()
+    events = store.query()
+    # Both generations are read: the newest events come from the live file and
+    # the oldest survived rotation into .1 instead of being truncated away.
+    assert events[0].fields["i"] == "11"
+    indexes = {e.fields["i"] for e in events}
+    assert len(indexes) >= 10
+
+
+def test_rotation_caps_total_store_size(tmp_path: Path) -> None:
+    store = FileAuditStore(tmp_path / "audit.jsonl", max_bytes=600)
+    for index in range(20):
+        store.append("rot", {"i": index})
+
+    live = store.store_path.stat().st_size
+    rotated = store.rotated_path.stat().st_size
+    assert live <= 600
+    assert live + rotated <= 1200

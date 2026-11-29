@@ -27,8 +27,18 @@ logger = logging.getLogger(__name__)
 
 MAX_FIELD_VALUE_LEN = 500
 MAX_READ_BYTES = 8 * 1024 * 1024
+DEFAULT_MAX_STORE_BYTES = 32 * 1024 * 1024
 DEFAULT_LIMIT = 100
 MAX_LIMIT = 500
+
+
+def _read_tail(path: Path, budget: int) -> bytes:
+    """Return at most ``budget`` trailing bytes of ``path``; empty if missing."""
+    if budget <= 0 or not path.exists():
+        return b""
+    with path.open("rb") as handle:
+        handle.seek(max(0, path.stat().st_size - budget))
+        return handle.read()
 
 
 class AuditEvent(BaseModel):
@@ -86,15 +96,30 @@ class AuditStore(Protocol):
 
 
 class FileAuditStore:
-    """JSON Lines audit store. Append-only; reads are bounded by MAX_READ_BYTES."""
+    """JSON Lines audit store with bounded, single-generation rotation.
 
-    def __init__(self, store_path: Path | str) -> None:
+    Appends rotate the live file to ``<path>.1`` once it would exceed
+    ``max_bytes``, keeping at most one previous generation. ``os.replace``
+    is atomic on POSIX, so a racing worker's open handle lands on the rotated
+    generation rather than losing the event — the same multi-worker trade-off
+    the org registry's file backend documents. Reads are bounded by
+    MAX_READ_BYTES across both generations.
+    """
+
+    def __init__(
+        self, store_path: Path | str, *, max_bytes: int = DEFAULT_MAX_STORE_BYTES
+    ) -> None:
         self._path = Path(store_path)
+        self._max_bytes = max_bytes
         self._lock = threading.Lock()
 
     @property
     def store_path(self) -> Path:
         return self._path
+
+    @property
+    def rotated_path(self) -> Path:
+        return self._path.with_name(self._path.name + ".1")
 
     def append(
         self, event: str, fields: Mapping[str, object] | None = None
@@ -106,10 +131,16 @@ class FileAuditStore:
             org_id=str(payload.get("org_id") or ""),
             fields=_stringify_fields(payload),
         )
+        line = record.model_dump_json() + "\n"
         with self._lock:
             self._path.parent.mkdir(parents=True, exist_ok=True)
+            if (
+                self._path.exists()
+                and self._path.stat().st_size + len(line) > self._max_bytes
+            ):
+                os.replace(self._path, self.rotated_path)
             with self._path.open("a", encoding="utf-8") as handle:
-                handle.write(record.model_dump_json() + "\n")
+                handle.write(line)
         return record
 
     def query(
@@ -125,13 +156,11 @@ class FileAuditStore:
             since_dt = _parse_timestamp(since)
             if since_dt is None:
                 raise ValueError(f"invalid ISO-8601 timestamp: {since!r}")
-        if not self._path.exists():
-            return []
         with self._lock:
-            size = self._path.stat().st_size
-            with self._path.open("rb") as handle:
-                handle.seek(max(0, size - MAX_READ_BYTES))
-                raw = handle.read()
+            raw = _read_tail(self._path, MAX_READ_BYTES)
+            remaining = MAX_READ_BYTES - len(raw)
+            if remaining > 0:
+                raw = _read_tail(self.rotated_path, remaining) + raw
         events: list[AuditEvent] = []
         for line in raw.decode("utf-8", errors="replace").splitlines():
             line = line.strip()
@@ -177,7 +206,6 @@ def parse_audit_line(message: str) -> tuple[str, dict[str, str]] | None:
     for token in tokens[1:]:
         if "=" in token:
             key, _, value = token.partition("=")
-            fields[key] = value
             # First occurrence wins: producers emit trusted fields before
             # caller-influenced ones (e.g. request_id from X-Request-ID), so
             # a later duplicate cannot overwrite attribution like org_id.
