@@ -268,3 +268,50 @@ def test_cli_semantic_audit_fail_on_missing(
     )
     assert rc == 1
     capsys.readouterr()
+
+
+def test_evidence_window_prefers_token_dense_region(tmp_path: Path) -> None:
+    # A lone early mention must not beat the dense implementation block:
+    # the old first-match anchor would return a window starting at line 1.
+    decoy = "# See gateway docs for details\n" + "pass\n" * 19
+    dense = (
+        "def apply_throttle():\n"
+        "    throttle(payment)\n"
+        "    retries = compute()\n"
+        "    return payment\n"
+    )
+    _write(tmp_path, "handler.py", decoy + dense)
+    repo_map = _repo_map(tmp_path, ["handler.py"])
+    prd = "# S\n\n- The gateway must throttle payment retries.\n"
+
+    report = audit_semantic_drift(
+        prd, repo_map, prd_path="S.md", repo_root=tmp_path, llm_client=None
+    )
+
+    assert report.claims[0].evidence[0].path == "handler.py"
+    assert report.claims[0].evidence[0].line == 19
+
+
+def test_evidence_ranking_prefers_distinctive_token(tmp_path: Path) -> None:
+    # Equal-weight scoring would rank a 2-common-token file above a lone
+    # distinctive-token file; IDF lifts the rare term above the common pair.
+    for i in range(10):
+        _write(
+            tmp_path,
+            f"mod_{i}.py",
+            "def handle(payment, requests):\n    return requests\n",
+        )
+    _write(
+        tmp_path,
+        "limiter.py",
+        "def throttle(request):\n    return request\n",
+    )
+    files = [f"mod_{i}.py" for i in range(10)] + ["limiter.py"]
+    repo_map = _repo_map(tmp_path, files)
+    prd = "# S\n\n- The gateway must throttle payment requests.\n"
+
+    report = audit_semantic_drift(
+        prd, repo_map, prd_path="S.md", repo_root=tmp_path, llm_client=None
+    )
+
+    assert report.claims[0].evidence[0].path == "limiter.py"
