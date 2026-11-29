@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -208,18 +209,20 @@ def _contract_paths(repo_map: RepoMap) -> dict[str, int]:
 def _collect_evidence(
     claim: SpecClaim, repo_map: RepoMap, repo_root: Path
 ) -> list[_EvidenceBlock]:
-    """Bounded, token-scored line windows from indexed files.
+    """Bounded, IDF-weighted line windows from indexed files.
 
-    Files are scored by path-token hits (weight 3), contract presence
-    (weight 2), and content-token hits (weight 1); the top files contribute
-    windows around their first claim-token match.
+    Tokens are weighted by inverse document frequency so distinctive terms
+    outrank corpus-common ones; files score on path hits (3x), contract
+    presence (2x), and content hits (1x); the top files contribute the
+    window with the densest claim-token coverage.
     """
     tokens = _claim_tokens(claim.text)
     if not tokens:
         return []
     root = repo_root.resolve()
     contract_weights = _contract_paths(repo_map)
-    scored: list[tuple[int, Path, str]] = []
+    matched: dict[str, set[str]] = {}
+    doc_freq: dict[str, int] = dict.fromkeys(tokens, 0)
     for rel in repo_map.indexed_files[:MAX_EVIDENCE_FILES_SCANNED]:
         rel_norm = rel.lstrip("./")
         candidate = (root / rel_norm).resolve()
@@ -228,44 +231,88 @@ def _collect_evidence(
         try:
             if candidate.stat().st_size > MAX_EVIDENCE_FILE_BYTES:
                 continue
-            content = candidate.read_text(encoding="utf-8")
+            lowered = candidate.read_text(encoding="utf-8").lower()
         except (OSError, UnicodeDecodeError):
             continue
-        lowered = content.lower()
-        path_lower = rel_norm.lower()
-        score = 3 * sum(1 for t in tokens if t in path_lower)
-        score += 2 * contract_weights.get(rel_norm, 0)
-        score += sum(1 for t in tokens if t in lowered)
-        if score > 0:
-            scored.append((score, candidate, rel_norm))
-    scored.sort(key=lambda item: -item[0])
+        hits = {t for t in tokens if t in lowered}
+        if hits:
+            matched[rel_norm] = hits
+            for t in hits:
+                doc_freq[t] += 1
+    if not matched:
+        return []
+
+    # IDF weighting: tokens appearing in few files (e.g. "throttle") carry
+    # more signal than corpus-common ones (e.g. "api"); a cap of ~ln(150)
+    # keeps a lone distinctive token from dominating path+contract boosts.
+    files_scanned = len(repo_map.indexed_files[:MAX_EVIDENCE_FILES_SCANNED])
+    token_weight = {
+        t: math.log((files_scanned + 1) / (doc_freq[t] + 1)) + 1.0
+        for t in tokens
+    }
+    scored = sorted(
+        (
+            (
+                3 * sum(token_weight[t] for t in hits if t in rel_norm.lower())
+                + 2 * contract_weights.get(rel_norm, 0)
+                + sum(token_weight[t] for t in hits),
+                rel_norm,
+            )
+            for rel_norm, hits in matched.items()
+        ),
+        key=lambda item: -item[0],
+    )
 
     blocks: list[_EvidenceBlock] = []
-    for _, candidate, rel_norm in scored:
+    for _, rel_norm in scored:
         if len(blocks) >= MAX_EVIDENCE_BLOCKS:
             break
+        candidate = (root / rel_norm).resolve()
         try:
             lines = candidate.read_text(encoding="utf-8").splitlines()
         except (OSError, UnicodeDecodeError):
             continue
-        hit_index = next(
-            (
-                i
-                for i, line in enumerate(lines)
-                if any(t in line.lower() for t in tokens)
-            ),
-            None,
-        )
-        if hit_index is None:
+        window = _best_token_window(lines, tokens)
+        if window is None:
             continue
-        start = max(0, hit_index - 2)
-        window = "\n".join(lines[start : start + EVIDENCE_WINDOW_LINES])
+        start, content = window
         blocks.append(
             _EvidenceBlock(
-                path=rel_norm, start_line=start + 1, content=window
+                path=rel_norm, start_line=start + 1, content=content
             )
         )
     return blocks
+
+
+def _best_token_window(
+    lines: list[str], tokens: list[str]
+) -> tuple[int, str] | None:
+    """Return the window with the densest claim-token coverage.
+
+    Scanning every hit position instead of anchoring on the first match
+    keeps a decoy early mention (a stray comment or import) from winning
+    over the region where the claim is actually implemented. Ties prefer
+    the earliest window.
+    """
+    hit_positions = [
+        i
+        for i, line in enumerate(lines)
+        if any(t in line.lower() for t in tokens)
+    ]
+    if not hit_positions:
+        return None
+    best_start = 0
+    best_hits = -1
+    for anchor in hit_positions:
+        start = max(0, anchor - 2)
+        end = start + EVIDENCE_WINDOW_LINES
+        hits_in_window = sum(start <= p < end for p in hit_positions)
+        if hits_in_window > best_hits:
+            best_hits = hits_in_window
+            best_start = start
+    return best_start, "\n".join(
+        lines[best_start : best_start + EVIDENCE_WINDOW_LINES]
+    )
 
 
 def _verify_evidence_citation(
