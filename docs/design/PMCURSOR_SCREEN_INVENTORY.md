@@ -25,8 +25,8 @@
 |---|---|---|---|---|
 | 9 | Onboarding 1 — connect repo | `KT-0` (p-F-0) | ✅ | M |
 | 10 | Onboarding 2–3 — index → first audit | `R2-0` | ✅ | M |
-| 11 | Sign-in / auth | `4XJ-0` (SSO/SAML + OAuth + email) | ✅ | P (GitHub OAuth button + callback fragment + multi-org picker on ApiAccessView; no dedicated screen) |
-| 12 | Org / workspace switcher | `51G-0` | ✅ | P (SSO multi-org picker via `prec_` pre-session; no standalone switcher) |
+| 11 | Sign-in / auth | `4XJ-0` (SSO/SAML + OAuth + email) | ✅ | P (dedicated SignInView + 401 gate — GitHub OAuth, pmk_ connect, multi-org picker, sign-out; SAML/email unbuilt) |
+| 12 | Org / workspace switcher | `51G-0` | ✅ | P (SSO multi-org picker via `prec_` pre-session + "Switch organization" on Sign in; no standalone workspace switcher) |
 |13|Offboarding — disconnect repo| `2WH-0` | ✅ |M (engine: scoped cache clear, root revoke)|
 
 ## 3. Verify (12)
@@ -105,11 +105,11 @@
 | Ship (9) | 9 | 0 | 0 | 4 engine-side |
 | Connect (6) | 6 | 0 | 0 | 5 engine IU |
 | Admin (7) | 7 | 0 | 0 | 4 engine IU |
-| **Total (53)** | **53** | **0** | **0** | **3 shipped views (org admin/API keys via ApiAccessView, audit log)** |
+| **Total (53)** | **53** | **0** | **0** | **4 shipped views (SignInView + gate, org admin/API keys via ApiAccessView, audit log)** |
 
 *(Designed counts include spec-level and concept-flagged artboards; see per-row flags.)*
 
-**53/53 designed — zero partial, zero missing.** Every brief screen has a dedicated artboard. Billing `5OA-0` carries a CONCEPT label pending engineering's billing layer (in flight). Sign-in `4XJ-0` is partially shipped — GitHub OAuth SSO mints `pms_` member sessions (ADR-017) via a button on ApiAccessView rather than the designed standalone screen; SAML/email remain unbuilt. Org switcher `51G-0` exists only as the SSO multi-org picker.
+**53/53 designed — zero partial, zero missing.** Every brief screen has a dedicated artboard. Billing `5OA-0` carries a CONCEPT label pending engineering's billing layer (in flight). Sign-in `4XJ-0` is partially shipped — a dedicated `SignInView` owns all credential UX (GitHub OAuth `pms_` member sessions, pmk_ connect, pre-session org picker, sign-out) and a `whoami`-401 gate covers secured deployments; SAML/email remain unbuilt. Org switcher `51G-0` exists only as the SSO multi-org picker + a "Switch organization" re-auth link on Sign in.
 
 **Drawn beyond the 53 (bonus screens):** Welcome/First Run `3FG-0`, Repository Indexing `3FT-0`, Plugin Installation `4D0-0`, System States Library `6KV-0`, Mobile Drift Finding `4WF-0` + Mobile Release Readiness `53K-0` (task-specific, not shrunk desktop), Living PRD Light Theme `5OB-0`, Security & Compliance `6EJ-0`, marketing Security `64S-0` + Enterprise `6CK-0` on p-H-0.
 
