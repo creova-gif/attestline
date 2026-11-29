@@ -87,7 +87,7 @@
 | # | Screen | Artboard | Design | Impl |
 |---|---|---|---|---|
 |47|Org / admin settings| `2DN-0` | ✅ |I (ApiAccessView: org list/create, roots, github-orgs — verified live)|
-|48|Members & roles| `5E2-0` (RBAC matrix) | ✅ |P (role picker + role column on API keys; no member list)|
+|48|Members & roles| `5E2-0` (RBAC matrix) | ✅ |P (role picker + role column on API keys; member list — API keys + SSO member directory on ApiAccessView, ADR-018; no dedicated screen)|
 |49|API keys| `64T-0` (scopes, expiry, usage) | ✅ |I (ApiAccessView: org-key connect, issue/revoke, one-time reveal — verified live)|
 |50|Security & privacy| `2DN-0` | ✅ |P (persisted audit log + scoped reads; no dedicated screen)|
 |51|Audit log viewer| `5Z7-0` (filterable log + JSON detail) | ✅ |I (AuditLogView: event/org/since filters + expandable payloads — verified live)|
