@@ -61,6 +61,7 @@ from pmcursor.tenancy import (
     DEFAULT_STORE_PATH,
     ENV_ORG_BACKEND,
     ENV_ORG_STORE,
+    ENV_PG_DSN,
     OrgRegistryError,
     default_org_registry,
     migrate_registry,
@@ -1008,7 +1009,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         store_arg = (
             args.store
             if args.store is not None
-            else os.environ.get(ENV_ORG_STORE, "") or str(DEFAULT_STORE_PATH)
+            else (
+                os.environ.get(ENV_PG_DSN, "")
+                if org_backend == "postgres"
+                else ""
+            )
+            or os.environ.get(ENV_ORG_STORE, "")
+            or str(DEFAULT_STORE_PATH)
         )
         # Path() would collapse the "://" in a Postgres DSN, so the store
         # argument only becomes a Path for the file/sqlite backends.

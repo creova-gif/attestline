@@ -50,7 +50,7 @@ try:
 except ImportError:  # pragma: no cover - exercised via monkeypatched test
     psycopg = None  # type: ignore[assignment]
 
-logger = logging.getLogger("pmcursor.tenancy")
+logger = logging.getLogger("pmcursor.audit")
 
 _CONNECT_TIMEOUT_SECONDS = 10
 
@@ -65,13 +65,25 @@ def _redact_dsn(dsn: str) -> str:
     if "://" in dsn:
         parts = urlsplit(dsn)
         if parts.password is None:
-            return dsn
+            if "password=" not in parts.query:
+                return dsn
+            query = "&".join(
+                "password=***" if tok.startswith("password=") else tok
+                for tok in parts.query.split("&")
+            )
+            return urlunsplit(
+                (parts.scheme, parts.netloc, parts.path, query, parts.fragment)
+            )
         host = parts.hostname or ""
         if parts.port is not None:
             host = f"{host}:{parts.port}"
         netloc = f"{parts.username or ''}:***@{host}"
+        query = "&".join(
+            "password=***" if tok.startswith("password=") else tok
+            for tok in parts.query.split("&")
+        )
         return urlunsplit(
-            (parts.scheme, netloc, parts.path, parts.query, parts.fragment)
+            (parts.scheme, netloc, parts.path, query, parts.fragment)
         )
     if "password=" in dsn:
         return " ".join(

@@ -111,6 +111,12 @@ def test_redact_dsn_uri_and_keyword_forms() -> None:
         "host=h password=*** dbname=d"
     )
     assert _redact_dsn("host=h dbname=d") == "host=h dbname=d"
+    assert _redact_dsn("postgresql://u@h/db?password=s&sslmode=require") == (
+        "postgresql://u@h/db?password=***&sslmode=require"
+    )
+    assert _redact_dsn(
+        "postgresql://u:p@h/db?password=s2"
+    ) == "postgresql://u:***@h/db?password=***"
 
 
 def test_postgres_backend_selected(fake_pg: _FakeConn) -> None:
