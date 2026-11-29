@@ -5,6 +5,10 @@ const API_BASE = (process.env.PMCURSOR_API_URL ?? "http://localhost:8000").repla
   "",
 );
 const API_TOKEN = process.env.PMCURSOR_API_TOKEN ?? "";
+// When set, the deployment token is never attached: every caller must supply
+// its own Authorization header. Use this when the UI is reachable beyond
+// localhost — otherwise any visitor would inherit the deployment credential.
+const UI_PUBLIC = process.env.PMCURSOR_UI_PUBLIC === "1";
 
 async function proxy(
   req: NextRequest,
@@ -13,7 +17,12 @@ async function proxy(
   const { path } = await context.params;
   const target = `${API_BASE}/v1/${path.join("/")}${req.nextUrl.search}`;
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (API_TOKEN) {
+  // Caller-supplied credential wins (per-user org key); the deployment token
+  // is the fallback and is skipped entirely in public mode.
+  const callerAuth = req.headers.get("authorization")?.trim() ?? "";
+  if (callerAuth) {
+    headers.Authorization = callerAuth;
+  } else if (API_TOKEN && !UI_PUBLIC) {
     headers.Authorization = `Bearer ${API_TOKEN}`;
   }
   const init: RequestInit = {
@@ -43,4 +52,4 @@ async function proxy(
   }
 }
 
-export { proxy as GET, proxy as POST };
+export { proxy as GET, proxy as POST, proxy as PUT };

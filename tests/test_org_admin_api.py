@@ -169,6 +169,49 @@ def test_roots_replaced_via_put(tmp_path: Path) -> None:
     assert resp.json()["workspace_roots"] == [root_b]
 
 
+def test_roots_replace_drops_stale_resolved_paths(tmp_path: Path) -> None:
+    """A stored root that now resolves elsewhere must still be replaceable."""
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+
+    real = tmp_path / "repo"
+    real.mkdir()
+    granted = str(real.resolve())
+    resp = client.put(
+        "/v1/orgs/acme/roots",
+        json={"workspace_roots": [granted]},
+        headers=ADMIN,
+    )
+    assert resp.json()["workspace_roots"] == [granted]
+
+    # The granted path now resolves to a different location — the old
+    # diff/remove flow could never drop it; wholesale replacement can.
+    moved = tmp_path / "moved"
+    moved.mkdir()
+    real.rmdir()
+    real.symlink_to(moved)
+
+    resp = client.put(
+        "/v1/orgs/acme/roots",
+        json={"workspace_roots": []},
+        headers=ADMIN,
+    )
+    assert resp.status_code == 200
+    assert resp.json()["workspace_roots"] == []
+
+
+def test_roots_replace_404_for_missing_org(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    client = _client(tmp_path, registry)
+    resp = client.put(
+        "/v1/orgs/ghost/roots",
+        json={"workspace_roots": []},
+        headers=ADMIN,
+    )
+    assert resp.status_code == 404
+
+
 def test_lifecycle_events_land_in_audit_store(tmp_path: Path) -> None:
     store = FileAuditStore(tmp_path / "audit.jsonl")
     client = _client(tmp_path, _registry(tmp_path), store)

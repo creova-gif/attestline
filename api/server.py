@@ -7,6 +7,7 @@ import importlib
 import json
 import logging
 import os
+import re
 import threading
 import time
 import uuid
@@ -157,6 +158,11 @@ def _configure_audit_log_handler(store: AuditStore | None) -> None:
         audit_logger.addHandler(_audit_log_handler)
 
 
+def _sanitize_audit_value(value: object) -> str:
+    """Collapse whitespace so a value cannot open a new key= token."""
+    return re.sub(r"\s+", "_", str(value))
+
+
 def _audit(event: str, **fields: object) -> None:
     """Emit a structured security-audit line on the pmcursor.audit logger.
 
@@ -168,11 +174,23 @@ def _audit(event: str, **fields: object) -> None:
     emitted line for /v1/audit-log — the same funnel that captures the org
     registry's lifecycle records. Handler failures are reported via
     logging.raiseExceptions and never break the request path.
+
+    Two forgery guards apply to every event:
+
+    - ``org_id`` is always emitted first (empty when unattributed), so the
+      first-wins parser can never let field *values* supply an org identity —
+      values that producers set ahead of any caller-influenced content.
+    - Whitespace inside values is collapsed to ``_`` so a caller-influenced
+      value like ``"/x org_id=beta"`` cannot open a new ``key=`` token and
+      smuggle in fields the producer never set.
     """
     request_id = _request_id_ctx.get()
     if request_id:
         fields = {**fields, "request_id": request_id}
-    rendered = " ".join(f"{key}={value}" for key, value in fields.items())
+    fields = {"org_id": "", **fields}
+    rendered = " ".join(
+        f"{key}={_sanitize_audit_value(value)}" for key, value in fields.items()
+    )
     audit_logger.warning("event=%s %s", event, rendered)
 
 
@@ -1256,24 +1274,14 @@ def create_app(
             api_token, authorization, x_pmcursor_token, org_registry
         )
         registry = _require_org_registry(org_registry)
-        org = registry.get_org(org_id)
-        if org is None:
-            raise HTTPException(status_code=404, detail="Org not found")
-        wanted = {
-            str(Path(root).expanduser().resolve())
-            for root in payload.workspace_roots
-        }
-        current = set(org.workspace_roots)
         try:
-            for root in sorted(wanted - current):
-                registry.add_workspace_root(org_id, root)
-            for root in sorted(current - wanted):
-                registry.remove_workspace_root(org_id, root)
+            updated = registry.set_workspace_roots(
+                org_id, list(payload.workspace_roots)
+            )
         except OrgRegistryError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        updated = registry.get_org(org_id)
-        if updated is None:
-            raise HTTPException(status_code=404, detail="Org not found")
+            detail = str(exc)
+            status = 404 if "does not exist" in detail else 400
+            raise HTTPException(status_code=status, detail=detail) from exc
         return _org_view(updated)
 
     @fastapi_app.post("/v1/publish", response_model=PublishResult)

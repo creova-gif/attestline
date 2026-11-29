@@ -19,6 +19,32 @@ import type {
   WhoAmI,
 } from "@/lib/types";
 
+const ORG_KEY_STORAGE = "pmcursor_org_key";
+
+/** Per-user org key (pmk_…) stored client-side and sent on every request.
+ *  The proxy prefers a caller-supplied Authorization header over the
+ *  deployment token, so an org-key holder sees their own identity — and in
+ *  public deployments the key is the only credential the proxy will send. */
+export function setOrgKey(key: string): void {
+  localStorage.setItem(ORG_KEY_STORAGE, key.trim());
+}
+
+export function clearOrgKey(): void {
+  localStorage.removeItem(ORG_KEY_STORAGE);
+}
+
+export function hasOrgKey(): boolean {
+  return Boolean(localStorage.getItem(ORG_KEY_STORAGE)?.trim());
+}
+
+function authHeaders(): Record<string, string> {
+  const key =
+    typeof window === "undefined"
+      ? ""
+      : (localStorage.getItem(ORG_KEY_STORAGE)?.trim() ?? "");
+  return key ? { Authorization: `Bearer ${key}` } : {};
+}
+
 async function checkResponse(resp: Response): Promise<Response> {
   if (resp.ok) return resp;
   const text = await resp.text();
@@ -35,7 +61,7 @@ async function checkResponse(resp: Response): Promise<Response> {
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const resp = await fetch(`/api/pmcursor/${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
     cache: "no-store",
   });
@@ -43,14 +69,17 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const resp = await fetch(`/api/pmcursor/${path}`, { cache: "no-store" });
+  const resp = await fetch(`/api/pmcursor/${path}`, {
+    cache: "no-store",
+    headers: authHeaders(),
+  });
   return (await (await checkResponse(resp)).json()) as T;
 }
 
 async function putJson<T>(path: string, body: unknown): Promise<T> {
   const resp = await fetch(`/api/pmcursor/${path}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
     cache: "no-store",
   });

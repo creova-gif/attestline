@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  clearOrgKey,
   createOrg,
   getOrgMe,
   getWhoAmI,
+  hasOrgKey,
   issueOrgKey,
   listOrgs,
   revokeOrgKey,
+  setOrgKey,
   setOrgRoots,
 } from "@/lib/api";
 import type { OrgView, WhoAmI } from "@/lib/types";
@@ -67,6 +70,8 @@ export default function ApiAccessView() {
   const [newOrgName, setNewOrgName] = useState("");
   const [keyLabel, setKeyLabel] = useState("");
   const [rootsText, setRootsText] = useState("");
+  const [keyInput, setKeyInput] = useState("");
+  const [keyStored, setKeyStored] = useState(false);
   const latestRequest = useRef(0);
 
   const admin = who?.auth !== "org-key";
@@ -114,10 +119,28 @@ export default function ApiAccessView() {
   );
 
   useEffect(() => {
+    setKeyStored(hasOrgKey());
     void load();
     // Load once on mount; subsequent refreshes go through run().
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const connectOrgKey = async () => {
+    const key = keyInput.trim();
+    if (!key) return;
+    setOrgKey(key);
+    setKeyStored(true);
+    setKeyInput("");
+    setRevealedKey(null);
+    await load();
+  };
+
+  const disconnectOrgKey = async () => {
+    clearOrgKey();
+    setKeyStored(false);
+    setRevealedKey(null);
+    await load();
+  };
 
   const selectOrg = (orgId: string) => {
     setSelected(orgId);
@@ -194,6 +217,42 @@ export default function ApiAccessView() {
             {error}
           </p>
         ) : null}
+
+        <div className="form-row">
+          <label className="rail-field">
+            <span>Org key (pmk_…)</span>
+            <input
+              type="password"
+              value={keyInput}
+              onChange={(e) => setKeyInput(e.target.value)}
+              placeholder={keyStored ? "key connected" : "paste key to connect"}
+              autoComplete="off"
+            />
+          </label>
+          {keyStored ? (
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => void disconnectOrgKey()}
+            >
+              Disconnect
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={busy || !keyInput.trim()}
+              onClick={() => void connectOrgKey()}
+            >
+              Connect
+            </button>
+          )}
+        </div>
+        <p className="field-note">
+          A connected key scopes this session to that org (read-only). Stored
+          in this browser only — never sent anywhere but the PMCursor API.
+        </p>
 
         {!who ? (
           <p className="empty-note">
