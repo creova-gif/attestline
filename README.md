@@ -192,7 +192,7 @@ docker compose up --build
 
 ### Composite GitHub Action
 
-Use [.github/actions/pmcursor-drift/action.yml](.github/actions/pmcursor-drift/action.yml) in CI workflows to run automated drift and PR impact checks on pull requests. It supports `step-summary` (default `"true"`) to write the Markdown drift report to `GITHUB_STEP_SUMMARY` and `checklist` (default `"false"`) to append a codebase-cited edge-case checklist.
+Use [.github/actions/pmcursor-drift/action.yml](.github/actions/pmcursor-drift/action.yml) in CI workflows to run automated drift and PR impact checks on pull requests. It supports `step-summary` (default `"true"`) to write the Markdown drift report to `GITHUB_STEP_SUMMARY` and `checklist` (default `"false"`) to append a codebase-cited edge-case checklist. Set `semantic-audit: "true"` to additionally judge each normative spec claim against code evidence — set `ANTHROPIC_API_KEY` as a step env for LLM verdicts (the run is deterministic evidence-only without it), and `semantic-fail-on-missing` (default `"true"`) fails the step when the spec describes behavior the code does not implement.
 
 ## Evaluation results
 
