@@ -962,6 +962,7 @@ def create_app(
                 "auth": "org-key",
                 "org_id": org_id,
                 "role": role,
+                "expires_at": None,
             }
         resolved_admin = (
             api_token
@@ -974,12 +975,14 @@ def create_app(
                 "auth": "admin",
                 "org_id": None,
                 "role": None,
+                "expires_at": None,
             }
         return {
             "authenticated": False,
             "auth": "open",
             "org_id": None,
             "role": None,
+            "expires_at": None,
         }
 
     @fastapi_app.get("/metrics", response_class=PlainTextResponse)

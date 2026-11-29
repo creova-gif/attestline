@@ -14,6 +14,7 @@ _SECRET_ENV_VARS = (
     "PMCURSOR_JIRA_WEBHOOK_SECRET",
     "PMCURSOR_GITHUB_OAUTH_CLIENT_ID",
     "PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET",
+    "PMCURSOR_AUDIT_LOG",
 )
 
 
@@ -37,6 +38,19 @@ def test_doctor_json_valid_repo(
     assert payload["linear_webhook_secret_configured"] is False
     assert payload["jira_webhook_secret_configured"] is False
     assert payload["sso_configured"] is False
+    assert payload["audit_log_configured"] is False
+
+
+def test_doctor_reports_audit_log_configured(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("PMCURSOR_AUDIT_LOG", str(tmp_path / "audit.jsonl"))
+
+    exit_code = main(["doctor", "--repo", ".", "--json"])
+    assert exit_code == 0
+    assert json.loads(capsys.readouterr().out)["audit_log_configured"] is True
 
 
 def test_doctor_reports_sso_configured(

@@ -238,6 +238,8 @@ def test_org_admin_key_manages_own_org(tmp_path: Path) -> None:
     # whoami reports the role.
     me = client.get("/v1/whoami", headers=org_admin)
     assert me.json()["role"] == "admin"
+    # Uniform shape: expires_at is present and null for non-session auth.
+    assert me.json()["expires_at"] is None
 
     # Org-admin can manage its own org's keys.
     issued = client.post(
