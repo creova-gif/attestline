@@ -86,4 +86,5 @@ Start the MCP server via `pmcursor mcp` (configured in [.mcp.json](../.mcp.json)
 | `pmcursor_ticket_sync` | `repo_root`, `ticket_id`, `title`, `description` | `provider` (`linear` \| `jira`) | Audit a Linear or Jira ticket against the indexed codebase. |
 | `pmcursor_release_notes` | `repo_root`, `prd_markdown`, `diff_text` | `prd_path`, `version` | Generate release notes and PRD scope coverage from a unified git diff. |
 | `pmcursor_flags` | `prd_markdown` | `repo_root` | Audit PRD feature-flag declarations and rollout/rollback readiness. |
+| `pmcursor_semantic_audit` | `repo_root`, `prd_markdown` | `prd_path` | Judge each normative spec claim against bounded code evidence with repo-verified `file:line` citations (LLM when configured, deterministic otherwise). |
 | `pmcursor_telemetry_verify` | `events` | `repo_root` | Verify observed runtime telemetry event samples against indexed `TelemetryContract` definitions. |
