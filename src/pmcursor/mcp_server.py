@@ -10,6 +10,7 @@ from typing import Any, TextIO
 
 from pmcursor.checklists import generate_edge_case_checklist
 from pmcursor.drift import check_spec_drift
+from pmcursor.embeddings import default_embedder
 from pmcursor.feature_flags import audit_feature_flags_and_rollout
 from pmcursor.indexer import index_repository
 from pmcursor.llm import default_llm_client
@@ -457,6 +458,7 @@ class PMCursorMCPServer:
                 prd_path=prd_path,
                 repo_root=resolved_root,
                 llm_client=default_llm_client(),
+                embedder=default_embedder(),
             )
             return semantic_report.model_dump(mode="json")
 

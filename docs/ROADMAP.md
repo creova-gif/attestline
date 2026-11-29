@@ -48,4 +48,6 @@ This roadmap tracks completed engineering milestones and upcoming platform capab
 
 | `M37` | Hosted auth UI — Sign in + Security views | Dedicated `SignInView` owns all credential UX (pmk_ connect, GitHub OAuth + `prec_` org picker, switch-org, sign-out) and a `whoami`-401 gate covers secured deployments — open mode never gates. `ApiError` carries HTTP status so a 401 is told apart from network failure; the pre-session picker survives the gate remount and rejected stored credentials stay disconnectable. `whoami` reports `expires_at` for `pms_` sessions; dedicated `SecurityView` shows session posture + own-org SSO member directory (shared `MemberTable`) and links the audit log / API access views. Design rows `4XJ-0` / `51G-0` / `2DN-0` (partial — SAML/email unbuilt). |
 
-Completed `M1`–`M37`. In flight: the billing/accounts layer (Postgres persistence floor landed in M36).
+| `M38` | Embedding Evidence Retrieval | `PMCURSOR_EMBED_KEY`/`PMCURSOR_EMBED_BASE`/`PMCURSOR_EMBED_MODEL` add cosine-similarity file ranking to semantic-audit evidence — hybrid `IDF + contract + path + EMBED_FILE_WEIGHT·cos` scoring surfaces token-free files (vocabulary mismatch) that keyword scoring structurally misses; windows for semantic-only files picked by argmax window embedding; `EmbedUnavailableError` degrades per-claim to keyword scoring; zero new dependencies (urllib OpenAI-compatible `/embeddings`). ADR-020. |
+
+Completed `M1`–`M38`. In flight: the billing/accounts layer (Postgres persistence floor landed in M36).
