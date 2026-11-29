@@ -167,7 +167,7 @@ def _authorize_state(client: TestClient) -> str:
     assert resp.status_code == 302
     location = resp.headers["location"]
     assert location.startswith("https://github.com/login/oauth/authorize?")
-    query = parse_qs(urlparse(location).query)
+    query = parse_qs(urlparse(str(location)).query)
     return query["state"][0]
 
 
