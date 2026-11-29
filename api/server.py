@@ -52,6 +52,7 @@ from api import (
     OrgKeyIssueResponse,
     OrgListResponse,
     OrgRootsRequest,
+    OrgSSOMemberView,
     OrgView,
     PublishCommentRequest,
     ReleaseNotesRequest,
@@ -468,6 +469,15 @@ def _org_view(org: Org) -> OrgView:
         ],
         workspace_roots=list(org.workspace_roots),
         github_orgs=list(org.github_orgs),
+        sso_members=[
+            OrgSSOMemberView(
+                subject=member.subject,
+                first_seen_at=member.first_seen_at,
+                last_seen_at=member.last_seen_at,
+                sign_in_count=member.sign_in_count,
+            )
+            for member in org.sso_members
+        ],
     )
 
 
@@ -1489,6 +1499,19 @@ def create_app(
             raise HTTPException(status_code=status, detail=detail) from exc
         return _org_view(updated)
 
+    def _record_sso_member(org_id: str, login: str) -> None:
+        """Upsert the SSO member directory entry.
+
+        Directory bookkeeping must not fail sign-in — a store write error
+        surfaces as an audit event, never a 500.
+        """
+        if org_registry is None:
+            return
+        try:
+            org_registry.record_sso_sign_in(org_id, login)
+        except OrgRegistryError:
+            _audit("sso_member_record_failed", org_id=org_id, login=login)
+
     @fastapi_app.get("/v1/auth/status", response_model=SSOStatusResponse)
     def auth_status() -> SSOStatusResponse:
         return SSOStatusResponse(
@@ -1569,6 +1592,7 @@ def create_app(
         if len(org_ids) == 1:
             org_id = next(iter(org_ids))
             _audit("sso_session_minted", org_id=org_id, login=login)
+            _record_sso_member(org_id, login)
             token = mint_session(sso_config, login, org_id)
             return _ui_redirect(f"#sso_token={token}")
         pre_token = mint_pre_session(sso_config, login, sorted(org_ids))
@@ -1594,6 +1618,7 @@ def create_app(
             )
             raise HTTPException(403, "org_not_in_pre_session")
         _audit("sso_session_minted", org_id=payload.org_id, login=login)
+        _record_sso_member(payload.org_id, login)
         return SSOSessionResponse(
             token=mint_session(sso_config, login, payload.org_id),
             org_id=payload.org_id,

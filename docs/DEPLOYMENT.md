@@ -122,6 +122,7 @@ Members can sign in with GitHub instead of receiving `pmk_` keys — the deploym
 3. Per org, allowlist the GitHub-org slugs whose members may sign in — same tenant boundary as workspace roots, so it stays deployment-admin-only: `PUT /v1/orgs/{id}/github-orgs` or `orgs set-github-orgs --org-id acme --github-org my-company`.
 4. Optional: `PMCURSOR_SSO_TTL_HOURS` (default 12), `PMCURSOR_SSO_SECRET` (falls back to a key derived from `PMCURSOR_API_TOKEN`, then to a per-process ephemeral secret — set it explicitly when sharing a store across workers or to survive restarts), `PMCURSOR_GITHUB_OAUTH_BASE` + `PMCURSOR_GITHUB_API_BASE` for GitHub Enterprise Server.
 5. Sessions are member-role credentials only: admin keys still come from `orgs issue-key`. Sign-ins emit `sso_session_minted` / `sso_denied` on the `pmcursor.audit` funnel like every other security event.
+6. Each sign-in upserts an entry in the org's SSO member directory (`subject`, first/last seen, sign-in count), visible on `GET /v1/orgs/{id}`, `/v1/orgs/me`, and the Members section of the API Access UI. Sessions are stateless — the directory records who has signed in; it is not a revocation list.
 
 ---
 

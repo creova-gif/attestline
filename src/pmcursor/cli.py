@@ -1083,6 +1083,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                             f"{o.org_id}\t{o.name}\t{active} active key(s)"
                             f"\t{len(o.workspace_roots)} root(s)"
                             f"\t{len(o.github_orgs)} sso-org(s)"
+                            f"\t{len(o.sso_members)} sso-member(s)"
                         )
                     if not orgs:
                         print("(no organizations)")

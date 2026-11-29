@@ -270,6 +270,13 @@ export interface OrgApiKeyView {
   role: "admin" | "member";
 }
 
+export interface OrgSSOMemberView {
+  subject: string;
+  first_seen_at: string;
+  last_seen_at: string;
+  sign_in_count: number;
+}
+
 export interface OrgView {
   org_id: string;
   name: string;
@@ -277,6 +284,7 @@ export interface OrgView {
   keys: OrgApiKeyView[];
   workspace_roots: string[];
   github_orgs: string[];
+  sso_members: OrgSSOMemberView[];
 }
 
 export interface OrgListResponse {

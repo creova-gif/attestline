@@ -547,19 +547,51 @@ def test_sqlite_backend_parity_with_file_backend(tmp_path: Path) -> None:
         reg.add_workspace_root("acme-corp", str(tmp_path))
         reg.revoke_key(key.split("_")[1])
         assert reg.resolve_key(key) is None
+        reg.record_sso_sign_in("acme-corp", "octocat")
+        reg.record_sso_sign_in("acme-corp", "octocat")
         reg.verify()
 
     file_org = file_reg.get_org("acme-corp")
     lite_org = lite_reg.get_org("acme-corp")
     assert file_org is not None and lite_org is not None
+    for org in (file_org, lite_org):
+        assert [m.subject for m in org.sso_members] == ["octocat"]
+        assert org.sso_members[0].sign_in_count == 2
     file_dump = file_org.model_dump(mode="json")
     lite_dump = lite_org.model_dump(mode="json")
     for dump in (file_dump, lite_dump):
         dump.pop("created_at")
+        for member in dump["sso_members"]:
+            for field in ("first_seen_at", "last_seen_at"):
+                member.pop(field)
         for key in dump["keys"]:
             for field in ("key_id", "key_hash", "created_at", "last_used_at"):
                 key.pop(field)
     assert lite_dump == file_dump
+
+
+def test_record_sso_sign_in_upserts(tmp_path: Path) -> None:
+    for reg in (_registry(tmp_path), _sqlite_registry(tmp_path)):
+        reg.create_org("Acme Corp")
+        updated = reg.record_sso_sign_in("acme-corp", "octocat")
+        assert len(updated.sso_members) == 1
+        member = updated.sso_members[0]
+        assert member.subject == "octocat"
+        assert member.sign_in_count == 1
+        assert member.first_seen_at == member.last_seen_at
+
+        again = reg.record_sso_sign_in("acme-corp", "octocat")
+        assert len(again.sso_members) == 1
+        assert again.sso_members[0].sign_in_count == 2
+        assert again.sso_members[0].first_seen_at == member.first_seen_at
+
+        reg.record_sso_sign_in("acme-corp", "hubot")
+        org = reg.get_org("acme-corp")
+        assert org is not None
+        assert sorted(m.subject for m in org.sso_members) == ["hubot", "octocat"]
+
+        with pytest.raises(OrgRegistryError):
+            reg.record_sso_sign_in("nope", "ghost")
 
 
 def test_sqlite_multi_instance_writes(tmp_path: Path) -> None:
@@ -616,11 +648,19 @@ def _assert_org_semantics_equal(src: OrgRegistry | SQLiteOrgRegistry, dest: OrgR
         src_org.name,
         src_org.workspace_roots,
         src_org.github_orgs,
+        [
+            (m.subject, m.first_seen_at, m.last_seen_at, m.sign_in_count)
+            for m in src_org.sso_members
+        ],
     ) == (
         dest_org.org_id,
         dest_org.name,
         dest_org.workspace_roots,
         dest_org.github_orgs,
+        [
+            (m.subject, m.first_seen_at, m.last_seen_at, m.sign_in_count)
+            for m in dest_org.sso_members
+        ],
     )
     assert sorted(
         (k.key_id, k.key_hash, k.label, k.revoked, k.last_used_at)
@@ -637,6 +677,7 @@ def test_migrate_file_to_sqlite_preserves_org_state(tmp_path: Path) -> None:
     file_reg.issue_key("acme-corp", label="ci")
     file_reg.add_workspace_root("acme-corp", str(tmp_path))
     file_reg.set_github_orgs("acme-corp", ["My-Co"])
+    file_reg.record_sso_sign_in("acme-corp", "octocat")
     file_reg.resolve_key(key)  # stamps last_used_at
     org = file_reg.get_org("acme-corp")
     assert org is not None

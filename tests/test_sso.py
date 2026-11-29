@@ -240,6 +240,9 @@ def test_callback_mints_session_for_single_org(
 
     me = client.get("/v1/orgs/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 200
+    members = me.json()["sso_members"]
+    assert [m["subject"] for m in members] == ["octocat"]
+    assert members[0]["sign_in_count"] == 1
     # But a session token is member-role — org-admin endpoints deny it.
     denied = client.post(
         "/v1/orgs/acme/keys",
@@ -247,6 +250,17 @@ def test_callback_mints_session_for_single_org(
         headers={"Authorization": f"Bearer {token}"},
     )
     assert denied.status_code == 403
+
+    # A second sign-in bumps the directory count rather than duplicating.
+    state = _authorize_state(client)
+    client.get(
+        f"/v1/auth/github/callback?code=ok&state={state}",
+        follow_redirects=False,
+    )
+    org = registry.get_org("acme")
+    assert org is not None
+    assert [m.subject for m in org.sso_members] == ["octocat"]
+    assert org.sso_members[0].sign_in_count == 2
 
 
 def test_callback_no_org_match(tmp_path: Path, sso_env: None, monkeypatch: pytest.MonkeyPatch) -> None:

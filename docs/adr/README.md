@@ -22,3 +22,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [015](015-org-admin-api.md) | Admin-gated org management API (/v1/orgs*) |
 | [016](016-org-key-roles.md) | Roles on org API keys (admin / member) |
 | [017](017-github-oauth-sso.md) | GitHub OAuth SSO minting org-scoped session tokens |
+| [018](018-sso-member-directory.md) | SSO member directory — sign-ins upsert an org member record |
