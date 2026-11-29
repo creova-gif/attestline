@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, getOrgMe, getWhoAmI } from "@/lib/api";
 import type { OrgView, WhoAmI } from "@/lib/types";
 import MemberTable from "@/components/MemberTable";
@@ -26,19 +26,25 @@ export default function SecurityView({
 
   const member = who?.auth === "org-key" || who?.auth === "sso";
   const expiry = formatExpiry(who?.expires_at);
+  // The view stays mounted while hidden; a slow load must not overwrite a
+  // newer identity if the credential changed (sign in/out) meanwhile.
+  const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setBusy(true);
     setError(null);
     try {
       const identity = await getWhoAmI();
+      const me =
+        identity.auth === "org-key" || identity.auth === "sso"
+          ? await getOrgMe()
+          : null;
+      if (requestId !== latestRequest.current) return;
       setWho(identity);
-      if (identity.auth === "org-key" || identity.auth === "sso") {
-        setOrg(await getOrgMe());
-      } else {
-        setOrg(null);
-      }
+      setOrg(me);
     } catch (exc) {
+      if (requestId !== latestRequest.current) return;
       // 401 means no credential — the Security screen still renders the
       // posture note rather than an error banner.
       if (!(exc instanceof ApiError && exc.status === 401)) {
@@ -47,7 +53,7 @@ export default function SecurityView({
       setWho(null);
       setOrg(null);
     } finally {
-      setBusy(false);
+      if (requestId === latestRequest.current) setBusy(false);
     }
   }, []);
 
