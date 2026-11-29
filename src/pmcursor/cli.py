@@ -51,6 +51,7 @@ from pmcursor.semantic_drift import (
     audit_semantic_drift,
     format_semantic_report_markdown,
 )
+from pmcursor.sso import default_sso_config
 from pmcursor.telemetry_connectors import (
     ConnectorFetchError,
     fetch_telemetry_events,
@@ -163,6 +164,10 @@ def _run_doctor(repo_path: Path, *, emit_json: bool) -> int:
         "org_store_configured": bool(
             os.environ.get("PMCURSOR_ORG_STORE", "").strip()
         ),
+        "sso_configured": default_sso_config(
+            os.environ, os.environ.get("PMCURSOR_API_TOKEN") or None
+        )
+        is not None,
     }
 
     if checks["org_store_configured"]:
@@ -211,6 +216,10 @@ def _run_doctor(repo_path: Path, *, emit_json: bool) -> int:
             (
                 "org_store_configured",
                 "configured" if checks["org_store_configured"] else "unset",
+            ),
+            (
+                "sso_configured",
+                "configured" if checks["sso_configured"] else "unset",
             ),
         ]
         if checks["org_store_configured"]:
@@ -1073,6 +1082,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         print(
                             f"{o.org_id}\t{o.name}\t{active} active key(s)"
                             f"\t{len(o.workspace_roots)} root(s)"
+                            f"\t{len(o.github_orgs)} sso-org(s)"
                         )
                     if not orgs:
                         print("(no organizations)")

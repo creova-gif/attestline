@@ -12,6 +12,8 @@ _SECRET_ENV_VARS = (
     "PMCURSOR_WEBHOOK_SECRET",
     "PMCURSOR_LINEAR_WEBHOOK_SECRET",
     "PMCURSOR_JIRA_WEBHOOK_SECRET",
+    "PMCURSOR_GITHUB_OAUTH_CLIENT_ID",
+    "PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET",
 )
 
 
@@ -34,6 +36,26 @@ def test_doctor_json_valid_repo(
     assert payload["github_webhook_secret_configured"] is False
     assert payload["linear_webhook_secret_configured"] is False
     assert payload["jira_webhook_secret_configured"] is False
+    assert payload["sso_configured"] is False
+
+
+def test_doctor_reports_sso_configured(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_ID", "client-id-123")
+    monkeypatch.setenv(
+        "PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET", "oauth-secret-value-456"
+    )
+
+    exit_code = main(["doctor", "--repo", ".", "--json"])
+    assert exit_code == 0
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert payload["sso_configured"] is True
+    assert "oauth-secret-value-456" not in captured.out
+    assert "oauth-secret-value-456" not in captured.err
 
 
 def test_doctor_human_readable_never_leaks_secrets(
