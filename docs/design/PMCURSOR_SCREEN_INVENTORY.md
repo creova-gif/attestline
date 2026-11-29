@@ -87,9 +87,9 @@
 | # | Screen | Artboard | Design | Impl |
 |---|---|---|---|---|
 |47|Org / admin settings| `2DN-0` | ✅ |I (ApiAccessView: org list/create, roots, github-orgs — verified live)|
-|48|Members & roles| `5E2-0` (RBAC matrix) | ✅ |P (role picker + role column on API keys; member list — API keys + SSO member directory on ApiAccessView, ADR-018; no dedicated screen)|
+|48|Members & roles| `5E2-0` (RBAC matrix) | ✅ |P (role picker + role column on API keys; member list — API keys + SSO member directory shared on ApiAccessView + SecurityView, ADR-018; no dedicated screen)|
 |49|API keys| `64T-0` (scopes, expiry, usage) | ✅ |I (ApiAccessView: org-key connect, issue/revoke, one-time reveal — verified live)|
-|50|Security & privacy| `2DN-0` | ✅ |P (persisted audit log + scoped reads; no dedicated screen)|
+|50|Security & privacy| `2DN-0` | ✅ |I (dedicated SecurityView — session posture + expiry, own-org SSO member directory; persisted audit log stays its own nav view)|
 |51|Audit log viewer| `5Z7-0` (filterable log + JSON detail) | ✅ |I (AuditLogView: event/org/since filters + expandable payloads — verified live)|
 | 52 | Billing & subscription | `5OA-0` — labeled CONCEPT | ✅ | in flight (billing/accounts layer) |
 |53|Preferences (theme, notifications)| `4QI-0` | ✅ |M|
@@ -105,7 +105,7 @@
 | Ship (9) | 9 | 0 | 0 | 4 engine-side |
 | Connect (6) | 6 | 0 | 0 | 5 engine IU |
 | Admin (7) | 7 | 0 | 0 | 4 engine IU |
-| **Total (53)** | **53** | **0** | **0** | **4 shipped views (SignInView + gate, org admin/API keys via ApiAccessView, audit log)** |
+| **Total (53)** | **53** | **0** | **0** | **5 shipped views (SignInView + gate, SecurityView, org admin/API keys via ApiAccessView, audit log)** |
 
 *(Designed counts include spec-level and concept-flagged artboards; see per-row flags.)*
 
