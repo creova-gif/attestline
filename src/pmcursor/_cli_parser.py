@@ -735,16 +735,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     orgs_parser.add_argument(
         "--store",
-        type=Path,
         default=None,
-        help="Org registry store path (default: PMCURSOR_ORG_STORE or .pmcursor/orgs.json)",
+        help="Org registry store path (default: PMCURSOR_ORG_STORE or "
+        ".pmcursor/orgs.json); for the postgres backend this is the DSN",
     )
     orgs_parser.add_argument(
         "--backend",
-        choices=["file", "sqlite"],
+        choices=["file", "sqlite", "postgres"],
         default=None,
         help="Org registry backend (default: PMCURSOR_ORG_BACKEND or file; "
-        "sqlite supports multi-worker/multi-process deployments)",
+        "sqlite supports multi-worker/multi-process deployments; "
+        "postgres for a shared database — with postgres, --store is a DSN)",
     )
     orgs_parser.add_argument(
         "--name",
@@ -787,15 +788,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     orgs_parser.add_argument(
         "--to",
-        choices=["file", "sqlite"],
+        choices=["file", "sqlite", "postgres"],
         default=None,
         help="Destination backend (migrate action)",
     )
     orgs_parser.add_argument(
         "--to-store",
-        type=Path,
         default=None,
-        help="Destination store path — must be empty (migrate action)",
+        help="Destination store path — must be empty (migrate action); "
+        "for --to postgres this is the DSN",
     )
     orgs_parser.add_argument(
         "--json",

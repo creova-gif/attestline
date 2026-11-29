@@ -1887,12 +1887,16 @@ def run_server(host: str = "127.0.0.1", port: int = 8000) -> None:
         ) from exc
     if workers > 1:
         org_backend = os.environ.get(ENV_ORG_BACKEND, "").strip().lower()
-        if os.environ.get("PMCURSOR_ORG_STORE", "").strip() and org_backend != "sqlite":
+        if os.environ.get("PMCURSOR_ORG_STORE", "").strip() and org_backend not in {
+            "sqlite",
+            "postgres",
+        }:
             raise ValueError(
                 "Refusing to start with WEB_CONCURRENCY>1 while PMCURSOR_ORG_STORE uses "
                 "the file backend: it is single-writer and worker processes would clobber "
-                "each other's updates. Set PMCURSOR_ORG_BACKEND=sqlite for multi-worker "
-                "deployments, or run one worker per node."
+                "each other's updates. Set PMCURSOR_ORG_BACKEND=sqlite or "
+                "PMCURSOR_ORG_BACKEND=postgres for multi-worker deployments, "
+                "or run one worker per node."
             )
         logger.warning(
             "WEB_CONCURRENCY>1: rate limiting, index cache, and webhook deduplication are "

@@ -59,6 +59,7 @@ from pmcursor.telemetry_connectors import (
 from pmcursor.telemetry_verify import verify_telemetry_samples
 from pmcursor.tenancy import (
     DEFAULT_STORE_PATH,
+    ENV_ORG_BACKEND,
     ENV_ORG_STORE,
     OrgRegistryError,
     default_org_registry,
@@ -1001,10 +1002,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "orgs":
-        store_path = (
+        org_backend = (
+            args.backend or os.environ.get(ENV_ORG_BACKEND, "")
+        ).strip().lower()
+        store_arg = (
             args.store
             if args.store is not None
-            else Path(os.environ.get(ENV_ORG_STORE, "") or DEFAULT_STORE_PATH)
+            else os.environ.get(ENV_ORG_STORE, "") or str(DEFAULT_STORE_PATH)
+        )
+        # Path() would collapse the "://" in a Postgres DSN, so the store
+        # argument only becomes a Path for the file/sqlite backends.
+        store_path = (
+            store_arg if org_backend == "postgres" else Path(store_arg)
         )
         try:
             registry = org_registry_for_path(store_path, args.backend)
@@ -1018,7 +1027,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 2
-                dest = org_registry_for_path(args.to_store, args.to)
+                dest = org_registry_for_path(
+                    args.to_store
+                    if args.to == "postgres"
+                    else Path(args.to_store),
+                    args.to,
+                )
                 imported = migrate_registry(registry, dest)
                 if args.json:
                     print(

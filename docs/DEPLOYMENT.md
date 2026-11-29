@@ -33,7 +33,7 @@ docker run -d \
   pmcursor:latest
 ```
 
-> **Worker count and per-process state:** the rate limiter, index cache, and webhook deduplicator are **per-process** — more workers proportionally weaken limits and dedup. With the default file org backend, `WEB_CONCURRENCY` must stay `1` (`run_server` refuses otherwise): worker processes would clobber the JSON store. Set `PMCURSOR_ORG_BACKEND=sqlite` for a multi-writer-safe org store — but note rate limits still apply per worker.
+> **Worker count and per-process state:** the rate limiter, index cache, and webhook deduplicator are **per-process** — more workers proportionally weaken limits and dedup. With the default file org backend, `WEB_CONCURRENCY` must stay `1` (`run_server` refuses otherwise): worker processes would clobber the JSON store. Set `PMCURSOR_ORG_BACKEND=sqlite` or `postgres` for a multi-writer-safe org store — but note rate limits still apply per worker.
 
 | Environment Variable | Description | Default |
 | --- | --- | --- |
@@ -46,7 +46,8 @@ docker run -d \
 | `JIRA_API_TOKEN` | Jira API token used by `POST /v1/publish` and `pmcursor publish` to post issue comments. | Unset |
 | `WEB_CONCURRENCY` | Positive integer number of `uvicorn` worker processes — must stay `1` with the file org backend; `sqlite` permits more (rate limits remain per-worker). | `1` |
 | `PMCURSOR_ORG_STORE` | Path to the org registry store enabling `pmk_` org-key auth, per-tenant rate buckets, org cache scopes, and per-org `workspace_roots`. Point it at a writable volume — the workspace mounts read-only. | Unset (org keys disabled) |
-| `PMCURSOR_ORG_BACKEND` | Org registry backend: `file` (single-writer JSON) or `sqlite` (WAL, multi-worker/multi-process safe). Switching backends is a two-step: first run `pmcursor orgs migrate --store /orgs/orgs.json --to sqlite --to-store /orgs/orgs.db` **while `PMCURSOR_ORG_STORE` still points at the existing JSON store** (or pass `--store` explicitly as shown — otherwise the command reads the new, empty store as its source and imports nothing). It copies orgs, key hashes, roots, and usage stamps so existing `pmk_` keys keep working. Then set `PMCURSOR_ORG_BACKEND=sqlite` + `PMCURSOR_ORG_STORE=/orgs/orgs.db` and restart. | `file` |
+| `PMCURSOR_ORG_BACKEND` | Org registry backend: `file` (single-writer JSON), `sqlite` (WAL, multi-worker/multi-process safe), or `postgres` (shared database for multi-replica deployments — `PostgresOrgStore`, requires `pmcursor[postgres]`). Switching backends is a two-step: first run `pmcursor orgs migrate --store /orgs/orgs.json --to sqlite --to-store /orgs/orgs.db` **while `PMCURSOR_ORG_STORE` still points at the existing JSON store** (or pass `--store` explicitly as shown — otherwise the command reads the new, empty store as its source and imports nothing). It copies orgs, key hashes, roots, and usage stamps so existing `pmk_` keys keep working. Then set `PMCURSOR_ORG_BACKEND=sqlite` + `PMCURSOR_ORG_STORE=/orgs/orgs.db` and restart. For postgres use `--to postgres --to-store postgresql://...` (a DSN, not a path). | `file` |
+| `PMCURSOR_PG_DSN` | Postgres connection string for the `postgres` org backend (alternative to putting the DSN in `PMCURSOR_ORG_STORE`). The server reconnects transparently if the connection drops; multi-statement mutations serialize per-org via `SELECT ... FOR UPDATE` row locks. | Unset |
 | `PMCURSOR_GITHUB_APP_ID` | GitHub App id enabling installation tokens + PR automation. | Unset |
 | `PMCURSOR_GITHUB_APP_PRIVATE_KEY` / `_PATH` | App private key (inline PEM or path) for JWT signing. | Unset |
 | `PMCURSOR_GITHUB_APP_AUTO_RUN` | `0` disables webhook-driven PR drift automation. | `1` |
