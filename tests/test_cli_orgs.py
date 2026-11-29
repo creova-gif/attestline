@@ -108,3 +108,43 @@ def test_orgs_migrate_refuses_nonempty_dest(
         main(_orgs(store, "migrate", "--to", "sqlite", "--to-store", str(db))) == 2
     )
     assert "not empty" in capsys.readouterr().err
+
+
+def test_orgs_show_details_one_org(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from pmcursor.tenancy import org_registry_for_path
+
+    store = tmp_path / "orgs.json"
+    main(_orgs(store, "create", "--name", "acme"))
+    main(
+        _orgs(
+            store,
+            "set-github-orgs",
+            "--org-id",
+            "acme",
+            "--github-org",
+            "Creova-GIF",
+        )
+    )
+    org_registry_for_path(store).record_sso_sign_in("acme", "octocat")
+    capsys.readouterr()
+
+    assert main(_orgs(store, "show", "--org-id", "acme")) == 0
+    plain = capsys.readouterr().out
+    assert "acme" in plain
+    assert "creova-gif" in plain
+    assert "octocat" in plain
+    assert "member" in plain
+
+    assert main(_orgs(store, "show", "--org-id", "acme", "--json")) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["org_id"] == "acme"
+    assert data["github_orgs"] == ["creova-gif"]
+    assert data["sso_members"][0]["subject"] == "octocat"
+
+    assert (
+        main(_orgs(store, "show", "--org-id", "missing"))
+        == 2
+    )
+    assert "not found" in capsys.readouterr().err

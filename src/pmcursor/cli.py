@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from api import OrgDashboardSummary, compute_pr_impact
 from pmcursor._cli_parser import CLI_EPILOG, build_parser
+from pmcursor.audit_log import FileAuditStore, default_audit_store
 from pmcursor.checklists import generate_edge_case_checklist
 from pmcursor.drift import (
     check_spec_drift,
@@ -1004,6 +1005,54 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         return 0
 
+    if args.command == "audit":
+        store = (
+            FileAuditStore(Path(args.store).expanduser())
+            if args.store
+            else default_audit_store()
+        )
+        if store is None:
+            print(
+                "Error: no audit log configured — set PMCURSOR_AUDIT_LOG "
+                "or pass --store.",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            records = store.query(
+                org_id=args.org_id,
+                event=args.event,
+                since=args.since,
+                limit=args.limit,
+            )
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "events": [
+                            e.model_dump(mode="json") for e in records
+                        ]
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            for record in records:
+                fields = " ".join(
+                    f"{k}={v}" for k, v in record.fields.items()
+                )
+                print(
+                    f"{record.timestamp}\t{record.event}"
+                    f"\t{record.org_id or '-'}"
+                    + (f"\t{fields}" if fields else "")
+                )
+            if not records:
+                print("(no audit events)")
+        return 0
+
     if args.command == "orgs":
         org_backend = (
             args.backend or os.environ.get(ENV_ORG_BACKEND, "")
@@ -1110,6 +1159,61 @@ def main(argv: Sequence[str] | None = None) -> int:
                         )
                     if not orgs:
                         print("(no organizations)")
+                return 0
+            if args.action == "show":
+                if not args.org_id:
+                    print(
+                        "Error: --org-id is required for the show action.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                shown = registry.get_org(args.org_id)
+                if shown is None:
+                    print(
+                        f"Error: org {args.org_id!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                if args.json:
+                    print(
+                        json.dumps(shown.model_dump(mode="json"), indent=2)
+                    )
+                else:
+                    print(
+                        f"{shown.org_id}\t{shown.name}"
+                        f"\tcreated {shown.created_at}"
+                    )
+                    if shown.workspace_roots:
+                        print("roots:")
+                        for root in shown.workspace_roots:
+                            print(f"  {root}")
+                    print(
+                        "github_orgs: "
+                        + (
+                            ", ".join(shown.github_orgs)
+                            or "(none — SSO disabled)"
+                        )
+                    )
+                    print("keys:")
+                    for key in shown.keys:
+                        status = "revoked" if key.revoked else "active"
+                        used = key.last_used_at or "never"
+                        print(
+                            f"  {key.key_id}\t{key.role}\t{status}"
+                            f"\tcreated {key.created_at}\tlast used {used}"
+                            + (f"\t{key.label}" if key.label else "")
+                        )
+                    if not shown.keys:
+                        print("  (none)")
+                    print("sso members:")
+                    for member in shown.sso_members:
+                        print(
+                            f"  {member.subject}\tfirst {member.first_seen_at}"
+                            f"\tlast {member.last_seen_at}"
+                            f"\t{member.sign_in_count} sign-in(s)"
+                        )
+                    if not shown.sso_members:
+                        print("  (none)")
                 return 0
             if args.action == "issue-key":
                 if not args.org_id:

@@ -50,4 +50,6 @@ This roadmap tracks completed engineering milestones and upcoming platform capab
 
 | `M38` | Embedding Evidence Retrieval | `PMCURSOR_EMBED_KEY`/`PMCURSOR_EMBED_BASE`/`PMCURSOR_EMBED_MODEL` add cosine-similarity file ranking to semantic-audit evidence — hybrid `IDF + contract + path + EMBED_FILE_WEIGHT·cos` scoring surfaces token-free files (vocabulary mismatch) that keyword scoring structurally misses; windows for semantic-only files picked by argmax window embedding; `EmbedUnavailableError` degrades per-claim to keyword scoring; zero new dependencies (urllib OpenAI-compatible `/embeddings`). ADR-020. |
 
-Completed `M1`–`M38`. In flight: the billing/accounts layer (Postgres persistence floor landed in M36).
+| `M39` | Tenancy readback — `orgs show` + `pmcursor audit` | `orgs show --org-id X` prints full org detail (keys with roles/status/timestamps, roots, `github_orgs` allowlist, SSO members; `--json` emits the `Org` model) — previously only `orgs list --json` exposed it. `pmcursor audit` queries the persisted audit store offline (`PMCURSOR_AUDIT_LOG` or `--store`) with `--org-id`/`--event`/`--since`/`--limit`/`--json` — operators no longer need the API + admin token (or raw `tail` on the JSONL) to read auth events. |
+
+Completed `M1`–`M39`. In flight: the billing/accounts layer (Postgres persistence floor landed in M36).
