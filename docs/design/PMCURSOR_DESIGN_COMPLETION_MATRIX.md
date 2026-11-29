@@ -80,4 +80,4 @@ The user's tracker claims 40/40 = 100%. Verified result: **40/40 have at least s
 | Design eng (8) | 6 | 2 | 0 | partial |
 | Marketing/DX (8) | 6 | 2 | 0 | plugins/docs only |
 
-**Honest headline:** 53/53 screens designed · 0 partial · 0 missing — the design kit is complete, including enterprise tier (SSO, org admin, RBAC, billing-concept, audit log), mobile task screens, light theme, and connection configs. The shipped UI remains ~1 screen vs. 52 designed product screens. Remaining work is implementation-side, not canvas-side.
+**Honest headline:** 53/53 screens designed · 0 partial · 0 missing — the design kit is complete, including enterprise tier (SSO, org admin, RBAC, billing-concept, audit log), mobile task screens, light theme, and connection configs. The shipped UI now covers ~3 of the designed surfaces — org admin + API keys via `ApiAccessView`, the audit-log viewer, and GitHub-OAuth sign-in (button + fragment flow, not the standalone `4XJ-0` screen) — vs. ~50 still design-only. Remaining work is implementation-side, not canvas-side.
