@@ -22,6 +22,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import ValidationError
 
 from api import (
+    AuditLogResponse,
     CanvasRequest,
     ChecklistRequest,
     DriftAuditRequest,
@@ -41,6 +42,11 @@ from api import (
     verify_github_signature,
     verify_jira_signature,
     verify_linear_signature,
+)
+from pmcursor.audit_log import (
+    AuditStore,
+    AuditStoreLogHandler,
+    default_audit_store,
 )
 from pmcursor.checklists import EdgeCaseChecklist, generate_edge_case_checklist
 from pmcursor.drift import check_spec_drift
@@ -121,13 +127,39 @@ _request_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar(
 )
 
 
+_audit_store: AuditStore | None = None
+_audit_log_handler: AuditStoreLogHandler | None = None
+
+
+def _configure_audit_log_handler(store: AuditStore | None) -> None:
+    """Attach/detach the store-backed handler on the pmcursor.audit logger.
+
+    The org registry emits lifecycle records via ``logger.info``, so when a
+    store is configured the channel's level drops to INFO to let them reach
+    the handler; without a store the channel keeps its default level and
+    those records stay suppressed, matching prior behavior.
+    """
+    global _audit_log_handler
+    if _audit_log_handler is not None:
+        audit_logger.removeHandler(_audit_log_handler)
+        _audit_log_handler = None
+    if store is not None:
+        audit_logger.setLevel(logging.INFO)
+        _audit_log_handler = AuditStoreLogHandler(store)
+        audit_logger.addHandler(_audit_log_handler)
+
+
 def _audit(event: str, **fields: object) -> None:
     """Emit a structured security-audit line on the pmcursor.audit logger.
 
     Fields are rendered as key=value pairs. Credential material (tokens,
     signatures, secrets) must never be passed here. When the event fires
     inside a request, the request id is attached so audit lines correlate
-    with the request log and the X-Request-ID response header.
+    with the request log and the X-Request-ID response header. When an audit
+    store is configured, a handler on the pmcursor.audit logger persists the
+    emitted line for /v1/audit-log — the same funnel that captures the org
+    registry's lifecycle records. Handler failures are reported via
+    logging.raiseExceptions and never break the request path.
     """
     request_id = _request_id_ctx.get()
     if request_id:
@@ -485,8 +517,14 @@ def create_app(
     auto_run_pull_requests: bool | None = None,
     pr_failure_comments: bool | None = None,
     org_registry: OrgStore | None = None,
+    audit_store: AuditStore | None = None,
 ) -> FastAPI:
     """Create and configure the PMCursor FastAPI application."""
+    global _audit_store
+    _audit_store = (
+        audit_store if audit_store is not None else default_audit_store()
+    )
+    _configure_audit_log_handler(_audit_store)
     fastapi_app = FastAPI(title="PMCursor API")
     cache = repo_cache if repo_cache is not None else RepoIndexCache()
     org_registry = (
@@ -606,6 +644,11 @@ def create_app(
                 _audit(
                     "rate_limited",
                     bucket=bucket_key.split(":", 1)[0],
+                    org_id=(
+                        bucket_key.split(":", 1)[1]
+                        if bucket_key.startswith("org:")
+                        else ""
+                    ),
                     path=request.url.path,
                 )
 
@@ -980,6 +1023,33 @@ def create_app(
             return effective_github_app.installation_token(installation_id)
         except GitHubAppError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    @fastapi_app.get("/v1/audit-log", response_model=AuditLogResponse)
+    def audit_log_endpoint(
+        event: str | None = None,
+        org_id: str | None = None,
+        since: str | None = None,
+        limit: int = 100,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> AuditLogResponse:
+        caller_org = _require_auth(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        if _audit_store is None:
+            return AuditLogResponse(configured=False, events=[])
+        # Tenant callers are scoped to their own org's events; the admin token
+        # (or auth-disabled dev mode) may filter on any org.
+        scoped_org = caller_org if caller_org is not None else org_id
+        events = _audit_store.query(
+            org_id=scoped_org if scoped_org else None,
+            event=event or None,
+            since=since or None,
+            limit=max(1, min(limit, 500)),
+        )
+        # Reading the security log is itself an auditable event.
+        _audit("audit_log_read", org_id=caller_org or "")
+        return AuditLogResponse(configured=True, events=events)
 
     @fastapi_app.get("/v1/dashboard", response_model=OrgDashboardSummary)
     def dashboard_endpoint(

@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from pmcursor.audit_log import AuditEvent
 from pmcursor.drift import check_spec_drift
 from pmcursor.indexer import index_repository
 from pmcursor.models import (
@@ -111,6 +112,13 @@ class PublishCommentRequest(BaseModel):
     body: str
     jira_base_url: str | None = None
     dry_run: bool = True
+
+
+class AuditLogResponse(BaseModel):
+    """Audit events for /v1/audit-log; configured=false means no store is set."""
+
+    configured: bool
+    events: list[AuditEvent]
 
 
 def audit_prd_against_repo(request: DriftAuditRequest) -> DriftReport:

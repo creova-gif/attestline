@@ -1,4 +1,5 @@
 import type {
+  AuditLogResponse,
   DriftReport,
   EdgeCaseChecklist,
   FlagAuditReport,
@@ -119,4 +120,18 @@ export function publishRelease(args: {
   dry_run: boolean;
 }): Promise<PublishResult> {
   return postJson<PublishResult>("publish", args);
+}
+
+export function getAuditLog(args: {
+  event?: string;
+  org_id?: string;
+  since?: string;
+  limit?: number;
+}): Promise<AuditLogResponse> {
+  const params = new URLSearchParams();
+  if (args.event) params.set("event", args.event);
+  if (args.org_id) params.set("org_id", args.org_id);
+  if (args.since) params.set("since", args.since);
+  if (args.limit) params.set("limit", String(args.limit));
+  return getJson<AuditLogResponse>(`audit-log?${params.toString()}`);
 }
