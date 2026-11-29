@@ -1503,13 +1503,15 @@ def create_app(
         """Upsert the SSO member directory entry.
 
         Directory bookkeeping must not fail sign-in — a store write error
-        surfaces as an audit event, never a 500.
+        surfaces as an audit event, never a 500. The file backend's
+        ``_save()`` raises ``OSError`` unchanged (full disk, unwritable
+        store), so both failure shapes are caught here.
         """
         if org_registry is None:
             return
         try:
             org_registry.record_sso_sign_in(org_id, login)
-        except OrgRegistryError:
+        except (OSError, OrgRegistryError):
             _audit("sso_member_record_failed", org_id=org_id, login=login)
 
     @fastapi_app.get("/v1/auth/status", response_model=SSOStatusResponse)

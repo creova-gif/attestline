@@ -23,7 +23,7 @@ from pmcursor.sso import (
     verify_session,
     verify_state,
 )
-from pmcursor.tenancy import OrgRegistry
+from pmcursor.tenancy import Org, OrgRegistry
 
 SECRET = "test-sso-secret"
 
@@ -261,6 +261,31 @@ def test_callback_mints_session_for_single_org(
     assert org is not None
     assert [m.subject for m in org.sso_members] == ["octocat"]
     assert org.sso_members[0].sign_in_count == 2
+
+
+def test_callback_still_mints_when_member_record_fails(
+    tmp_path: Path, sso_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A store write failure (e.g. OSError from the file backend's _save)
+    must not break sign-in — directory bookkeeping is best-effort."""
+    registry = OrgRegistry(tmp_path / "orgs.json")
+    registry.create_org("Acme", org_id="acme")
+    registry.set_github_orgs("acme", ["my-co"])
+
+    def _boom(org_id: str, subject: str) -> Org:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(registry, "record_sso_sign_in", _boom)
+    _fake_github(monkeypatch, "octocat", {"my-co"})
+    client = _client(tmp_path, registry)
+
+    state = _authorize_state(client)
+    resp = client.get(
+        f"/v1/auth/github/callback?code=ok&state={state}",
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+    assert "#sso_token=pms_" in resp.headers["location"]
 
 
 def test_callback_no_org_match(tmp_path: Path, sso_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
