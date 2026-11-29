@@ -14,6 +14,7 @@ All notable changes to PMCursor are documented in this file.
 - Persisted audit log (ADR-014): `PMCURSOR_AUDIT_LOG=/path/audit.jsonl` funnels `pmcursor.audit` events through a store-backed log handler into an append-only JSONL store, and `GET /v1/audit-log` serves them back with org/event/since filters — org keys are scoped to their own events, reads self-audit as `audit_log_read`, and the UI gains an Audit log view. The store rotates to `<path>.1` at 32MB and reads are bounded across both generations.
 - `pmcursor semantic-audit` (M31): extracts normative spec claims — obligations, prohibitions, numeric thresholds, and behaviors — then judges each against token-scored code-evidence windows with an LLM verdict (`implemented`/`partial`/`missing`/`unknown`) and a coverage score. Every model-cited `file:line` is verified against the repository; hallucinated citations are reported as rejected instead of trusted. `--offline` gives a deterministic claims+evidence report, and `--fail-on-missing` makes it a CI gate.
 - The `pmcursor-drift` composite GitHub Action gained `semantic-audit` / `semantic-fail-on-missing` inputs (and a `semantic-exit-code` output): set `ANTHROPIC_API_KEY` on the step for verdicts, otherwise the report is deterministic claims+evidence.
+- New MCP tool `pmcursor_semantic_audit` exposes the semantic audit to agent clients, returning `SemanticDriftReport` JSON with verified `file:line` evidence.
 
 ### Fixed
 

@@ -12,8 +12,10 @@ from pmcursor.checklists import generate_edge_case_checklist
 from pmcursor.drift import check_spec_drift
 from pmcursor.feature_flags import audit_feature_flags_and_rollout
 from pmcursor.indexer import index_repository
+from pmcursor.llm import default_llm_client
 from pmcursor.models import RepoMap
 from pmcursor.release_notes import generate_release_notes_and_coverage
+from pmcursor.semantic_drift import audit_semantic_drift
 from pmcursor.telemetry_verify import verify_telemetry_samples
 from pmcursor.tickets import TicketProvider, audit_ticket_against_repo
 
@@ -187,6 +189,32 @@ _TOOL_DEFINITIONS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "pmcursor_semantic_audit",
+        "description": (
+            "Judge each normative PRD claim against bounded code evidence and return "
+            "verified file:line citations. Uses the configured LLM when available; "
+            "deterministic claims+evidence otherwise."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo_root": {
+                    "type": "string",
+                    "description": "Path to the repository root directory.",
+                },
+                "prd_markdown": {
+                    "type": "string",
+                    "description": "PRD markdown content to audit semantically.",
+                },
+                "prd_path": {
+                    "type": "string",
+                    "description": "Optional logical path label for the PRD (default: PRD.md).",
+                },
+            },
+            "required": ["repo_root", "prd_markdown"],
+        },
+    },
+    {
         "name": "pmcursor_telemetry_verify",
         "description": (
             "Verify observed runtime telemetry event samples against indexed TelemetryContract definitions."
@@ -216,6 +244,7 @@ _TOOL_REQUIRED_ARGS: dict[str, tuple[str, ...]] = {
     "pmcursor_ticket_sync": ("repo_root", "ticket_id", "title", "description"),
     "pmcursor_release_notes": ("repo_root", "prd_markdown", "diff_text"),
     "pmcursor_flags": ("prd_markdown",),
+    "pmcursor_semantic_audit": ("repo_root", "prd_markdown"),
     "pmcursor_telemetry_verify": ("events",),
 }
 
@@ -418,6 +447,18 @@ class PMCursorMCPServer:
                 repo_root=resolved_root,
             )
             return checklist.model_dump(mode="json")
+
+        if tool_name == "pmcursor_semantic_audit":
+            prd_markdown = _require_str_arg(arguments, "prd_markdown")
+            prd_path = _optional_str_arg(arguments, "prd_path") or "PRD.md"
+            semantic_report = audit_semantic_drift(
+                prd_markdown,
+                repo_map,
+                prd_path=prd_path,
+                repo_root=resolved_root,
+                llm_client=default_llm_client(),
+            )
+            return semantic_report.model_dump(mode="json")
 
         if tool_name == "pmcursor_ticket_sync":
             ticket_id = _require_str_arg(arguments, "ticket_id")

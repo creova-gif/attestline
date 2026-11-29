@@ -178,6 +178,15 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
                 },
             },
         },
+        {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {
+                "name": "pmcursor_semantic_audit",
+                "arguments": {"repo_root": str(repo), "prd_markdown": prd_md},
+            },
+        },
     ]
 
     stdin_buf = io.StringIO("\n".join(json.dumps(req) for req in requests) + "\n")
@@ -186,8 +195,8 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
     run_mcp_server(stdin=stdin_buf, stdout=stdout_buf, allowed_workspace_root=tmp_path)
 
     raw_lines = [line for line in stdout_buf.getvalue().splitlines() if line.strip()]
-    # 9 requests minus 1 notification = 8 responses.
-    assert len(raw_lines) == 8
+    # 10 requests minus 1 notification = 9 responses.
+    assert len(raw_lines) == 9
     responses: dict[int, dict[str, Any]] = {
         resp["id"]: resp for resp in (json.loads(line) for line in raw_lines)
     }
@@ -208,10 +217,11 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
         "pmcursor_ticket_sync",
         "pmcursor_release_notes",
         "pmcursor_flags",
+        "pmcursor_semantic_audit",
         "pmcursor_telemetry_verify",
     ]
 
-    for call_id in (4, 5, 6, 7, 8):
+    for call_id in (4, 5, 6, 7, 8, 9):
         call_res = responses[call_id]["result"]
         assert call_res["isError"] is False
         assert len(call_res["content"]) == 1
@@ -234,6 +244,11 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
     release_payload = json.loads(responses[8]["result"]["content"][0]["text"])
     assert release_payload["version"] == "v0.1.0"
     assert any(e["name"] == "WidgetSpec" for e in release_payload["entries"])
+
+    semantic_payload = json.loads(responses[9]["result"]["content"][0]["text"])
+    assert semantic_payload["method"] in {"claude", "deterministic"}
+    assert semantic_payload["coverage_score"] >= 0
+    assert "claims" in semantic_payload
 
 
 def test_mcp_server_error_paths(tmp_path: Path) -> None:
