@@ -95,3 +95,50 @@ def test_api_index_endpoint_rejects_missing_repo(tmp_path: Path) -> None:
     client = TestClient(app)
     resp = client.post("/v1/index", json={"repo_root": str(tmp_path / "nope")})
     assert resp.status_code == 404
+
+
+def test_ui_workspace_gates_unauthenticated_on_sign_in_view() -> None:
+    workspace = (_UI_ROOT / "components/Workspace.tsx").read_text()
+    assert "ApiError" in workspace
+    assert "status === 401" in workspace
+    assert "SignInView" in workspace
+    assert '"sign-in"' in workspace
+    api_client = (_UI_ROOT / "lib/api.ts").read_text()
+    assert "class ApiError" in api_client
+
+
+def test_ui_sign_in_view_owns_credential_ceremony() -> None:
+    view = (_UI_ROOT / "components/SignInView.tsx").read_text()
+    for token in (
+        "setOrgKey",
+        "clearOrgKey",
+        "selectSSOOrg",
+        "pmcursor_sso_pre",
+        "pmcursor_sso_expect",
+        "pmcursor_sso_error",
+        "getWhoAmI",
+    ):
+        assert token in view
+    # The ceremony moved out of API access — it must not live in two places.
+    api_access = (_UI_ROOT / "components/ApiAccessView.tsx").read_text()
+    assert "selectSSOOrg" not in api_access
+    assert "pmcursor_sso_pre" not in api_access
+    assert "onOpenSignIn" in api_access
+
+
+def test_ui_sign_in_preserves_pre_session_until_selection() -> None:
+    # The 401 gate swaps in a fresh SignInView instance; the pre-session
+    # picker must survive that remount — remove only after selectSSOOrg.
+    view = (_UI_ROOT / "components/SignInView.tsx").read_text()
+    assert view.count('removeItem("pmcursor_sso_pre")') == 1
+    assert view.index("selectSSOOrg({") < view.index(
+        'removeItem("pmcursor_sso_pre")'
+    )
+
+
+def test_ui_rejected_stored_credential_can_be_disconnected() -> None:
+    # Disconnect must not depend on whoami resolving — an expired pms_ or
+    # revoked pmk_ returns 401 and still needs clearing.
+    view = (_UI_ROOT / "components/SignInView.tsx").read_text()
+    assert "hasOrgKey" in view
+    assert "keyStored && !member" in view
