@@ -15,6 +15,7 @@ from pmcursor import (
     healthcheck,
     index_repository,
     run_eval_benchmark,
+    run_semantic_eval_benchmark,
     validate_plugin_manifests,
 )
 from pmcursor.cli import main
@@ -47,6 +48,15 @@ def test_eval_benchmark_exceeds_acceptance_thresholds() -> None:
     assert bench.recall == 1.0
     assert bench.unflagged_fabricated_citations == 0
     assert bench.detected_fabricated_citations == 2
+
+
+def test_semantic_eval_benchmark_extracts_claims_and_rejects_fabrications() -> None:
+    sem = run_semantic_eval_benchmark()
+    assert sem.passed is True
+    assert sem.extracted_claims == sem.seeded_claims == 5
+    assert sem.unflagged_fabricated_citations == 0
+    assert sem.rejected_fabricated_citations == sem.seeded_fabricated_citations
+    assert sem.coverage_score == 100
 
 
 def test_indexer_and_clean_spec_drift_done(tmp_path: Path) -> None:

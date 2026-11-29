@@ -16,6 +16,7 @@ All notable changes to PMCursor are documented in this file.
 - The `pmcursor-drift` composite GitHub Action gained `semantic-audit` / `semantic-fail-on-missing` inputs (and a `semantic-exit-code` output): set `ANTHROPIC_API_KEY` on the step for verdicts, otherwise the report is deterministic claims+evidence.
 - New MCP tool `pmcursor_semantic_audit` exposes the semantic audit to agent clients, returning `SemanticDriftReport` JSON with verified `file:line` evidence.
 - New `POST /v1/semantic-audit` endpoint completes M31 surface parity (CLI + CI + MCP + HTTP): same auth, workspace-root, and per-org scoping as `/v1/drift/audit`; `offline: true` forces deterministic mode.
+- `pmcursor eval` now also runs a deterministic semantic-audit benchmark: five seeded normative claims (one per claim kind) must all be extracted, and a scripted verdict citing one real + one fabricated `file:line` per claim must have every fabrication rejected — quantifying the citation-verification moat alongside the existing drift-recall gate.
 
 ### Fixed
 
