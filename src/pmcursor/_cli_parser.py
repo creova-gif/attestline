@@ -600,6 +600,45 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit JSON PMDriftSummary",
     )
 
+    semantic_parser = subparsers.add_parser(
+        "semantic-audit",
+        help="Judge whether code behavior implements each normative spec claim (Claude when configured; deterministic evidence-only otherwise).",
+        epilog="Examples:\n  python3 -m pmcursor.cli semantic-audit --prd PROJECT_SPEC.md --repo . --md\n  python3 -m pmcursor.cli semantic-audit --prd PROJECT_SPEC.md --repo . --json --fail-on-missing\n  python3 -m pmcursor.cli semantic-audit --prd PROJECT_SPEC.md --repo . --offline",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    semantic_parser.add_argument(
+        "--prd",
+        type=Path,
+        required=True,
+        help="Path to the PRD or markdown specification file",
+    )
+    semantic_parser.add_argument(
+        "--repo",
+        type=Path,
+        default=Path("."),
+        help="Repository root directory (default: .)",
+    )
+    semantic_parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Deterministic mode: extract claims and candidate evidence without LLM verdicts",
+    )
+    semantic_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit machine-readable JSON output",
+    )
+    semantic_parser.add_argument(
+        "--md",
+        action="store_true",
+        help="Emit formatted Markdown report (default)",
+    )
+    semantic_parser.add_argument(
+        "--fail-on-missing",
+        action="store_true",
+        help="Exit with code 1 if any claim verdict is 'missing'",
+    )
+
     github_app_parser = subparsers.add_parser(
         "github-app",
         help="GitHub App manifest flow and installation tokens.",

@@ -76,6 +76,11 @@ from pmcursor.release_notes import (
     generate_release_notes_and_coverage,
 )
 from pmcursor.sarif import drift_report_to_sarif
+from pmcursor.semantic_drift import (
+    audit_semantic_drift,
+    extract_semantic_claims,
+    format_semantic_report_markdown,
+)
 from pmcursor.telemetry_connectors import (
     BigQueryConnector,
     ConnectorFetchError,
@@ -160,6 +165,7 @@ __all__ = [
     "TicketProvider",
     "TicketSyncReport",
     "audit_feature_flags_and_rollout",
+    "audit_semantic_drift",
     "audit_ticket_against_repo",
     "build_app_manifest",
     "check_spec_drift",
@@ -170,9 +176,11 @@ __all__ = [
     "drift_report_to_sarif",
     "exchange_manifest_code",
     "extract_feature_flags",
+    "extract_semantic_claims",
     "fetch_telemetry_events",
     "fix_prd_markdown",
     "format_drift_report_markdown",
+    "format_semantic_report_markdown",
     "generate_edge_case_checklist",
     "generate_release_notes_and_coverage",
     "healthcheck",
