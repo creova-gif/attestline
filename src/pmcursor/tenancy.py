@@ -137,6 +137,8 @@ class OrgStore(Protocol):
 
     def remove_workspace_root(self, org_id: str, root: str) -> Org: ...
 
+    def set_workspace_roots(self, org_id: str, roots: list[str]) -> Org: ...
+
     def revoke_key(self, key_id: str) -> bool: ...
 
     def resolve_key(self, token: str, *, record_use: bool = True) -> str | None: ...
@@ -303,6 +305,39 @@ class OrgRegistry:
                 org_id,
                 resolved,
             )
+            return updated
+
+    def set_workspace_roots(self, org_id: str, roots: list[str]) -> Org:
+        """Atomically replace an org's workspace-root list.
+
+        Wanted roots are resolved once and swapped in wholesale under a
+        single lock+save, so concurrent replacements cannot interleave and
+        stored roots are never re-resolved — a stored path that has since
+        become a symlink elsewhere is still dropped.
+        """
+        resolved = [str(Path(root).expanduser().resolve()) for root in roots]
+        wanted = list(dict.fromkeys(resolved))
+        with self._lock:
+            org = self._orgs.get(org_id)
+            if org is None:
+                raise OrgRegistryError(f"org {org_id!r} does not exist")
+            updated = org.model_copy(update={"workspace_roots": wanted})
+            self._orgs[org_id] = updated
+            self._save()
+            for root in org.workspace_roots:
+                if root not in wanted:
+                    logger.info(
+                        "event=org_roots_updated org_id=%s action=remove root=%s",
+                        org_id,
+                        root,
+                    )
+            for root in wanted:
+                if root not in org.workspace_roots:
+                    logger.info(
+                        "event=org_roots_updated org_id=%s action=add root=%s",
+                        org_id,
+                        root,
+                    )
             return updated
 
     def revoke_key(self, key_id: str) -> bool:
@@ -647,6 +682,60 @@ class SQLiteOrgRegistry:
         logger.info(
             "event=org_roots_updated org_id=%s action=remove root=%s", org_id, resolved
         )
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def set_workspace_roots(self, org_id: str, roots: list[str]) -> Org:
+        """Atomically replace an org's workspace-root list in one transaction.
+
+        Wanted roots are resolved once and swapped in wholesale, so
+        concurrent replacements cannot interleave and stored roots are never
+        re-resolved — a stored path that has since become a symlink
+        elsewhere is still dropped.
+        """
+        wanted = list(
+            dict.fromkeys(
+                str(Path(root).expanduser().resolve()) for root in roots
+            )
+        )
+        with self._lock:
+            self._require_org(org_id)
+            previous = [
+                row[0]
+                for row in self._fetchall(
+                    "SELECT root FROM org_roots WHERE org_id = ?", (org_id,)
+                )
+            ]
+            try:
+                self._conn.execute("BEGIN IMMEDIATE")
+                self._conn.execute(
+                    "DELETE FROM org_roots WHERE org_id = ?", (org_id,)
+                )
+                for root in wanted:
+                    self._conn.execute(
+                        "INSERT INTO org_roots(org_id, root) VALUES (?, ?)",
+                        (org_id, root),
+                    )
+                self._conn.execute("COMMIT")
+            except sqlite3.Error as exc:
+                self._rollback()
+                raise OrgRegistryError(f"set_workspace_roots failed: {exc}") from exc
+        for root in previous:
+            if root not in wanted:
+                logger.info(
+                    "event=org_roots_updated org_id=%s action=remove root=%s",
+                    org_id,
+                    root,
+                )
+        for root in wanted:
+            if root not in previous:
+                logger.info(
+                    "event=org_roots_updated org_id=%s action=add root=%s",
+                    org_id,
+                    root,
+                )
         org = self.get_org(org_id)
         if org is None:
             raise OrgRegistryError(f"org {org_id!r} does not exist")

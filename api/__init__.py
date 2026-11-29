@@ -121,6 +121,53 @@ class AuditLogResponse(BaseModel):
     events: list[AuditEvent]
 
 
+class OrgApiKeyView(BaseModel):
+    """API-safe projection of an org key — never includes the key hash or secret."""
+
+    key_id: str
+    label: str = ""
+    created_at: str
+    revoked: bool = False
+    last_used_at: str | None = None
+
+
+class OrgView(BaseModel):
+    """API-safe projection of an org."""
+
+    org_id: str
+    name: str
+    created_at: str
+    keys: list[OrgApiKeyView]
+    workspace_roots: list[str]
+
+
+class OrgListResponse(BaseModel):
+    orgs: list[OrgView]
+
+
+class OrgCreateRequest(BaseModel):
+    name: str
+    org_id: str | None = None
+
+
+class OrgCreateResponse(BaseModel):
+    org: OrgView
+    api_key: str  # plaintext key, returned exactly once — store it
+
+
+class OrgKeyIssueRequest(BaseModel):
+    label: str = ""
+
+
+class OrgKeyIssueResponse(BaseModel):
+    key_id: str
+    api_key: str  # plaintext key, returned exactly once — store it
+
+
+class OrgRootsRequest(BaseModel):
+    workspace_roots: list[str]
+
+
 def audit_prd_against_repo(request: DriftAuditRequest) -> DriftReport:
     """Programmatic API entrypoint for auditing PRD drift against a local repository."""
     root = Path(request.repo_root).resolve()

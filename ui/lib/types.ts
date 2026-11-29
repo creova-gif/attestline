@@ -252,3 +252,39 @@ export interface AuditLogResponse {
   configured: boolean;
   events: AuditEvent[];
 }
+
+export interface WhoAmI {
+  authenticated: boolean;
+  auth: "open" | "admin" | "org-key";
+  org_id: string | null;
+}
+
+export interface OrgApiKeyView {
+  key_id: string;
+  label: string;
+  created_at: string;
+  revoked: boolean;
+  last_used_at: string | null;
+}
+
+export interface OrgView {
+  org_id: string;
+  name: string;
+  created_at: string;
+  keys: OrgApiKeyView[];
+  workspace_roots: string[];
+}
+
+export interface OrgListResponse {
+  orgs: OrgView[];
+}
+
+export interface OrgCreateResponse {
+  org: OrgView;
+  api_key: string;
+}
+
+export interface OrgKeyIssueResponse {
+  key_id: string;
+  api_key: string;
+}

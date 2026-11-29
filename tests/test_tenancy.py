@@ -395,7 +395,10 @@ def test_audit_events_carry_request_id(
             },
         )
     assert response.status_code == 401
-    assert "event=auth_failure presented=True request_id=req-test-123" in caplog.text
+    assert (
+        "event=auth_failure org_id= presented=True request_id=req-test-123"
+        in caplog.text
+    )
 
 
 def test_audit_events_generate_request_id(

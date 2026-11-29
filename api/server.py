@@ -7,6 +7,7 @@ import importlib
 import json
 import logging
 import os
+import re
 import threading
 import time
 import uuid
@@ -30,7 +31,15 @@ from api import (
     GitHubManifestConversionRequest,
     GitHubWebhookPayload,
     IndexRequest,
+    OrgApiKeyView,
+    OrgCreateRequest,
+    OrgCreateResponse,
     OrgDashboardSummary,
+    OrgKeyIssueRequest,
+    OrgKeyIssueResponse,
+    OrgListResponse,
+    OrgRootsRequest,
+    OrgView,
     PublishCommentRequest,
     ReleaseNotesRequest,
     SummarizeRequest,
@@ -102,6 +111,7 @@ from pmcursor.telemetry_verify import (
 )
 from pmcursor.tenancy import (
     ENV_ORG_BACKEND,
+    Org,
     OrgRegistryError,
     OrgStore,
     default_org_registry,
@@ -148,6 +158,11 @@ def _configure_audit_log_handler(store: AuditStore | None) -> None:
         audit_logger.addHandler(_audit_log_handler)
 
 
+def _sanitize_audit_value(value: object) -> str:
+    """Collapse whitespace so a value cannot open a new key= token."""
+    return re.sub(r"\s+", "_", str(value))
+
+
 def _audit(event: str, **fields: object) -> None:
     """Emit a structured security-audit line on the pmcursor.audit logger.
 
@@ -159,11 +174,23 @@ def _audit(event: str, **fields: object) -> None:
     emitted line for /v1/audit-log — the same funnel that captures the org
     registry's lifecycle records. Handler failures are reported via
     logging.raiseExceptions and never break the request path.
+
+    Two forgery guards apply to every event:
+
+    - ``org_id`` is always emitted first (empty when unattributed), so the
+      first-wins parser can never let field *values* supply an org identity —
+      values that producers set ahead of any caller-influenced content.
+    - Whitespace inside values is collapsed to ``_`` so a caller-influenced
+      value like ``"/x org_id=beta"`` cannot open a new ``key=`` token and
+      smuggle in fields the producer never set.
     """
     request_id = _request_id_ctx.get()
     if request_id:
         fields = {**fields, "request_id": request_id}
-    rendered = " ".join(f"{key}={value}" for key, value in fields.items())
+    fields = {"org_id": "", **fields}
+    rendered = " ".join(
+        f"{key}={_sanitize_audit_value(value)}" for key, value in fields.items()
+    )
     audit_logger.warning("event=%s %s", event, rendered)
 
 
@@ -317,6 +344,39 @@ def _resolve_allowed_repo_root(
             status_code=404, detail="Repository directory not found"
         )
     return repo_path
+
+
+def _org_view(org: Org) -> OrgView:
+    """Project an org to its API-safe view — key hashes and secrets excluded."""
+    return OrgView(
+        org_id=org.org_id,
+        name=org.name,
+        created_at=org.created_at,
+        keys=[
+            OrgApiKeyView(
+                key_id=key.key_id,
+                label=key.label,
+                created_at=key.created_at,
+                revoked=key.revoked,
+                last_used_at=key.last_used_at,
+            )
+            for key in org.keys
+        ],
+        workspace_roots=list(org.workspace_roots),
+    )
+
+
+def _require_org_registry(org_registry: OrgStore | None) -> OrgStore:
+    if org_registry is None:
+        raise HTTPException(
+            status_code=404, detail="Org registry is not configured"
+        )
+    return org_registry
+
+
+def _parse_issued_key_id(api_key: str) -> str:
+    parts = api_key.split("_", 2)
+    return parts[1] if len(parts) == 3 else ""
 
 
 def _parse_webhook_dict_and_repo(
@@ -1101,6 +1161,128 @@ def create_app(
             p0_checklist_items=checklist.p0_count,
             status=drift_report.status,
         )
+
+    # --- Org administration ------------------------------------------------
+    # All mutations are admin-gated: an org key is itself an org credential,
+    # so letting one mint or revoke keys would be privilege persistence.
+    # Org keys get read-only access to their own org via /v1/orgs/me.
+
+    @fastapi_app.get("/v1/orgs", response_model=OrgListResponse)
+    def list_orgs_endpoint(
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> OrgListResponse:
+        _require_admin(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        registry = _require_org_registry(org_registry)
+        return OrgListResponse(
+            orgs=[_org_view(org) for org in registry.list_orgs()]
+        )
+
+    @fastapi_app.post(
+        "/v1/orgs", response_model=OrgCreateResponse, status_code=201
+    )
+    def create_org_endpoint(
+        payload: OrgCreateRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> OrgCreateResponse:
+        _require_admin(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        registry = _require_org_registry(org_registry)
+        try:
+            org, api_key = registry.create_org(
+                payload.name, org_id=payload.org_id
+            )
+        except OrgRegistryError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return OrgCreateResponse(org=_org_view(org), api_key=api_key)
+
+    @fastapi_app.get("/v1/orgs/me", response_model=OrgView)
+    def org_me_endpoint(
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> OrgView:
+        caller_org = _require_auth(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        if caller_org is None or org_registry is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Org context requires an org API key",
+            )
+        org = org_registry.get_org(caller_org)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Org not found")
+        return _org_view(org)
+
+    @fastapi_app.post(
+        "/v1/orgs/{org_id}/keys",
+        response_model=OrgKeyIssueResponse,
+        status_code=201,
+    )
+    def issue_org_key_endpoint(
+        org_id: str,
+        payload: OrgKeyIssueRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> OrgKeyIssueResponse:
+        _require_admin(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        registry = _require_org_registry(org_registry)
+        try:
+            api_key = registry.issue_key(org_id, label=payload.label)
+        except OrgRegistryError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return OrgKeyIssueResponse(
+            key_id=_parse_issued_key_id(api_key), api_key=api_key
+        )
+
+    @fastapi_app.post("/v1/orgs/{org_id}/keys/{key_id}/revoke")
+    def revoke_org_key_endpoint(
+        org_id: str,
+        key_id: str,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> dict[str, Any]:
+        _require_admin(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        registry = _require_org_registry(org_registry)
+        org = registry.get_org(org_id)
+        if org is None or not any(
+            key.key_id == key_id for key in org.keys
+        ):
+            raise HTTPException(status_code=404, detail="Key not found")
+        if not registry.revoke_key(key_id):
+            raise HTTPException(
+                status_code=409, detail="Key already revoked"
+            )
+        return {"revoked": True, "key_id": key_id}
+
+    @fastapi_app.put("/v1/orgs/{org_id}/roots", response_model=OrgView)
+    def set_org_roots_endpoint(
+        org_id: str,
+        payload: OrgRootsRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> OrgView:
+        _require_admin(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        registry = _require_org_registry(org_registry)
+        try:
+            updated = registry.set_workspace_roots(
+                org_id, list(payload.workspace_roots)
+            )
+        except OrgRegistryError as exc:
+            detail = str(exc)
+            status = 404 if "does not exist" in detail else 400
+            raise HTTPException(status_code=status, detail=detail) from exc
+        return _org_view(updated)
 
     @fastapi_app.post("/v1/publish", response_model=PublishResult)
     def publish_endpoint(

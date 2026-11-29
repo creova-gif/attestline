@@ -3,7 +3,11 @@ import type {
   DriftReport,
   EdgeCaseChecklist,
   FlagAuditReport,
+  OrgCreateResponse,
   OrgDashboardSummary,
+  OrgKeyIssueResponse,
+  OrgListResponse,
+  OrgView,
   PMDriftSummary,
   PublishProvider,
   PublishResult,
@@ -12,7 +16,34 @@ import type {
   TelemetryVerificationReport,
   TicketProvider,
   TicketSyncReport,
+  WhoAmI,
 } from "@/lib/types";
+
+const ORG_KEY_STORAGE = "pmcursor_org_key";
+
+/** Per-user org key (pmk_…) stored client-side and sent on every request.
+ *  The proxy prefers a caller-supplied Authorization header over the
+ *  deployment token, so an org-key holder sees their own identity — and in
+ *  public deployments the key is the only credential the proxy will send. */
+export function setOrgKey(key: string): void {
+  localStorage.setItem(ORG_KEY_STORAGE, key.trim());
+}
+
+export function clearOrgKey(): void {
+  localStorage.removeItem(ORG_KEY_STORAGE);
+}
+
+export function hasOrgKey(): boolean {
+  return Boolean(localStorage.getItem(ORG_KEY_STORAGE)?.trim());
+}
+
+function authHeaders(): Record<string, string> {
+  const key =
+    typeof window === "undefined"
+      ? ""
+      : (localStorage.getItem(ORG_KEY_STORAGE)?.trim() ?? "");
+  return key ? { Authorization: `Bearer ${key}` } : {};
+}
 
 async function checkResponse(resp: Response): Promise<Response> {
   if (resp.ok) return resp;
@@ -30,7 +61,7 @@ async function checkResponse(resp: Response): Promise<Response> {
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const resp = await fetch(`/api/pmcursor/${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
     cache: "no-store",
   });
@@ -38,7 +69,20 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const resp = await fetch(`/api/pmcursor/${path}`, { cache: "no-store" });
+  const resp = await fetch(`/api/pmcursor/${path}`, {
+    cache: "no-store",
+    headers: authHeaders(),
+  });
+  return (await (await checkResponse(resp)).json()) as T;
+}
+
+async function putJson<T>(path: string, body: unknown): Promise<T> {
+  const resp = await fetch(`/api/pmcursor/${path}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
   return (await (await checkResponse(resp)).json()) as T;
 }
 
@@ -134,4 +178,48 @@ export function getAuditLog(args: {
   if (args.since) params.set("since", args.since);
   if (args.limit) params.set("limit", String(args.limit));
   return getJson<AuditLogResponse>(`audit-log?${params.toString()}`);
+}
+
+export function getWhoAmI(): Promise<WhoAmI> {
+  return getJson<WhoAmI>("whoami");
+}
+
+export function listOrgs(): Promise<OrgListResponse> {
+  return getJson<OrgListResponse>("orgs");
+}
+
+export function getOrgMe(): Promise<OrgView> {
+  return getJson<OrgView>("orgs/me");
+}
+
+export function createOrg(args: {
+  name: string;
+  org_id?: string;
+}): Promise<OrgCreateResponse> {
+  return postJson<OrgCreateResponse>("orgs", args);
+}
+
+export function issueOrgKey(args: {
+  org_id: string;
+  label?: string;
+}): Promise<OrgKeyIssueResponse> {
+  return postJson<OrgKeyIssueResponse>(`orgs/${args.org_id}/keys`, {
+    label: args.label ?? "",
+  });
+}
+
+export function revokeOrgKey(args: {
+  org_id: string;
+  key_id: string;
+}): Promise<{ revoked: boolean; key_id: string }> {
+  return postJson(`orgs/${args.org_id}/keys/${args.key_id}/revoke`, {});
+}
+
+export function setOrgRoots(args: {
+  org_id: string;
+  workspace_roots: string[];
+}): Promise<OrgView> {
+  return putJson<OrgView>(`orgs/${args.org_id}/roots`, {
+    workspace_roots: args.workspace_roots,
+  });
 }

@@ -225,27 +225,26 @@ def test_stores_are_scoped_per_app_instance(tmp_path: Path) -> None:
     assert all(e["event"] != "only_in_a" for e in b_events)
 
 
-def test_repo_root_denied_cannot_inject_org_attribution(tmp_path: Path) -> None:
-    """A repo path containing ' org_id=beta' must not reattribute the event."""
+def test_repo_root_text_cannot_forge_org_attribution(tmp_path: Path) -> None:
+    """A repo_root containing ' org_id=beta' must not inject attribution."""
     store = _store(tmp_path)
-    workspace = tmp_path / "workspace"
-    hostile = tmp_path / "repo org_id=beta"
+    workspace = tmp_path / "ws"
     workspace.mkdir()
-    hostile.mkdir()
     client = TestClient(
-        create_app(
-            api_token="",
-            allowed_workspace_root=workspace,
-            audit_store=store,
-        )
+        create_app(allowed_workspace_root=workspace, audit_store=store)
     )
 
-    resp = client.post("/v1/index", json={"repo_root": str(hostile)})
+    resp = client.post(
+        "/v1/index", json={"repo_root": "/outside org_id=beta"}
+    )
     assert resp.status_code == 403
 
     denied = store.query(event="repo_root_denied")
     assert len(denied) == 1
+    # The event stays unattributed and the hostile substring is folded into
+    # the repo_root field value rather than parsed as a field of its own.
     assert denied[0].org_id == ""
+    assert denied[0].fields["repo_root"] == "/outside_org_id=beta"
     assert store.query(org_id="beta") == []
 
 
