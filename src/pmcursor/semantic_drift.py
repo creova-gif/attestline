@@ -9,8 +9,10 @@ checked against actual code evidence.
 The pipeline is deliberately citation-first:
 
 1. ``extract_semantic_claims`` deterministically finds normative clauses.
-2. Evidence retrieval scores indexed files by claim-token overlap and pulls
-   bounded line windows — the LLM never searches the repo itself.
+2. Evidence retrieval scores indexed files by claim-token overlap (IDF-
+   weighted) — or, when an ``Embedder`` is configured, blends keyword score
+   with claim/file cosine similarity — and pulls bounded line windows. The
+   LLM never searches the repo itself.
 3. The LLM renders a verdict per claim citing only the provided evidence.
 4. Every citation is verified against the repository (path inside root, file
    exists, line within bounds); rejected citations are reported as
@@ -31,6 +33,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from pmcursor.embeddings import Embedder, EmbedUnavailableError, cosine
 from pmcursor.llm import LLMClient
 from pmcursor.models import (
     EvidenceCitation,
@@ -50,6 +53,11 @@ MAX_EVIDENCE_FILE_BYTES = 256 * 1024
 MAX_EVIDENCE_BLOCKS = 4
 EVIDENCE_WINDOW_LINES = 12
 MAX_EVIDENCE_PROMPT_CHARS = 4000
+EMBED_FILE_WEIGHT = 6.0
+EMBED_MIN_COSINE = 0.20
+MAX_EMBED_TEXT_CHARS = 6000
+EMBED_WINDOW_STRIDE = 6
+MAX_EMBED_WINDOWS = 40
 MAX_CLAIM_TOKENS = 12
 MIN_CLAIM_LEN = 24
 MAX_TOKENS_PER_CLAIM = 900
@@ -207,7 +215,10 @@ def _contract_paths(repo_map: RepoMap) -> dict[str, int]:
 
 
 def _collect_evidence(
-    claim: SpecClaim, repo_map: RepoMap, repo_root: Path
+    claim: SpecClaim,
+    repo_map: RepoMap,
+    repo_root: Path,
+    embedder: Embedder | None = None,
 ) -> list[_EvidenceBlock]:
     """Bounded, IDF-weighted line windows from indexed files.
 
@@ -215,12 +226,19 @@ def _collect_evidence(
     outrank corpus-common ones; files score on path hits (3x), contract
     presence (2x), and content hits (1x); the top files contribute the
     window with the densest claim-token coverage.
+
+    When ``embedder`` is configured, cosine similarity between the claim and
+    each candidate file adds ``EMBED_FILE_WEIGHT * cos`` to the score and can
+    surface files sharing no claim tokens (vocabulary mismatch: "session
+    timeout" vs an implementation using "idle expiry"). Embedding failures
+    degrade to keyword-only scoring for that claim.
     """
     tokens = _claim_tokens(claim.text)
-    if not tokens:
+    if not tokens and embedder is None:
         return []
     root = repo_root.resolve()
     contract_weights = _contract_paths(repo_map)
+    texts: dict[str, str] = {}
     matched: dict[str, set[str]] = {}
     doc_freq: dict[str, int] = dict.fromkeys(tokens, 0)
     for rel in repo_map.indexed_files[:MAX_EVIDENCE_FILES_SCANNED]:
@@ -231,15 +249,16 @@ def _collect_evidence(
         try:
             if candidate.stat().st_size > MAX_EVIDENCE_FILE_BYTES:
                 continue
-            lowered = candidate.read_text(encoding="utf-8").lower()
+            content = candidate.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        hits = {t for t in tokens if t in lowered}
+        texts[rel_norm] = content
+        hits = {t for t in tokens if t in content.lower()}
         if hits:
             matched[rel_norm] = hits
             for t in hits:
                 doc_freq[t] += 1
-    if not matched:
+    if not texts:
         return []
 
     # IDF weighting: tokens appearing in few files (e.g. "throttle") carry
@@ -250,29 +269,64 @@ def _collect_evidence(
         t: math.log((files_scanned + 1) / (doc_freq[t] + 1)) + 1.0
         for t in tokens
     }
-    scored = sorted(
-        (
-            (
-                3 * sum(token_weight[t] for t in hits if t in rel_norm.lower())
-                + 2 * contract_weights.get(rel_norm, 0)
-                + sum(token_weight[t] for t in hits),
-                rel_norm,
+
+    claim_vec: list[float] | None = None
+    file_vecs: dict[str, list[float]] = {}
+    if embedder is not None:
+        try:
+            vectors = embedder.embed(
+                [claim.text]
+                + [
+                    texts[rel][:MAX_EMBED_TEXT_CHARS]
+                    for rel in texts
+                ]
             )
-            for rel_norm, hits in matched.items()
-        ),
-        key=lambda item: -item[0],
-    )
+            claim_vec = vectors[0]
+            file_vecs = {
+                rel: vec for rel, vec in zip(texts, vectors[1:])
+            }
+        except (EmbedUnavailableError, IndexError) as exc:
+            logger.warning(
+                "Embedding retrieval unavailable, using keyword scoring: %s",
+                exc,
+            )
+            embedder = None
+
+    def _score(rel_norm: str, hits: set[str]) -> float:
+        score = (
+            3 * sum(token_weight[t] for t in hits if t in rel_norm.lower())
+            + 2 * contract_weights.get(rel_norm, 0)
+            + sum(token_weight[t] for t in hits)
+        )
+        if claim_vec is not None and rel_norm in file_vecs:
+            score += EMBED_FILE_WEIGHT * cosine(claim_vec, file_vecs[rel_norm])
+        return score
+
+    ranked: list[tuple[float, str, set[str]]] = []
+    for rel_norm in texts:
+        hits = matched.get(rel_norm, set())
+        if not hits and claim_vec is None:
+            continue
+        sim = (
+            cosine(claim_vec, file_vecs[rel_norm])
+            if claim_vec is not None and rel_norm in file_vecs
+            else 0.0
+        )
+        if hits or sim >= EMBED_MIN_COSINE:
+            ranked.append((_score(rel_norm, hits), rel_norm, hits))
+    ranked.sort(key=lambda item: -item[0])
 
     blocks: list[_EvidenceBlock] = []
-    for _, rel_norm in scored:
+    for _, rel_norm, hits in ranked:
         if len(blocks) >= MAX_EVIDENCE_BLOCKS:
             break
-        candidate = (root / rel_norm).resolve()
-        try:
-            lines = candidate.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeDecodeError):
-            continue
-        window = _best_token_window(lines, tokens)
+        lines = texts[rel_norm].splitlines()
+        if hits:
+            window = _best_token_window(lines, tokens)
+        elif claim_vec is not None and embedder is not None:
+            window = _best_embed_window(lines, claim_vec, embedder)
+        else:
+            window = None
         if window is None:
             continue
         start, content = window
@@ -310,6 +364,37 @@ def _best_token_window(
         if hits_in_window > best_hits:
             best_hits = hits_in_window
             best_start = start
+    return best_start, "\n".join(
+        lines[best_start : best_start + EVIDENCE_WINDOW_LINES]
+    )
+
+
+def _best_embed_window(
+    lines: list[str], claim_vec: list[float], embedder: Embedder
+) -> tuple[int, str] | None:
+    """Return the window most similar to the claim by embedding.
+
+    Used for semantic-only files (no claim tokens): strided windows are
+    embedded lazily — only for files already ranked near the top — and the
+    argmax-cosine window wins.
+    """
+    starts = list(range(0, max(len(lines), 1), EMBED_WINDOW_STRIDE))[
+        :MAX_EMBED_WINDOWS
+    ]
+    windows = [
+        "\n".join(lines[i : i + EVIDENCE_WINDOW_LINES]) for i in starts
+    ]
+    try:
+        vecs = embedder.embed(windows)
+    except EmbedUnavailableError:
+        return None
+    best_start = 0
+    best_sim = -1.0
+    for i, vec in zip(starts, vecs):
+        sim = cosine(claim_vec, vec)
+        if sim > best_sim:
+            best_sim = sim
+            best_start = i
     return best_start, "\n".join(
         lines[best_start : best_start + EVIDENCE_WINDOW_LINES]
     )
@@ -422,6 +507,7 @@ def audit_semantic_drift(
     prd_path: str,
     repo_root: Path | None = None,
     llm_client: LLMClient | None = None,
+    embedder: Embedder | None = None,
 ) -> SemanticDriftReport:
     """Judge each extracted spec claim against bounded code evidence."""
     root = repo_root or Path(repo_map.repo_root)
@@ -429,7 +515,7 @@ def audit_semantic_drift(
     claims = extract_semantic_claims(prd_md)
     verdicts: list[SemanticClaimVerdict] = []
     for claim in claims:
-        blocks = _collect_evidence(claim, repo_map, root)
+        blocks = _collect_evidence(claim, repo_map, root, embedder=embedder)
         if llm_client is None:
             verdicts.append(
                 SemanticClaimVerdict(

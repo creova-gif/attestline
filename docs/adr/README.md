@@ -24,3 +24,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [017](017-github-oauth-sso.md) | GitHub OAuth SSO minting org-scoped session tokens |
 | [018](018-sso-member-directory.md) | SSO member directory — sign-ins upsert an org member record |
 | [019](019-postgres-org-registry-backend.md) | PostgreSQL org-registry backend for multi-replica deployments |
+| [020](020-embedding-evidence-retrieval.md) | Embedding-based evidence retrieval for semantic audit |

@@ -77,6 +77,7 @@ from pmcursor.audit_log import (
 )
 from pmcursor.checklists import EdgeCaseChecklist, generate_edge_case_checklist
 from pmcursor.drift import check_spec_drift
+from pmcursor.embeddings import default_embedder
 from pmcursor.feature_flags import (
     FlagAuditReport,
     audit_feature_flags_and_rollout,
@@ -715,6 +716,7 @@ def create_app(
     ) or None
     sso_config = default_sso_config(os.environ, resolved_api_token)
     effective_llm_client = llm_client if llm_client is not None else default_llm_client()
+    effective_embedder = default_embedder()
     effective_github_app = (
         github_app if github_app is not None else default_github_app()
     )
@@ -1099,6 +1101,7 @@ def create_app(
             prd_path=body.prd_path,
             repo_root=repo_path,
             llm_client=client,
+            embedder=effective_embedder,
         )
 
     @fastapi_app.post("/v1/tickets/audit", response_model=TicketSyncReport)

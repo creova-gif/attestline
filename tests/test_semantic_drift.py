@@ -315,3 +315,84 @@ def test_evidence_ranking_prefers_distinctive_token(tmp_path: Path) -> None:
     )
 
     assert report.claims[0].evidence[0].path == "limiter.py"
+
+
+class FakeEmbedder:
+    """Deterministic Embedder stub — markers map texts to vectors."""
+
+    def __init__(self, rules: list[tuple[str, list[float]]]) -> None:
+        self._rules = rules
+        self.calls = 0
+
+    @property
+    def model(self) -> str:
+        return "fake-embed"
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        self.calls += 1
+        out: list[list[float]] = []
+        for text in texts:
+            vec = [0.0] * max(len(v) for _, v in self._rules)
+            for marker, rule_vec in self._rules:
+                if marker in text:
+                    vec = [a + b for a, b in zip(vec, rule_vec)]
+            out.append(vec)
+        return out
+
+
+class BrokenEmbedder:
+    @property
+    def model(self) -> str:
+        return "broken"
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        from pmcursor.embeddings import EmbedUnavailableError
+
+        raise EmbedUnavailableError("endpoint down")
+
+
+def test_embedding_surfaces_token_free_file(tmp_path: Path) -> None:
+    prd = "# Spec\n\n- Sessions must expire after 30 days of inactivity.\n"
+    _write(
+        tmp_path,
+        "src/auth.py",
+        "def enforce():\n    # no claim tokens here\n"
+        + "    idle_ttl = 2592000\n" * 1
+        + "    return kill_session_after(idle_ttl)\n",
+    )
+    # "idle_ttl" and claim's "expire" share the same axis → cosine 1.0, but
+    # the file contains zero claim tokens ("expire", "sessions", "days",
+    # "inactivity" — note "session" ≠ "sessions").
+    embedder = FakeEmbedder(
+        [("expire", [1.0, 0.0]), ("idle_ttl", [1.0, 0.0])]
+    )
+    report = audit_semantic_drift(
+        prd,
+        _repo_map(tmp_path, ["src/auth.py"]),
+        prd_path="PRD.md",
+        repo_root=tmp_path,
+        embedder=embedder,
+    )
+    assert "src/auth.py" in [
+        e.path for e in report.claims[0].evidence
+    ]
+
+
+def test_embedding_failure_falls_back_to_keyword(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "src/payments.py",
+        "RETRY_LIMIT = 3\n" + "\n".join(f"line_{i}" for i in range(20)),
+    )
+    report = audit_semantic_drift(
+        PRD,
+        _repo_map(tmp_path, ["src/payments.py"]),
+        prd_path="PRD.md",
+        repo_root=tmp_path,
+        embedder=BrokenEmbedder(),
+    )
+    # Keyword path still delivers token-matched evidence despite the
+    # embedder failing.
+    assert "src/payments.py" in [
+        e.path for e in report.claims[0].evidence
+    ]

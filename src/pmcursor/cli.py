@@ -20,6 +20,7 @@ from pmcursor.drift import (
     fix_prd_markdown,
     format_drift_report_markdown,
 )
+from pmcursor.embeddings import default_embedder
 from pmcursor.eval_runner import run_eval_benchmark
 from pmcursor.feature_flags import (
     audit_feature_flags_and_rollout,
@@ -993,6 +994,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             prd_path=prd_path.as_posix(),
             repo_root=repo_path.resolve(),
             llm_client=llm_client,
+            embedder=default_embedder(),
         )
         if args.json:
             print(semantic_report.model_dump_json(indent=2))

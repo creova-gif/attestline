@@ -5,6 +5,7 @@ All notable changes to PMCursor are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Embedding-based evidence retrieval for semantic-audit** — `PMCURSOR_EMBED_KEY` (plus optional `PMCURSOR_EMBED_BASE`/`PMCURSOR_EMBED_MODEL`, OpenAI-compatible `/embeddings`: OpenAI, Azure, Ollama, vLLM) upgrades claim→file matching from IDF keyword scoring to a hybrid that adds `cos(claim, file)` to the rank score. Files sharing zero claim tokens (vocabulary mismatch — "session timeout" vs "idle expiry") now surface, with windows picked by argmax window-cosine. Embedding failures degrade to keyword scoring per claim; unset env = unchanged deterministic path. CLI, `/v1/semantic-audit`, and `pmcursor_semantic_audit` all take it via `default_embedder()`. ADR-020.
 - **PostgreSQL org-registry backend** — `PMCURSOR_ORG_BACKEND=postgres` selects `PostgresOrgStore` (`src/pmcursor/pg_tenancy.py`), a shared-database backend for multi-replica/multi-service deployments: same `OrgStore` surface as file/sqlite (orgs, `pmk_` keys with roles, workspace roots, GitHub-org allowlists), per-org `SELECT ... FOR UPDATE` serialization on mutations, indexed key resolution, transparent reconnect. DSN via `PMCURSOR_PG_DSN` or `PMCURSOR_ORG_STORE`; `pmcursor orgs migrate --to postgres --to-store <dsn>` moves existing registries. Requires the `pmcursor[postgres]` extra (`psycopg>=3.2`). CI runs the backend against a real Postgres service. ADR-019.
 
 ### Added
