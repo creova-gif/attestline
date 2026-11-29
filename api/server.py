@@ -337,9 +337,9 @@ def _require_org_admin(
 ) -> None:
     """Like _require_auth but allows deployment admin OR an org-admin key.
 
-    Org-scoped management endpoints (issue/revoke keys, edit roots) accept
-    the deployment admin token, or an org key whose role is 'admin' *and*
-    whose org matches the path's org. Member keys and foreign orgs get 403.
+    Org-scoped management endpoints (issue/revoke keys) accept the
+    deployment admin token, or an org key whose role is 'admin' *and* whose
+    org matches the path's org. Member keys and foreign orgs get 403.
     """
     resolved = _require_auth(
         api_token, authorization, x_pmcursor_token, org_registry
@@ -1345,9 +1345,10 @@ def create_app(
         authorization: str = Header(default="", alias="Authorization"),
         x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
     ) -> OrgView:
-        _require_org_admin(
-            org_id, api_token, authorization, x_pmcursor_token, org_registry
-        )
+        # Roots are the tenant authorization boundary — deployment-admin
+        # only. An org-admin key must not be able to self-grant another
+        # tenant's repositories on a shared deployment.
+        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
         registry = _require_org_registry(org_registry)
         try:
             updated = registry.set_workspace_roots(

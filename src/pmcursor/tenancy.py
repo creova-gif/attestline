@@ -492,18 +492,34 @@ class SQLiteOrgRegistry:
         self._migrate()
 
     def _migrate(self) -> None:
-        """Add columns introduced after the first schema (idempotent)."""
-        columns = {row[1] for row in self._fetchall("PRAGMA table_info(org_keys)")}
-        if "role" not in columns:
+        """Add columns introduced after the first schema (idempotent).
+
+        The check and the ALTER run inside BEGIN IMMEDIATE so two workers
+        opening a pre-role store can't both observe the missing column and
+        race the ALTER (the second would hit 'duplicate column name').
+        """
+        try:
+            self._conn.execute("BEGIN IMMEDIATE")
             try:
-                self._conn.execute(
-                    "ALTER TABLE org_keys"
-                    " ADD COLUMN role TEXT NOT NULL DEFAULT 'member'"
-                )
-            except sqlite3.Error as exc:
-                raise OrgRegistryError(
-                    f"org store {self._store_path} migration failed: {exc}"
-                ) from exc
+                columns = {
+                    row[1]
+                    for row in self._conn.execute(
+                        "PRAGMA table_info(org_keys)"
+                    ).fetchall()
+                }
+                if "role" not in columns:
+                    self._conn.execute(
+                        "ALTER TABLE org_keys"
+                        " ADD COLUMN role TEXT NOT NULL DEFAULT 'member'"
+                    )
+                self._conn.execute("COMMIT")
+            except sqlite3.Error:
+                self._conn.execute("ROLLBACK")
+                raise
+        except sqlite3.Error as exc:
+            raise OrgRegistryError(
+                f"org store {self._store_path} migration failed: {exc}"
+            ) from exc
 
     @property
     def store_path(self) -> Path:

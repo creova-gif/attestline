@@ -414,31 +414,43 @@ export default function ApiAccessView({ active = true }: { active?: boolean }) {
                       </button>
                     </div>
 
-                    <label className="rail-field">
-                      <span>Workspace roots (one per line)</span>
-                      <textarea
-                        className="prd-source"
-                        rows={4}
-                        value={rootsText}
-                        onChange={(e) => {
-                          rootsDirty.current = true;
-                          setRootsText(e.target.value);
-                        }}
-                      />
-                    </label>
-                    <p className="field-note">
-                      Org keys can only index and audit repositories under
-                      these roots. An empty list authenticates but reaches
-                      nothing.
-                    </p>
-                    <button
-                      type="button"
-                      className="btn ghost"
-                      disabled={busy}
-                      onClick={() => void onSaveRoots()}
-                    >
-                      Save roots
-                    </button>
+                    {deploymentAdmin ? (
+                      <>
+                        <label className="rail-field">
+                          <span>Workspace roots (one per line)</span>
+                          <textarea
+                            className="prd-source"
+                            rows={4}
+                            value={rootsText}
+                            onChange={(e) => {
+                              rootsDirty.current = true;
+                              setRootsText(e.target.value);
+                            }}
+                          />
+                        </label>
+                        <p className="field-note">
+                          Org keys can only index and audit repositories
+                          under these roots. An empty list authenticates
+                          but reaches nothing. Roots are the tenant
+                          boundary — only the deployment admin can change
+                          them.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn ghost"
+                          disabled={busy}
+                          onClick={() => void onSaveRoots()}
+                        >
+                          Save roots
+                        </button>
+                      </>
+                    ) : (
+                      <p className="field-note">
+                        Workspace roots are set by the deployment admin —
+                        org admins can issue and revoke keys but cannot
+                        change the tenant boundary.
+                      </p>
+                    )}
                   </>
                 ) : null}
               </>

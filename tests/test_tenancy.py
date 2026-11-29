@@ -722,3 +722,6 @@ def test_sqlite_migrates_store_without_role_column(tmp_path: Path) -> None:
     reg.issue_key("acme", role="admin")
     roles = {k.role for k in reg.get_org("acme").keys}  # type: ignore[union-attr]
     assert roles == {"member", "admin"}
+    # A second registry opening the migrated store sees the column present.
+    reg_b = SQLiteOrgRegistry(db)
+    assert reg_b.get_org("acme").keys[0].role == "member"  # type: ignore[union-attr]

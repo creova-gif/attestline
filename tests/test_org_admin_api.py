@@ -228,7 +228,7 @@ def test_lifecycle_events_land_in_audit_store(tmp_path: Path) -> None:
 
 
 def test_org_admin_key_manages_own_org(tmp_path: Path) -> None:
-    """An org-admin key can issue/revoke/set-roots on its own org only."""
+    """An org-admin key can issue/revoke keys on its own org only."""
     registry = _registry(tmp_path)
     _, admin_key = registry.create_org("Acme", org_id="acme")
     registry.create_org("Beta", org_id="beta")
@@ -239,11 +239,15 @@ def test_org_admin_key_manages_own_org(tmp_path: Path) -> None:
     me = client.get("/v1/whoami", headers=org_admin)
     assert me.json()["role"] == "admin"
 
-    # Org-admin can manage its own org.
+    # Org-admin can manage its own org's keys.
     issued = client.post(
         "/v1/orgs/acme/keys", json={"label": "ci"}, headers=org_admin
     )
     assert issued.status_code == 201
+
+    # But not the tenant boundary — roots are deployment-admin only, so an
+    # org-admin key cannot self-grant another tenant's repositories on a
+    # shared deployment.
     root = str((tmp_path / "repo").resolve())
     (tmp_path / "repo").mkdir()
     put = client.put(
@@ -251,8 +255,7 @@ def test_org_admin_key_manages_own_org(tmp_path: Path) -> None:
         json={"workspace_roots": [root]},
         headers=org_admin,
     )
-    assert put.status_code == 200
-    assert put.json()["workspace_roots"] == [root]
+    assert put.status_code == 403
 
     # But not a foreign org, and never the deployment-level endpoints.
     assert (

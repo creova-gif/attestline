@@ -22,9 +22,12 @@ so every pre-existing store (JSON file and SQLite) loads unmodified.
   `pmcursor orgs issue-key --role {admin,member}`.
 - **Gating:** `_require_org_admin(org_id)` authorizes a caller when it is the
   deployment-admin token **or** an org key with `role=admin` bound to that
-  `org_id`. `POST /v1/orgs/{id}/keys`, `POST .../keys/{key_id}/revoke`, and
-  `PUT .../roots` now use this gate instead of `_require_admin`. Deployment-
-  level endpoints (`GET/POST /v1/orgs`) remain deployment-admin only.
+  `org_id`. `POST /v1/orgs/{id}/keys` and `POST .../keys/{key_id}/revoke`
+  use this gate. `PUT .../roots` stays `_require_admin`: workspace roots are
+  the tenant authorization boundary, and letting an org-admin key rewrite it
+  would let a tenant self-grant another tenant's repositories on a shared
+  deployment. Deployment-level endpoints (`GET/POST /v1/orgs`) remain
+  deployment-admin only.
 - **whoami** reports the presented key's `role` so the UI can split
   deployment-admin, org-admin, and member surfaces.
 - **SQLite:** `org_keys` gains `role TEXT NOT NULL DEFAULT 'member'`; stores
@@ -45,6 +48,11 @@ so every pre-existing store (JSON file and SQLite) loads unmodified.
   delegation, bounded to that org only. Revocation of the last admin key
   locks the org out of self-service until the deployment admin intervenes
   (acceptable: the deployment token is the recovery path).
+- Self-service deliberately excludes workspace-root changes: org admins
+  delegate *credentials within* a tenancy, the deployment admin alone sets
+  *what the tenancy can reach*. A future "grant ceiling" (deployment-admin-
+  approved paths an org admin may activate) could relax this without
+  weakening the boundary.
 - Pre-role SQLite rows read back as `member` — previously all org keys were
   read-only-equivalent, so this preserves the effective access level.
 - The `pmcursor.audit` lifecycle events (`org_key_issued`, `org_key_revoked`,
