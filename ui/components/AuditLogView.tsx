@@ -12,6 +12,10 @@ const KNOWN_EVENTS = [
   "rate_limited",
   "webhook_signature_invalid",
   "audit_log_read",
+  "org_created",
+  "org_key_issued",
+  "org_key_revoked",
+  "org_roots_updated",
 ] as const;
 
 function eventTone(event: string): "d" | "u" | "" {

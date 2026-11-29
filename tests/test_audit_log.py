@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
@@ -87,7 +88,10 @@ def test_empty_store_returns_no_events(tmp_path: Path) -> None:
     assert _store(tmp_path).query() == []
 
 
-def test_endpoint_reports_unconfigured(tmp_path: Path) -> None:
+def test_endpoint_reports_unconfigured(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("PMCURSOR_AUDIT_LOG", raising=False)
     client = TestClient(create_app(api_token="", audit_store=None))
     resp = client.get("/v1/audit-log")
     assert resp.status_code == 200
