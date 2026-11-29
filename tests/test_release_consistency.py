@@ -63,3 +63,25 @@ def test_required_release_files_exist_and_non_empty() -> None:
         assert file_path.is_file(), f"Required release file is missing: {rel_path}"
         content = file_path.read_text(encoding="utf-8").strip()
         assert content, f"Required release file is empty: {rel_path}"
+
+
+def test_changelog_structure() -> None:
+    """CHANGELOG follows Keep-a-Changelog: an [Unreleased] section first,
+    then unique semver version headings (a retitled Unreleased or duplicate
+    version section corrupts the release history)."""
+    import re
+
+    content = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    headings = re.findall(r"^## \[(.+?)\]", content, re.MULTILINE)
+    assert headings, "CHANGELOG has no section headings"
+    assert headings[0] == "Unreleased", (
+        f"First CHANGELOG section must be [Unreleased], got [{headings[0]}]"
+    )
+    versions = headings[1:]
+    assert len(versions) == len(set(versions)), (
+        f"Duplicate CHANGELOG version sections: {versions}"
+    )
+    for version in versions:
+        assert re.fullmatch(r"\d+\.\d+\.\d+", version), (
+            f"CHANGELOG section [{version}] is not a semver heading"
+        )
