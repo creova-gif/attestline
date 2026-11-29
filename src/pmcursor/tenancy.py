@@ -40,8 +40,10 @@ _ORG_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
 DEFAULT_ORG_ID = "default"
 ENV_ORG_STORE = "PMCURSOR_ORG_STORE"
 ENV_ORG_BACKEND = "PMCURSOR_ORG_BACKEND"
+ENV_PG_DSN = "PMCURSOR_PG_DSN"
 BACKEND_FILE = "file"
 BACKEND_SQLITE = "sqlite"
+BACKEND_POSTGRES = "postgres"
 DEFAULT_STORE_PATH = Path(".pmcursor") / "orgs.json"
 
 
@@ -1119,12 +1121,15 @@ def migrate_registry(source: OrgStore, dest: OrgStore) -> int:
 
 
 def org_registry_for_path(
-    store_path: Path, backend: str | None = None
+    store_path: Path | str, backend: str | None = None
 ) -> OrgStore:
     """Build the registry backend for a store path.
 
-    ``backend`` is ``file`` (default) or ``sqlite``; when unset it reads
-    ``PMCURSOR_ORG_BACKEND``. Unknown values raise ``OrgRegistryError``.
+    ``backend`` is ``file`` (default), ``sqlite``, or ``postgres``; when
+    unset it reads ``PMCURSOR_ORG_BACKEND``. For ``postgres`` the path
+    argument is reinterpreted as the connection DSN — pass it as a plain
+    string, since ``Path`` normalization collapses the ``://``. Unknown
+    values raise ``OrgRegistryError``.
     """
     selected = (
         backend
@@ -1132,12 +1137,25 @@ def org_registry_for_path(
         else os.environ.get(ENV_ORG_BACKEND, BACKEND_FILE)
     ).strip().lower()
     if selected == BACKEND_SQLITE:
-        return SQLiteOrgRegistry(store_path)
+        return SQLiteOrgRegistry(
+            store_path if isinstance(store_path, Path) else Path(store_path)
+        )
+    if selected == BACKEND_POSTGRES:
+        # Inline import is the documented exception to the top-of-module
+        # rule: pg_tenancy imports Org/model helpers from this module, so a
+        # top-level import here would be circular. The lazy import also
+        # keeps ``import pmcursor`` psycopg-free for non-postgres users.
+        from .pg_tenancy import PostgresOrgStore
+
+        return PostgresOrgStore(str(store_path))
     if selected in {"", BACKEND_FILE}:
-        return OrgRegistry(store_path)
+        return OrgRegistry(
+            store_path if isinstance(store_path, Path) else Path(store_path)
+        )
     raise OrgRegistryError(
         f"unknown {ENV_ORG_BACKEND} value {selected!r}: "
-        f"expected '{BACKEND_FILE}' or '{BACKEND_SQLITE}'"
+        f"expected '{BACKEND_FILE}', '{BACKEND_SQLITE}',"
+        f" or '{BACKEND_POSTGRES}'"
     )
 
 
@@ -1145,10 +1163,19 @@ def default_org_registry(env: dict[str, str] | None = None) -> OrgStore | None:
     """Build a registry when ``PMCURSOR_ORG_STORE`` is set, else None.
 
     Backend is selected by ``PMCURSOR_ORG_BACKEND`` (``file`` default,
-    ``sqlite`` for multi-writer deployments).
+    ``sqlite`` for multi-writer deployments, ``postgres`` for a shared
+    database). With ``postgres``, the DSN may come from either
+    ``PMCURSOR_PG_DSN`` or ``PMCURSOR_ORG_STORE`` itself.
     """
     environ = env if env is not None else os.environ
+    backend = environ.get(ENV_ORG_BACKEND, "").strip()
     raw = environ.get(ENV_ORG_STORE, "").strip()
+    if backend.lower() == BACKEND_POSTGRES:
+        raw = environ.get(ENV_PG_DSN, "").strip() or raw
     if not raw:
         return None
-    return org_registry_for_path(Path(raw), environ.get(ENV_ORG_BACKEND, "").strip())
+    if backend.lower() == BACKEND_POSTGRES:
+        # Raw string, not Path: Path normalization would collapse the
+        # "://" in the DSN.
+        return org_registry_for_path(raw, backend)
+    return org_registry_for_path(Path(raw), backend)

@@ -10,15 +10,29 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.11", "3.12"]
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: pmcursor-test
+          POSTGRES_DB: pmcursor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       PYTHONPATH: src:.
+      PMCURSOR_TEST_PG_DSN: postgresql://postgres:pmcursor-test@localhost:5432/pmcursor_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
-        run: pip install pytest pytest-cov ruff mypy pydantic fastapi httpx
+        run: pip install pytest pytest-cov ruff mypy pydantic fastapi httpx "psycopg[binary]>=3.2"
       - name: Lint
         run: ruff check src indexer api web evals tests
       - name: Type check

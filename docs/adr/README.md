@@ -23,3 +23,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [016](016-org-key-roles.md) | Roles on org API keys (admin / member) |
 | [017](017-github-oauth-sso.md) | GitHub OAuth SSO minting org-scoped session tokens |
 | [018](018-sso-member-directory.md) | SSO member directory — sign-ins upsert an org member record |
+| [019](019-postgres-org-registry-backend.md) | PostgreSQL org-registry backend for multi-replica deployments |

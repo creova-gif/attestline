@@ -5,6 +5,9 @@ All notable changes to PMCursor are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **PostgreSQL org-registry backend** — `PMCURSOR_ORG_BACKEND=postgres` selects `PostgresOrgStore` (`src/pmcursor/pg_tenancy.py`), a shared-database backend for multi-replica/multi-service deployments: same `OrgStore` surface as file/sqlite (orgs, `pmk_` keys with roles, workspace roots, GitHub-org allowlists), per-org `SELECT ... FOR UPDATE` serialization on mutations, indexed key resolution, transparent reconnect. DSN via `PMCURSOR_PG_DSN` or `PMCURSOR_ORG_STORE`; `pmcursor orgs migrate --to postgres --to-store <dsn>` moves existing registries. Requires the `pmcursor[postgres]` extra (`psycopg>=3.2`). CI runs the backend against a real Postgres service. ADR-019.
+
+### Added
 
 - SQLite org-registry backend (ADR-011): `PMCURSOR_ORG_BACKEND=sqlite` gives a multi-writer-safe store (WAL + busy_timeout) so `WEB_CONCURRENCY>1` is supported with org keys — `run_server` only refuses multiple workers on the file backend now; key resolution is indexed; same `OrgStore` protocol, models, audit events, and `/readyz` probe. `pmcursor orgs --backend` selects it.
 - `pmcursor doctor` reports `github_app_configured`, `org_store_configured`, and `org_store_healthy`.
