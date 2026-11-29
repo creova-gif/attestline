@@ -173,3 +173,49 @@ def test_registry_lifecycle_events_reach_store_via_handler(
     events = store.query(event="org_created")
     assert len(events) == 1
     assert events[0].org_id == "acme"
+
+
+def test_request_id_cannot_forge_org_attribution(tmp_path: Path) -> None:
+    """X-Request-ID containing 'org_id=beta' must not reattribute the event."""
+    store = _store(tmp_path)
+    registry = OrgRegistry(tmp_path / "orgs.json")
+    _, acme_key = registry.create_org("Acme", org_id="acme")
+    client = TestClient(create_app(org_registry=registry, audit_store=store))
+
+    # Org key against an admin-only endpoint → admin_denied for acme, with a
+    # hostile request id trying to move the event under org beta.
+    resp = client.get(
+        "/metrics",
+        headers={
+            "Authorization": f"Bearer {acme_key}",
+            "X-Request-ID": "r org_id=beta",
+        },
+    )
+    assert resp.status_code == 403
+
+    denied = store.query(event="admin_denied")
+    assert len(denied) == 1
+    assert denied[0].org_id == "acme"
+    assert store.query(org_id="beta") == []
+
+
+def test_endpoint_rejects_invalid_since(tmp_path: Path) -> None:
+    client = TestClient(create_app(api_token="", audit_store=_store(tmp_path)))
+    resp = client.get("/v1/audit-log", params={"since": "not-a-timestamp"})
+    assert resp.status_code == 400
+
+
+def test_stores_are_scoped_per_app_instance(tmp_path: Path) -> None:
+    store_a = FileAuditStore(tmp_path / "a.jsonl")
+    store_b = FileAuditStore(tmp_path / "b.jsonl")
+    client_a = TestClient(create_app(api_token="", audit_store=store_a))
+    client_b = TestClient(create_app(api_token="", audit_store=store_b))
+
+    store_a.append("only_in_a", {})
+    assert [
+        e["event"] for e in client_a.get("/v1/audit-log").json()["events"]
+    ] == ["only_in_a"]
+    # App B never sees store A's records — reads are per-app even though
+    # event emission shares the process-global pmcursor.audit handler.
+    b_events = client_b.get("/v1/audit-log").json()["events"]
+    assert all(e["event"] != "only_in_a" for e in b_events)

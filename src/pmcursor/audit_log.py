@@ -50,6 +50,17 @@ def _utcnow() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def _parse_timestamp(value: str) -> datetime | None:
+    """ISO-8601 parse; naive inputs are assumed UTC. None on invalid input."""
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=UTC)
+    return parsed
+
+
 def _stringify_fields(fields: Mapping[str, object]) -> dict[str, str]:
     rendered: dict[str, str] = {}
     for key, value in fields.items():
@@ -109,10 +120,18 @@ class FileAuditStore:
         since: str | None = None,
         limit: int = DEFAULT_LIMIT,
     ) -> list[AuditEvent]:
+        since_dt: datetime | None = None
+        if since is not None:
+            since_dt = _parse_timestamp(since)
+            if since_dt is None:
+                raise ValueError(f"invalid ISO-8601 timestamp: {since!r}")
         if not self._path.exists():
             return []
         with self._lock:
-            raw = self._path.read_bytes()[-MAX_READ_BYTES:]
+            size = self._path.stat().st_size
+            with self._path.open("rb") as handle:
+                handle.seek(max(0, size - MAX_READ_BYTES))
+                raw = handle.read()
         events: list[AuditEvent] = []
         for line in raw.decode("utf-8", errors="replace").splitlines():
             line = line.strip()
@@ -126,8 +145,10 @@ class FileAuditStore:
                 continue
             if event is not None and record.event != event:
                 continue
-            if since is not None and record.timestamp < since:
-                continue
+            if since_dt is not None:
+                record_dt = _parse_timestamp(record.timestamp)
+                if record_dt is None or record_dt < since_dt:
+                    continue
             events.append(record)
         events.reverse()
         return events[:limit]
@@ -157,6 +178,11 @@ def parse_audit_line(message: str) -> tuple[str, dict[str, str]] | None:
         if "=" in token:
             key, _, value = token.partition("=")
             fields[key] = value
+            # First occurrence wins: producers emit trusted fields before
+            # caller-influenced ones (e.g. request_id from X-Request-ID), so
+            # a later duplicate cannot overwrite attribution like org_id.
+            if key not in fields:
+                fields[key] = value
             current_key = key
         elif current_key is not None:
             fields[current_key] += " " + token
@@ -180,4 +206,7 @@ class AuditStoreLogHandler(logging.Handler):
         if parsed is None:
             return
         event, fields = parsed
-        self._store.append(event, fields)
+        try:
+            self._store.append(event, fields)
+        except Exception:  # noqa: BLE001 -- emit must never raise into logging
+            logger.warning("audit store append failed for event=%s", event)

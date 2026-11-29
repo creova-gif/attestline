@@ -127,7 +127,6 @@ _request_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar(
 )
 
 
-_audit_store: AuditStore | None = None
 _audit_log_handler: AuditStoreLogHandler | None = None
 
 
@@ -520,11 +519,10 @@ def create_app(
     audit_store: AuditStore | None = None,
 ) -> FastAPI:
     """Create and configure the PMCursor FastAPI application."""
-    global _audit_store
-    _audit_store = (
+    resolved_audit_store = (
         audit_store if audit_store is not None else default_audit_store()
     )
-    _configure_audit_log_handler(_audit_store)
+    _configure_audit_log_handler(resolved_audit_store)
     fastapi_app = FastAPI(title="PMCursor API")
     cache = repo_cache if repo_cache is not None else RepoIndexCache()
     org_registry = (
@@ -614,7 +612,11 @@ def create_app(
         call_next: Callable[[WebhookRequest], Awaitable[Response]],
     ) -> Response:
         nonlocal total_requests, error_requests, rate_limited_requests
-        incoming_id = request.headers.get("x-request-id", "").strip()
+        # Strip whitespace so a caller cannot inject key=value tokens into
+        # audit-log fields via the request id (e.g. "r org_id=beta").
+        incoming_id = "".join(
+            request.headers.get("x-request-id", "").split()
+        )
         request_id = incoming_id or str(uuid.uuid4())
         request.state.request_id = request_id
         _request_id_ctx.set(request_id)
@@ -1036,17 +1038,20 @@ def create_app(
         caller_org = _require_auth(
             api_token, authorization, x_pmcursor_token, org_registry
         )
-        if _audit_store is None:
+        if resolved_audit_store is None:
             return AuditLogResponse(configured=False, events=[])
         # Tenant callers are scoped to their own org's events; the admin token
         # (or auth-disabled dev mode) may filter on any org.
         scoped_org = caller_org if caller_org is not None else org_id
-        events = _audit_store.query(
-            org_id=scoped_org if scoped_org else None,
-            event=event or None,
-            since=since or None,
-            limit=max(1, min(limit, 500)),
-        )
+        try:
+            events = resolved_audit_store.query(
+                org_id=scoped_org if scoped_org else None,
+                event=event or None,
+                since=since or None,
+                limit=max(1, min(limit, 500)),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         # Reading the security log is itself an auditable event.
         _audit("audit_log_read", org_id=caller_org or "")
         return AuditLogResponse(configured=True, events=events)
