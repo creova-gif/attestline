@@ -5,6 +5,7 @@ import {
   ApiError,
   clearOrgKey,
   getSSOStatus,
+  hasOrgKey,
   getWhoAmI,
   selectSSOOrg,
   setOrgKey,
@@ -23,6 +24,7 @@ export default function SignInView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [keyInput, setKeyInput] = useState("");
+  const [keyStored, setKeyStored] = useState(false);
   const [ssoAuthorizeUrl, setSsoAuthorizeUrl] = useState("");
   const [ssoPreToken, setSsoPreToken] = useState("");
   const [ssoPreOrgs, setSsoPreOrgs] = useState<string[]>([]);
@@ -64,13 +66,19 @@ export default function SignInView({
 
   useEffect(() => {
     if (!active) return;
+    // A minted credential may land before this view activates — re-read
+    // stored-credential state here, not on mount.
+    setKeyStored(hasOrgKey());
     // Consume fragments the OAuth callback left via sessionStorage here, on
     // activation — Workspace's mount effect writes them after this view's
-    // mount effect, so reading on mount would miss them.
+    // mount effect, so reading on mount would miss them. The pre-session
+    // token is read WITHOUT removing it: the unauthenticated gate swaps in a
+    // fresh SignInView instance, and the picker must survive that remount
+    // (and dev-mode double effects). It is removed only by a successful
+    // org selection below.
     try {
       const pre = window.sessionStorage.getItem("pmcursor_sso_pre");
       if (pre) {
-        window.sessionStorage.removeItem("pmcursor_sso_pre");
         const raw = pre.slice(5).split(".")[0];
         const payload = JSON.parse(
           atob(raw.replace(/-/g, "+").replace(/_/g, "/")),
@@ -104,12 +112,14 @@ export default function SignInView({
     const key = keyInput.trim();
     if (!key) return;
     setOrgKey(key);
+    setKeyStored(true);
     setKeyInput("");
     await load();
   };
 
   const signOut = async () => {
     clearOrgKey();
+    setKeyStored(false);
     setWho(null);
     await load();
   };
@@ -125,6 +135,13 @@ export default function SignInView({
       // A minted pms_ session is a member credential — same slot, same
       // Authorization header path as an org key.
       setOrgKey(session.token);
+      setKeyStored(true);
+      // Consumed — the picker does not re-appear on reactivation.
+      try {
+        window.sessionStorage.removeItem("pmcursor_sso_pre");
+      } catch {
+        // storage unavailable — nothing to clear
+      }
       setSsoPreToken("");
       setSsoPreOrgs([]);
       setSsoNotice(`Signed in as ${session.login} (${session.org_id}).`);
@@ -204,6 +221,23 @@ export default function SignInView({
                 </button>
               </div>
             ) : null}
+          </div>
+        ) : null}
+
+        {keyStored && !member ? (
+          <div className="form-row">
+            <p className="field-note">
+              A stored credential is being sent but was not accepted — clear
+              it to sign in again.
+            </p>
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => void signOut()}
+            >
+              Disconnect
+            </button>
           </div>
         ) : null}
 
