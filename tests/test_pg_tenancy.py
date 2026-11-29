@@ -16,7 +16,7 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Self
 
 import pytest
 
@@ -58,13 +58,13 @@ class _FakeConn:
         self.calls.append((sql, params))
         return _FakeCursor()
 
-    def transaction(self) -> Any:
+    def transaction(self) -> Self:
         return self
 
-    def __enter__(self) -> "_FakeConn":
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *exc: Any) -> None:
+    def __exit__(self, *exc: object) -> None:
         pass
 
     def rollback(self) -> None:
