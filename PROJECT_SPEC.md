@@ -3,7 +3,6 @@
 - **Model:** Open-Source CLI/GitHub App + Team SaaS ($29-$49/PM/mo)
 - **Thesis Alignment:** #01 Cursor for Product Managers, #62 Enterprise AI Automation
 - **Full Google Doc Spec:** [PMCursor: Codebase-Aware AI IDE for Product Managers](https://docs.google.com/document/d/1yNfo6zNq6T2POAKWvcUkmFM7yxDONYvYq8_wYpoJuT0/edit?usp=drivesdk&ouid=110227624285917376281)
-- **Portfolio Strategy:** [00 - Startup & Open-Source Cross-Project Strategy](https://docs.google.com/document/d/12Wpg5mMGnjnl2uhMBTOR0QqRzQj8kwfzTLpvLoRuB5Q/edit?usp=drivesdk&ouid=110227624285917376281)
 
 ## 1. Goal & Problem
 Keep PRDs, edge-case checklists, and sprint tickets synced to live Git PRs, AST schemas, and BigQuery/Langfuse telemetry with 100% file-path citations.
