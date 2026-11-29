@@ -139,6 +139,15 @@ class OrgApiKeyView(BaseModel):
     role: Literal["admin", "member"] = "member"
 
 
+class OrgSSOMemberView(BaseModel):
+    """API-safe projection of an SSO member directory entry."""
+
+    subject: str
+    first_seen_at: str
+    last_seen_at: str
+    sign_in_count: int = 1
+
+
 class OrgView(BaseModel):
     """API-safe projection of an org."""
 
@@ -148,6 +157,7 @@ class OrgView(BaseModel):
     keys: list[OrgApiKeyView]
     workspace_roots: list[str]
     github_orgs: list[str] = []
+    sso_members: list[OrgSSOMemberView] = []
 
 
 class OrgListResponse(BaseModel):

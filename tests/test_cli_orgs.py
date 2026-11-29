@@ -44,6 +44,7 @@ def test_orgs_create_list_issue_revoke_flow(
     plain = capsys.readouterr().out
     assert "acme-corp" in plain
     assert "1 sso-org(s)" in plain
+    assert "0 sso-member(s)" in plain
 
     assert main(_orgs(store, "issue-key", "--org-id", "acme-corp", "--label", "ci")) == 0
     out = capsys.readouterr().out
