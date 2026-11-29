@@ -36,6 +36,7 @@ from .tenancy import (
     OrgApiKey,
     OrgRegistryError,
     OrgRole,
+    OrgSSOMember,
     _hash_secret,
     _new_key_record,
     _normalize_github_slug,
@@ -145,6 +146,16 @@ class PostgresOrgStore:
         )
         """,
         """
+        CREATE TABLE IF NOT EXISTS sso_members(
+            org_id TEXT NOT NULL REFERENCES orgs(org_id),
+            subject TEXT NOT NULL,
+            first_seen_at TEXT NOT NULL,
+            last_seen_at TEXT NOT NULL,
+            sign_in_count INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (org_id, subject)
+        )
+        """,
+        """
         CREATE INDEX IF NOT EXISTS idx_org_github_orgs_slug
             ON org_github_orgs(slug)
         """,
@@ -234,7 +245,13 @@ class PostgresOrgStore:
                 raise OrgRegistryError("org store connectivity check failed")
             missing = [
                 table
-                for table in ("orgs", "org_keys", "org_roots", "org_github_orgs")
+                for table in (
+                    "orgs",
+                    "org_keys",
+                    "org_roots",
+                    "org_github_orgs",
+                    "sso_members",
+                )
                 if self._fetchone(
                     "SELECT 1 FROM information_schema.tables"
                     " WHERE table_schema = 'public' AND table_name = %s",
@@ -279,6 +296,19 @@ class PostgresOrgStore:
                 (org_id,),
             )
         ]
+        sso_members = [
+            OrgSSOMember(
+                subject=row[0],
+                first_seen_at=row[1],
+                last_seen_at=row[2],
+                sign_in_count=row[3],
+            )
+            for row in self._fetchall(
+                "SELECT subject, first_seen_at, last_seen_at, sign_in_count"
+                " FROM sso_members WHERE org_id = %s ORDER BY subject",
+                (org_id,),
+            )
+        ]
         return Org(
             org_id=org_id,
             name=name,
@@ -286,6 +316,7 @@ class PostgresOrgStore:
             keys=keys,
             workspace_roots=roots,
             github_orgs=github_orgs,
+            sso_members=sso_members,
         )
 
     def _require_org(self, org_id: str) -> tuple[str, str, str]:
@@ -363,6 +394,19 @@ class PostgresOrgStore:
                             "INSERT INTO org_github_orgs(org_id, slug)"
                             " VALUES (%s, %s)",
                             (org.org_id, slug),
+                        )
+                    for member in org.sso_members:
+                        self._conn.execute(
+                            "INSERT INTO sso_members"
+                            "(org_id, subject, first_seen_at, last_seen_at,"
+                            " sign_in_count) VALUES (%s, %s, %s, %s, %s)",
+                            (
+                                org.org_id,
+                                member.subject,
+                                member.first_seen_at,
+                                member.last_seen_at,
+                                member.sign_in_count,
+                            ),
                         )
             except Exception as exc:
                 if _is_unique_violation(exc):
@@ -589,6 +633,31 @@ class PostgresOrgStore:
             org_id,
             ",".join(wanted),
         )
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def record_sso_sign_in(self, org_id: str, subject: str) -> Org:
+        """Upsert the SSO member directory entry for ``subject``."""
+        now = _utcnow()
+        with self._lock:
+            self._ensure_conn()
+            self._require_org(org_id)
+            try:
+                self._conn.execute(
+                    "INSERT INTO sso_members"
+                    "(org_id, subject, first_seen_at, last_seen_at,"
+                    " sign_in_count) VALUES (%s, %s, %s, %s, 1)"
+                    " ON CONFLICT(org_id, subject) DO UPDATE SET"
+                    " last_seen_at = excluded.last_seen_at,"
+                    " sign_in_count = sso_members.sign_in_count + 1",
+                    (org_id, subject, now, now),
+                )
+            except Exception as exc:
+                raise OrgRegistryError(
+                    f"record_sso_sign_in failed: {exc}"
+                ) from exc
         org = self.get_org(org_id)
         if org is None:
             raise OrgRegistryError(f"org {org_id!r} does not exist")

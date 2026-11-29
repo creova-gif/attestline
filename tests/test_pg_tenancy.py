@@ -97,7 +97,13 @@ def pg_store() -> Iterator[PostgresOrgStore]:
     store = PostgresOrgStore(_dsn())
     yield store
     # The test DSN is dedicated; clear every table so reruns are clean.
-    for table in ("org_github_orgs", "org_roots", "org_keys", "orgs"):
+    for table in (
+        "sso_members",
+        "org_github_orgs",
+        "org_roots",
+        "org_keys",
+        "orgs",
+    ):
         store._conn.execute(f"DELETE FROM {table}")
     store.close()
 
@@ -234,6 +240,25 @@ def test_pg_github_orgs_allowlist(pg_store: PostgresOrgStore) -> None:
 
 def test_pg_verify(pg_store: PostgresOrgStore) -> None:
     pg_store.verify()
+
+
+def test_pg_record_sso_sign_in_upserts(pg_store: PostgresOrgStore) -> None:
+    pg_store.create_org("acme")
+    org = pg_store.record_sso_sign_in("acme", "octocat")
+    member = org.sso_members[0]
+    assert member.subject == "octocat"
+    assert member.sign_in_count == 1
+    assert member.first_seen_at == member.last_seen_at
+
+    org = pg_store.record_sso_sign_in("acme", "octocat")
+    member = org.sso_members[0]
+    assert member.sign_in_count == 2
+    assert member.last_seen_at >= member.first_seen_at
+
+    pg_store.record_sso_sign_in("acme", "hubot")
+    org = pg_store.record_sso_sign_in("acme", "octocat")
+    assert [m.subject for m in org.sso_members] == ["hubot", "octocat"]
+    assert org.sso_members[1].sign_in_count == 3
 
 
 def test_pg_store_path_redacts_password(pg_store: PostgresOrgStore) -> None:
