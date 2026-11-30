@@ -854,3 +854,53 @@ def test_quota_and_record_metered_request(tmp_path: Path) -> None:
             reg.set_monthly_quota("acme", -1)
         with pytest.raises(OrgRegistryError):
             reg.set_monthly_quota("ghost", 10)
+
+
+def test_resolve_key_metered_returns_assigned_slot(tmp_path: Path) -> None:
+    """Enforcement needs the slot the request's own increment took — a
+    re-read can absorb a competitor's count and deny the wrong request."""
+    for reg in (_registry(tmp_path), _sqlite_registry(tmp_path)):
+        _, key = reg.create_org("Acme", org_id="acme")
+        assert reg.resolve_key_metered(key) == ("acme", 1)
+        assert reg.resolve_key_metered(key) == ("acme", 2)
+        assert reg.resolve_key_metered("pmk_bogus_key") == (None, 0)
+        assert reg.resolve_key_metered(key, record_use=False) == ("acme", 0)
+        assert reg.record_metered_request("acme") == 3
+        assert reg.record_metered_request("ghost") == 0
+
+
+def test_file_registry_reloads_external_writes(tmp_path: Path) -> None:
+    """A running server's OrgRegistry must see `pmcursor orgs` CLI writes —
+    otherwise its next save would clobber them (quota, roots, keys)."""
+    store = tmp_path / "orgs.json"
+    server_reg = OrgRegistry(store)
+    server_reg.create_org("Acme", org_id="acme")
+
+    cli_reg = OrgRegistry(store)  # a second process's view
+    cli_reg.set_monthly_quota("acme", 7)
+
+    org = server_reg.get_org("acme")
+    assert org is not None and org.monthly_request_quota == 7
+    # And the server's next metered save doesn't clobber the CLI write.
+    api_key = cli_reg.issue_key("acme")
+    server_reg.resolve_key(api_key)
+    org = server_reg.get_org("acme")
+    assert org is not None and org.monthly_request_quota == 7
+
+
+def test_file_metered_save_failure_rolls_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failed _save must not leave the in-memory counter inflated —
+    the store and the registry would disagree on the next request."""
+    reg = _registry(tmp_path)
+    reg.create_org("Acme", org_id="acme")
+
+    def _broken_save() -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(reg, "_save", _broken_save)
+    with pytest.raises(OSError):
+        reg.record_metered_request("acme")
+    org = reg.get_org("acme")
+    assert org is not None and org.usage_count == 0

@@ -737,25 +737,30 @@ class PostgresOrgStore:
             raise OrgRegistryError(f"org {org_id!r} does not exist")
         return org
 
-    def _meter_request(self, org_id: str) -> None:
+    def _meter_request(self, org_id: str) -> int:
         # Single-statement metered-use counter: resets on the first use
-        # of a new UTC month, else increments.
-        self._conn.execute(
+        # of a new UTC month, else increments. RETURNING makes the
+        # assigned slot atomic — cross-connection races can't leak a
+        # competitor's count into this request's enforcement check.
+        row = self._conn.execute(
             "UPDATE orgs SET"
             " usage_period = %s,"
             " usage_count = CASE"
             "   WHEN usage_period != %s THEN 1"
             "   ELSE usage_count + 1 END"
-            " WHERE org_id = %s",
+            " WHERE org_id = %s"
+            " RETURNING usage_count",
             (_usage_period(), _usage_period(), org_id),
-        )
+        ).fetchone()
+        return int(row[0]) if row is not None else 0
 
-    def record_metered_request(self, org_id: str) -> None:
-        """Increment the org's monthly metered-request counter."""
+    def record_metered_request(self, org_id: str) -> int:
+        """Increment the org's monthly metered-request counter; returns the
+        assigned slot count (0 for unknown orgs)."""
         with self._lock:
             self._ensure_conn()
             try:
-                self._meter_request(org_id)
+                return self._meter_request(org_id)
             except Exception as exc:
                 raise OrgRegistryError(
                     f"record_metered_request failed: {exc}"
@@ -782,19 +787,19 @@ class PostgresOrgStore:
         logger.info("event=org_key_revoked org_id=%s key_id=%s", org_id, key_id)
         return True
 
-    def resolve_key(
+    def resolve_key_metered(
         self, token: str, *, record_use: bool = True
-    ) -> str | None:
-        """Resolve a presented ``pmk_`` key to its org id, or None.
+    ) -> tuple[str | None, int]:
+        """Resolve + meter; returns ``(org_id, assigned_usage_count)``.
 
-        Revoked keys never resolve. On success the key's ``last_used_at`` is
-        stamped — the metering hook the SaaS layer builds on. Pass
-        ``record_use=False`` for read-only lookups (e.g. rate-limit bucketing)
-        that must not write the store.
+        ``assigned_usage_count`` is the slot this request's own increment
+        took in the org's monthly counter (0 when the token doesn't
+        resolve or ``record_use=False``) — the race-precise value quota
+        enforcement must check, not a re-read of the org.
         """
         parsed = _parse_key(token.strip())
         if parsed is None:
-            return None
+            return None, 0
         key_id, secret = parsed
         presented_hash = _hash_secret(secret)
         with self._lock:
@@ -805,17 +810,30 @@ class PostgresOrgStore:
                 (key_id,),
             )
             if row is None or row[2] or not hmac.compare_digest(row[1], presented_hash):
-                return None
+                return None, 0
+            assigned = 0
             if record_use:
                 try:
                     self._conn.execute(
                         "UPDATE org_keys SET last_used_at = %s WHERE key_id = %s",
                         (_utcnow(), key_id),
                     )
-                    self._meter_request(str(row[0]))
+                    assigned = self._meter_request(str(row[0]))
                 except Exception as exc:
                     raise OrgRegistryError(f"resolve_key failed: {exc}") from exc
-            return str(row[0])
+            return str(row[0]), assigned
+
+    def resolve_key(
+        self, token: str, *, record_use: bool = True
+    ) -> str | None:
+        """Resolve a presented ``pmk_`` key to its org id, or None.
+
+        Revoked keys never resolve. On success the key's ``last_used_at`` is
+        stamped — the metering hook the SaaS layer builds on. Pass
+        ``record_use=False`` for read-only lookups (e.g. rate-limit bucketing)
+        that must not write the store.
+        """
+        return self.resolve_key_metered(token, record_use=record_use)[0]
 
     def close(self) -> None:
         """Close the connection (test teardown; not part of the protocol)."""

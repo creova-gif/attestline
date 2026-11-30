@@ -317,11 +317,11 @@ def _require_auth(
     ):
         return None
     if org_registry is not None:
-        org_id = org_registry.resolve_key(
+        org_id, assigned = org_registry.resolve_key_metered(
             _presented_token(authorization, x_pmcursor_token)
         )
         if org_id is not None:
-            _enforce_quota_for_org(org_registry.get_org(org_id))
+            _enforce_quota_for_org(assigned, org_registry.get_org(org_id))
             return org_id
     presented = _presented_token(authorization, x_pmcursor_token)
     if presented.startswith(f"{SESSION_PREFIX}_"):
@@ -345,12 +345,15 @@ def _require_auth(
                 # Sessions meter like key-authenticated requests — an SSO
                 # member's traffic counts toward the org's monthly quota.
                 # Metering is best-effort: a counter write failure must not
-                # deny the request, but enforcement still applies.
+                # deny the request, and enforcement skips on it (fail-open).
                 try:
-                    org_registry.record_metered_request(org.org_id)
+                    assigned = org_registry.record_metered_request(org.org_id)
                 except (OSError, OrgRegistryError):
                     _audit("metering_failed", org_id=org.org_id)
-                _enforce_quota_for_org(org_registry.get_org(org.org_id))
+                    assigned = 0
+                _enforce_quota_for_org(
+                    assigned, org_registry.get_org(org.org_id)
+                )
                 return session.org_id
     if resolved_token or org_registry is not None:
         _audit(
@@ -361,17 +364,19 @@ def _require_auth(
     return None
 
 
-def _enforce_quota_for_org(org: Org | None) -> None:
-    """429 when the org exceeded its monthly metered-request quota.
+def _enforce_quota_for_org(assigned: int, org: Org | None) -> None:
+    """429 when this request's assigned usage slot exceeds the quota.
 
-    The counter is stamped inside ``resolve_key`` before this check, so the
-    first over-quota request is the one denied (``usage_count > quota``).
-    ``None`` org = registry deleted mid-request — let the request through;
-    quota enforcement is not an auth boundary.
+    ``assigned`` is the counter slot the request's own metered increment
+    took — race-precise, unlike re-reading ``org.usage_count``: two
+    requests splitting the last slot can't both see the other's increment
+    and both get denied. ``None`` org = deleted mid-request, ``0`` =
+    unmetered (key path with ``record_use=False`` or a failed session
+    write) — quota is never an auth or availability boundary (fail-open).
     """
-    if org is None or org.monthly_request_quota <= 0:
+    if org is None or org.monthly_request_quota <= 0 or assigned <= 0:
         return
-    if org.usage_count > org.monthly_request_quota:
+    if assigned > org.monthly_request_quota:
         _audit(
             "quota_exceeded",
             org_id=org.org_id,

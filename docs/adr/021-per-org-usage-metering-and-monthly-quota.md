@@ -29,9 +29,13 @@ file fields, SQLite columns, Postgres columns, each with transparent
   requests (the same counter, minus the key stamp); `_require_auth` calls it
   for verified `pms_` sessions — sessions enforce *and* count, no bypass.
 - `_enforce_quota_for_org` runs inside `_require_auth` after credential
-  resolution: `usage_count > quota` → `429 Monthly request quota exceeded`
-  plus a `quota_exceeded` audit event. The counter is stamped *before* the
-  check, so request `quota+1` is the first denied.
+  resolution on the *assigned* slot (`resolve_key_metered` /
+  `record_metered_request` return the count this request's own increment
+  took — `UPDATE ... RETURNING` on SQL, the `_metered` result on file):
+  `assigned > quota` → `429 Monthly request quota exceeded` plus a
+  `quota_exceeded` audit event. Request `quota+1` is the first denied;
+  checking the assigned slot (not a re-read) means two requests splitting
+  the last slot can't both see the other's increment and both get denied.
 - `PUT /v1/orgs/{id}/quota` and `orgs set-quota` are deployment-admin only —
   the quota is billing policy, not something a tenant may raise on itself.
 
@@ -50,10 +54,12 @@ file fields, SQLite columns, Postgres columns, each with transparent
 Metering is **best-effort, fail-open**: a counter write failure on the
 session path audits `metering_failed` and still serves the request —
 quota enforcement must never be an availability boundary, matching the
-`sso_member_record_failed` posture. The single-statement `CASE` counter and
-the meter-then-check ordering can under-enforce under extreme concurrency
-(two requests racing the same count both pass) — acceptable for a monthly
-billing cap; the quota is a soft ceiling, not a rate limiter. Quota and
-usage survive `orgs migrate` across backends (`import_org` carries the
-fields), and `usage_count` drifts visible in `OrgView`/`orgs show` are the
-intended operator surface — no separate usage API is needed at this layer.
+`sso_member_record_failed` posture (file-backend saves roll back the
+in-memory increment so store and registry cannot disagree). The file
+backend re-reads the store when another process rewrote it
+((mtime, size) stamp), so `pmcursor orgs` CLI writes are not clobbered
+by a running server's next save — sqlite/postgres read live rows and
+never had this window. Quota and usage survive `orgs migrate` across
+backends (`import_org` carries the fields), and `usage_count` drifts
+visible in `OrgView`/`orgs show` are the intended operator surface —
+no separate usage API is needed at this layer.
