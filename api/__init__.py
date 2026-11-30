@@ -254,6 +254,19 @@ class ArtifactCreateRequest(BaseModel):
     org_id: str | None = None  # deployment-admin only; org keys bind their own
 
 
+class ExperimentReportResponse(BaseModel):
+    artifact_id: str
+    title: str
+    kind: str
+    status: str
+    flag_key: str | None = None
+    flag_sites: list[str] = Field(default_factory=list)
+    metrics: list[str] = Field(default_factory=list)
+    metrics_indexed: list[str] = Field(default_factory=list)
+    metrics_missing: list[str] = Field(default_factory=list)
+    detail: str = ""
+
+
 class ReadinessReportResponse(BaseModel):
     artifact_id: str
     title: str

@@ -33,3 +33,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [026](026-priority-scoring.md) | Priority scoring — declared RICE on read, honest missing factors |
 | [027](027-link-freshness.md) | Link freshness — staleness reported per-link, stamps never auto-mutated |
 | [028](028-release-readiness.md) | Release readiness — per-requirement evidence verdicts composed from freshness + scoring |
+| [029](029-experiment-binding.md) | Experiment binding — declared flags/metrics verified against repo call sites and telemetry index |
