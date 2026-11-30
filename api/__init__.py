@@ -254,6 +254,15 @@ class ArtifactCreateRequest(BaseModel):
     org_id: str | None = None  # deployment-admin only; org keys bind their own
 
 
+class ReadinessReportResponse(BaseModel):
+    artifact_id: str
+    title: str
+    kind: str
+    verdict: str
+    requirements: list[dict[str, Any]]
+    counts: dict[str, int] = Field(default_factory=dict)
+
+
 class ArtifactFreshnessResponse(BaseModel):
     links: list[dict[str, Any]]
     counts: dict[str, int] = Field(default_factory=dict)

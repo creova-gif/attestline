@@ -55,6 +55,7 @@ from pmcursor.publisher import (
     publish_jira_comment,
     publish_linear_comment,
 )
+from pmcursor.readiness import compute_readiness
 from pmcursor.release_notes import (
     compute_scope_coverage,
     generate_release_notes_and_coverage,
@@ -1695,6 +1696,60 @@ def main(argv: Sequence[str] | None = None) -> int:
                             + f"\t{r.verified_links}/{r.link_count} verified"
                         )
                         print(line)
+                return 0
+            if args.action == "readiness":
+                if not args.artifact_id:
+                    print(
+                        "Error: --artifact-id is required for readiness.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                rart = astore.get_artifact(org_id, args.artifact_id)
+                if rart is None:
+                    print(
+                        f"Error: artifact {args.artifact_id!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                rmap2: RepoMap | None = None
+                rroot2: Path | None = None
+                if args.repo_root:
+                    rroot2 = Path(args.repo_root).resolve()
+                    if not rroot2.is_dir():
+                        print(
+                            f"Error: repo root {args.repo_root!r} not found.",
+                            file=sys.stderr,
+                        )
+                        return 2
+                    rmap2 = index_repository(rroot2)
+                rdy = compute_readiness(
+                    astore,
+                    org_id,
+                    rart,
+                    repo_map=rmap2,
+                    repo_root=rroot2,
+                )
+                if args.json:
+                    print(json.dumps(rdy.model_dump(mode="json"), indent=2))
+                else:
+                    print(
+                        f"{rdy.artifact_id}\t{rdy.kind}\t"
+                        f"{rdy.verdict}\t{rdy.counts}"
+                    )
+                    for rq in rdy.requirements:
+                        ev = (
+                            f"v{rq.verified_links} s{rq.stale_links} "
+                            f"i{rq.inferred_links}"
+                        )
+                        score = (
+                            f" score={rq.score}"
+                            if rq.score is not None
+                            else " score=-"
+                        )
+                        print(
+                            f"  {rq.artifact_id}\t{rq.status}\t{ev}{score}"
+                            f"\t{rq.title}"
+                        )
                 return 0
             if args.action == "freshness":
                 if not args.artifact_id:

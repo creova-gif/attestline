@@ -66,6 +66,7 @@ from api import (
     OrgSSOMemberView,
     OrgView,
     PublishCommentRequest,
+    ReadinessReportResponse,
     ReleaseNotesRequest,
     SemanticAuditRequest,
     SSOSelectRequest,
@@ -141,6 +142,7 @@ from pmcursor.publisher import (
     publish_jira_comment,
     publish_linear_comment,
 )
+from pmcursor.readiness import compute_readiness
 from pmcursor.release_notes import (
     ReleaseNotesReport,
     compute_scope_coverage,
@@ -1791,6 +1793,44 @@ def create_app(
             reverse=True,
         )
         return ArtifactScoresResponse(scores=scored)
+
+    @fastapi_app.get(
+        "/v1/artifacts/{artifact_id}/readiness",
+        response_model=ReadinessReportResponse,
+    )
+    def artifact_readiness_endpoint(
+        artifact_id: str,
+        repo_root: str | None = None,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ReadinessReportResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        art = store.get_artifact(org, artifact_id)
+        if art is None:
+            raise HTTPException(status_code=404, detail="Artifact not found")
+        rmap: RepoMap | None = None
+        rpath: Path | None = None
+        if repo_root:
+            rpath = _resolve_allowed_repo_root(
+                repo_root, allowed_workspace_root, resolved, org_registry
+            )
+            rmap = cache.get_or_index(rpath, scope=org or "")
+        report = compute_readiness(
+            store, org, art, repo_map=rmap, repo_root=rpath
+        )
+        return ReadinessReportResponse(
+            artifact_id=report.artifact_id,
+            title=report.title,
+            kind=report.kind,
+            verdict=report.verdict,
+            requirements=[
+                r.model_dump() for r in report.requirements
+            ],
+            counts=report.counts,
+        )
 
     @fastapi_app.get(
         "/v1/artifacts/{artifact_id}/freshness",

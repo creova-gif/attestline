@@ -844,13 +844,15 @@ def build_parser() -> argparse.ArgumentParser:
             "score",
             "scores",
             "freshness",
+            "readiness",
         ],
         help="create: add an artifact; list: filter by kind/product; "
         "show: one artifact with links; update: edit title/body/product/attrs; "
         "link/unlink: manage evidence links; delete: remove an artifact; "
         "ingest: parse a feedback file into source artifacts; "
         "score: RICE score for one artifact; scores: ranked leaderboard; "
-        "freshness: re-check verified links against the repo",
+        "freshness: re-check verified links against the repo; "
+        "readiness: release readiness across linked requirements",
     )
     artifacts_parser.add_argument(
         "--store",
