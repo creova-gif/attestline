@@ -816,6 +816,109 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit JSON output",
     )
 
+    artifacts_parser = subparsers.add_parser(
+        "artifacts",
+        help="Manage org-owned product artifacts (feedback, requirements, decisions).",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m pmcursor.cli artifacts create --org-id acme "
+            "--kind source --title 'Churn risk from billing page'\n"
+            "  python3 -m pmcursor.cli artifacts list --org-id acme --kind requirement\n"
+            "  python3 -m pmcursor.cli artifacts link --org-id acme "
+            "--artifact-id REQ-a1b2c3 --link-kind artifact --ref OPP-d4e5f6\n"
+            "  python3 -m pmcursor.cli artifacts show --org-id acme --artifact-id REQ-a1b2c3 --json"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    artifacts_parser.add_argument(
+        "action",
+        choices=["create", "list", "show", "update", "link", "unlink", "delete"],
+        help="create: add an artifact; list: filter by kind/product; "
+        "show: one artifact with links; update: edit title/body/product/attrs; "
+        "link/unlink: manage evidence links; delete: remove an artifact",
+    )
+    artifacts_parser.add_argument(
+        "--store",
+        default=None,
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
+        ".pmcursor/artifacts.json); for the postgres backend this is the DSN",
+    )
+    artifacts_parser.add_argument(
+        "--backend",
+        choices=["file", "sqlite", "postgres"],
+        default=None,
+        help="Artifact store backend (default: PMCURSOR_ARTIFACT_BACKEND, "
+        "then PMCURSOR_ORG_BACKEND, then file; with postgres --store is a DSN)",
+    )
+    artifacts_parser.add_argument(
+        "--org-id",
+        default=None,
+        help="Owning organization id (default: PMCURSOR_ORG_ID or 'default')",
+    )
+    artifacts_parser.add_argument(
+        "--artifact-id",
+        default="",
+        help="Artifact id (show/update/link/unlink/delete actions)",
+    )
+    artifacts_parser.add_argument(
+        "--kind",
+        choices=[
+            "source",
+            "insight",
+            "opportunity",
+            "requirement",
+            "roadmap_item",
+            "experiment",
+            "release",
+            "decision",
+        ],
+        default=None,
+        help="Artifact kind (create; list filter)",
+    )
+    artifacts_parser.add_argument(
+        "--title",
+        default="",
+        help="Artifact title (create/update)",
+    )
+    artifacts_parser.add_argument(
+        "--body",
+        default=None,
+        help="Artifact body text (create/update)",
+    )
+    artifacts_parser.add_argument(
+        "--product",
+        default=None,
+        help="Product/workspace slug (create/update; list filter)",
+    )
+    artifacts_parser.add_argument(
+        "--attr",
+        action="append",
+        default=[],
+        help="Kind-specific attribute as key=value (create/update; repeatable)",
+    )
+    artifacts_parser.add_argument(
+        "--link-kind",
+        choices=["artifact", "contract", "telemetry", "external"],
+        default=None,
+        help="Evidence link kind (link/unlink actions)",
+    )
+    artifacts_parser.add_argument(
+        "--ref",
+        default="",
+        help="Evidence link target — artifact id, file:line, event name, URL "
+        "(link/unlink actions)",
+    )
+    artifacts_parser.add_argument(
+        "--note",
+        default="",
+        help="Evidence link note (link action)",
+    )
+    artifacts_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit JSON output",
+    )
+
     audit_parser = subparsers.add_parser(
         "audit",
         help="Query the persisted audit log (PMCURSOR_AUDIT_LOG store).",

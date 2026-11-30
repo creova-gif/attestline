@@ -87,6 +87,13 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `PUT` | `/v1/orgs/{id}/roots` | Admin | Atomically replace the org's workspace-root list (the tenant boundary) | `OrgView` (JSON) |
 | `PUT` | `/v1/orgs/{id}/github-orgs` | Admin | Atomically replace the org's GitHub-org SSO allowlist | `OrgView` (JSON) |
 | `PUT` | `/v1/orgs/{id}/quota` | Admin | Set the org's monthly metered-request quota (`0` = unlimited) | `OrgView` (JSON) |
+| `GET` | `/v1/artifacts` | Token | List the caller's org artifacts (`kind`, `product` filters; admin may pass `org_id`) — requires `PMCURSOR_ARTIFACT_STORE`/backend env or an org registry | `ArtifactListResponse` (JSON) |
+| `POST` | `/v1/artifacts` | Token | Create an artifact (`kind`, `title`, `body`, `product`, `attrs`, `links`; admin-only `org_id` field) | `ArtifactView` (JSON) |
+| `GET` | `/v1/artifacts/{id}` | Token | One artifact with its evidence links (org-scoped) | `ArtifactView` (JSON) |
+| `PATCH` | `/v1/artifacts/{id}` | Token | Update `title`/`body`/`product`/`attrs` | `ArtifactView` (JSON) |
+| `DELETE` | `/v1/artifacts/{id}` | Token | Delete an artifact (links cascade) | 204 |
+| `POST` | `/v1/artifacts/{id}/links` | Token | Add an evidence link (`kind`, `ref`, `note`); re-adding the same `(kind, ref)` dedupes | `ArtifactView` (JSON) |
+| `DELETE` | `/v1/artifacts/{id}/links/{kind}/{ref}` | Token | Remove an evidence link | `ArtifactView` (JSON) |
 | `GET` | `/v1/audit-log` | Token | Read persisted security events (`event`, `org_id`, `since`, `limit` filters); org credentials are scoped to their own events; requires `PMCURSOR_AUDIT_LOG` | `AuditLogResponse` (JSON) |
 | `POST` | `/v1/webhooks/github` | HMAC | Handle GitHub webhook events (`ping`, `pull_request`, `merge_group`, `check_run`, installation lifecycle, or `PRImpactReport` audit). When a `GitHubAppAuth` is configured, eligible events queue a background drift audit that posts a check run via the installation token; failures also upsert a marker comment on the PR (`PMCURSOR_GITHUB_APP_AUTO_RUN=0` / `PMCURSOR_GITHUB_APP_PR_COMMENTS=0` to disable) | `PRImpactReport` / JSON |
 | `POST` | `/v1/webhooks/linear` | HMAC | Handle Linear issue webhooks and return a `TicketSyncReport` | `TicketSyncReport` / JSON |

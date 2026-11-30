@@ -14,6 +14,13 @@ from pydantic import ValidationError
 
 from api import OrgDashboardSummary, compute_pr_impact
 from pmcursor._cli_parser import CLI_EPILOG, build_parser
+from pmcursor.artifacts import (
+    ENV_ARTIFACT_BACKEND,
+    ENV_ARTIFACT_STORE,
+    ArtifactStoreError,
+    EvidenceLink,
+    artifact_store_for_path,
+)
 from pmcursor.audit_log import FileAuditStore, default_audit_store
 from pmcursor.checklists import generate_edge_case_checklist
 from pmcursor.drift import (
@@ -60,6 +67,7 @@ from pmcursor.telemetry_connectors import (
 )
 from pmcursor.telemetry_verify import verify_telemetry_samples
 from pmcursor.tenancy import (
+    DEFAULT_ORG_ID,
     DEFAULT_STORE_PATH,
     ENV_ORG_BACKEND,
     ENV_ORG_STORE,
@@ -1334,6 +1342,210 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"Revoked key {args.key_id}")
                 return 0
         except OrgRegistryError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        return 2
+
+    if args.command == "artifacts":
+        art_backend = (
+            args.backend
+            or os.environ.get(ENV_ARTIFACT_BACKEND, "")
+            or os.environ.get(ENV_ORG_BACKEND, "")
+        ).strip().lower() or "file"
+        store_arg = (
+            args.store
+            if args.store is not None
+            else os.environ.get(ENV_ARTIFACT_STORE, "")
+        )
+        if not store_arg and art_backend == "postgres":
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
+                ENV_ORG_STORE, ""
+            )
+        store_path = (
+            store_arg
+            if art_backend == "postgres"
+            else Path(store_arg) if store_arg else None
+        )
+        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (
+            DEFAULT_ORG_ID
+        )
+        try:
+            astore = artifact_store_for_path(store_path, art_backend)
+        except ArtifactStoreError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+
+        def _emit(art: Any) -> None:
+            if args.json:
+                print(json.dumps(art.model_dump(mode="json"), indent=2))
+            else:
+                print(
+                    f"{art.artifact_id}\t{art.kind}\t{art.title}"
+                    + (f"\t[{art.product}]" if art.product else "")
+                )
+                for link in art.links:
+                    verified = " (verified)" if link.verified_at else ""
+                    print(f"  {link.kind}: {link.ref}{verified}")
+
+        def _parse_attrs() -> dict[str, str] | None:
+            if not args.attr:
+                return None
+            out: dict[str, str] = {}
+            for pair in args.attr:
+                if "=" not in pair:
+                    print(
+                        f"Error: --attr expects key=value, got {pair!r}.",
+                        file=sys.stderr,
+                    )
+                    return None
+                k, v = pair.split("=", 1)
+                out[k.strip()] = v
+            return out
+
+        try:
+            if args.action == "create":
+                if not args.kind or not args.title.strip():
+                    print(
+                        "Error: --kind and --title are required for the "
+                        "create action.\n"
+                        "  Try: python3 -m pmcursor.cli artifacts create "
+                        "--org-id acme --kind requirement --title '...'",
+                        file=sys.stderr,
+                    )
+                    return 2
+                attrs = _parse_attrs()
+                if attrs is None and args.attr:
+                    return 2
+                art = astore.create_artifact(
+                    org_id,
+                    args.kind,
+                    args.title.strip(),
+                    body=args.body or "",
+                    product=args.product or "",
+                    attrs=attrs,
+                    created_by="cli",
+                )
+                _emit(art)
+                return 0
+            if args.action == "list":
+                arts = astore.list_artifacts(
+                    org_id, kind=args.kind, product=args.product
+                )
+                if args.json:
+                    print(
+                        json.dumps(
+                            {
+                                "artifacts": [
+                                    a.model_dump(mode="json") for a in arts
+                                ]
+                            },
+                            indent=2,
+                        )
+                    )
+                else:
+                    for a in arts:
+                        print(
+                            f"{a.artifact_id}\t{a.kind}\t{a.title}"
+                            + (f"\t[{a.product}]" if a.product else "")
+                            + f"\t{len(a.links)} link(s)"
+                        )
+                    if not arts:
+                        print("(no artifacts)")
+                return 0
+            if (
+                args.action in ("show", "update", "link", "unlink", "delete")
+                and not args.artifact_id
+            ):
+                print(
+                    f"Error: --artifact-id is required for the "
+                    f"{args.action} action.",
+                    file=sys.stderr,
+                )
+                return 2
+            if args.action == "show":
+                shown_art = astore.get_artifact(org_id, args.artifact_id)
+                if shown_art is None:
+                    print(
+                        f"Error: artifact {args.artifact_id!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                _emit(shown_art)
+                if not args.json and shown_art.body:
+                    print(f"\n{shown_art.body}")
+                return 0
+            if args.action == "update":
+                attrs = _parse_attrs()
+                if attrs is None and args.attr:
+                    return 2
+                updated = astore.update_artifact(
+                    org_id,
+                    args.artifact_id,
+                    title=args.title.strip() or None,
+                    body=args.body,
+                    product=args.product,
+                    attrs=attrs,
+                )
+                if updated is None:
+                    print(
+                        f"Error: artifact {args.artifact_id!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                _emit(updated)
+                return 0
+            if args.action == "link":
+                if not args.link_kind or not args.ref:
+                    print(
+                        "Error: --link-kind and --ref are required for the "
+                        "link action.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                linked = astore.add_link(
+                    org_id,
+                    args.artifact_id,
+                    EvidenceLink(
+                        kind=args.link_kind, ref=args.ref, note=args.note
+                    ),
+                )
+                if linked is None:
+                    print(
+                        f"Error: artifact {args.artifact_id!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                _emit(linked)
+                return 0
+            if args.action == "unlink":
+                if not args.link_kind or not args.ref:
+                    print(
+                        "Error: --link-kind and --ref are required for the "
+                        "unlink action.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                unlinked = astore.remove_link(
+                    org_id, args.artifact_id, args.link_kind, args.ref
+                )
+                if unlinked is None:
+                    print(
+                        f"Error: artifact {args.artifact_id!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                _emit(unlinked)
+                return 0
+            if args.action == "delete":
+                if not astore.delete_artifact(org_id, args.artifact_id):
+                    print(
+                        f"Error: artifact {args.artifact_id!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                print(f"Deleted artifact {args.artifact_id}")
+                return 0
+        except ArtifactStoreError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2
         return 2
