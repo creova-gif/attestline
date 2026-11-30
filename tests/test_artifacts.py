@@ -467,7 +467,10 @@ def test_cli_artifacts_requires_kind_and_title(
 
 # --- Verified evidence links (M42) ---------------------------------------
 
-from pmcursor.artifacts import verify_evidence_link
+from pmcursor.artifacts import (
+    check_link_freshness,
+    verify_evidence_link,
+)
 from pmcursor.models import RepoMap, TelemetryContract
 
 
@@ -745,3 +748,217 @@ def test_cli_verify_link(tmp_path: Path, capsys: Any) -> None:
     )
     assert shown2 == 0
     assert len(json.loads(capsys.readouterr().out)["links"]) == 1
+
+
+# --- Link freshness (M46) -------------------------------------------------
+
+STAMP = "2025-01-01T00:00:00+00:00"
+
+
+def test_freshness_unverified_link(store: ArtifactStore) -> None:
+    result = check_link_freshness(
+        store, "acme", EvidenceLink(kind="contract", ref="app.py:1")
+    )
+    assert result.status == "inferred"
+
+
+def test_freshness_contract_link(store: ArtifactStore, tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "app.py").write_text("a = 1\nb = 2\nc = 3\n", encoding="utf-8")
+    rmap = _repo_map(["app.py"])
+    live = EvidenceLink(
+        kind="contract", ref="app.py:2", verified_at=STAMP
+    )
+    assert check_link_freshness(
+        store, "acme", live, repo_map=rmap, repo_root=repo
+    ).status == "verified"
+
+    # The file was renamed/moved — the stamp is stale, not cleared.
+    stale = EvidenceLink(
+        kind="contract", ref="gone.py:1", verified_at=STAMP
+    )
+    res = check_link_freshness(
+        store, "acme", stale, repo_map=rmap, repo_root=repo
+    )
+    assert res.status == "stale"
+    assert "not in the repo index" in res.detail
+
+    # Line drift past EOF is also stale.
+    drifted = EvidenceLink(
+        kind="contract", ref="app.py:99", verified_at=STAMP
+    )
+    assert check_link_freshness(
+        store, "acme", drifted, repo_map=rmap, repo_root=repo
+    ).status == "stale"
+
+
+def test_freshness_requires_repo_context(store: ArtifactStore) -> None:
+    link = EvidenceLink(
+        kind="contract", ref="app.py:1", verified_at=STAMP
+    )
+    assert (
+        check_link_freshness(store, "acme", link).status == "unknown"
+    )
+    # Telemetry needs the same context.
+    tel = EvidenceLink(
+        kind="telemetry", ref="evt", verified_at=STAMP
+    )
+    assert (
+        check_link_freshness(store, "acme", tel).status == "unknown"
+    )
+
+
+def test_freshness_external_and_artifact(store: ArtifactStore) -> None:
+    ext = EvidenceLink(
+        kind="external",
+        ref="https://example.com/doc",
+        verified_at=STAMP,
+    )
+    assert (
+        check_link_freshness(store, "acme", ext).status == "unverifiable"
+    )
+
+    src = store.create_artifact(
+        "acme", "source", "feedback", product="web", created_by="t"
+    )
+    ok = EvidenceLink(
+        kind="artifact", ref=src.artifact_id, verified_at=STAMP
+    )
+    assert (
+        check_link_freshness(store, "acme", ok).status == "verified"
+    )
+    gone = EvidenceLink(
+        kind="artifact", ref="SRC-deleted", verified_at=STAMP
+    )
+    assert check_link_freshness(store, "acme", gone).status == "stale"
+
+
+def test_api_freshness_endpoint(tmp_path: Path) -> None:
+    registry = OrgRegistry(tmp_path / "orgs.json")
+    _, beta_key = registry.create_org("Beta", org_id="beta")
+    store = FileArtifactStore(tmp_path / "artifacts.json")
+    client = _api_client(registry, store)
+
+    req = client.post(
+        "/v1/artifacts",
+        json={"kind": "requirement", "title": "REQ", "product": "web"},
+        headers=ADMIN,
+    ).json()
+    src = client.post(
+        "/v1/artifacts",
+        json={"kind": "source", "title": "SRC", "product": "web"},
+        headers=ADMIN,
+    ).json()
+    # One verified artifact edge, one inferred external edge.
+    client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={
+            "kind": "artifact",
+            "ref": src["artifact_id"],
+            "verify": True,
+        },
+        headers=ADMIN,
+    )
+    client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={"kind": "external", "ref": "https://x.dev"},
+        headers=ADMIN,
+    )
+
+    res = client.get(
+        f"/v1/artifacts/{req['artifact_id']}/freshness", headers=ADMIN
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["counts"] == {"verified": 1, "inferred": 1}
+    assert [ln["status"] for ln in body["links"]] == [
+        "verified",
+        "inferred",
+    ]
+
+    # 404 for missing artifact; org isolation preserved.
+    assert (
+        client.get(
+            "/v1/artifacts/REQ-nope/freshness", headers=ADMIN
+        ).status_code
+        == 404
+    )
+    beta = {"Authorization": f"Bearer {beta_key}"}
+    assert (
+        client.get(
+            f"/v1/artifacts/{req['artifact_id']}/freshness",
+            headers=beta,
+        ).status_code
+        == 404
+    )
+
+
+def test_cli_freshness(tmp_path: Path, capsys: Any) -> None:
+    store_path = str(tmp_path / "artifacts.json")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+
+    assert (
+        cli_main(
+            [
+                "artifacts", "create", "--store", store_path, "--org-id",
+                "acme", "--kind", "requirement", "--title", "REQ",
+                "--product", "web",
+            ]
+        )
+        == 0
+    )
+    art_id = capsys.readouterr().out.split("\t")[0].strip()
+    assert (
+        cli_main(
+            [
+                "artifacts", "link", "--store", store_path, "--org-id",
+                "acme", "--artifact-id", art_id, "--link-kind", "contract",
+                "--ref", "app.py:1", "--verify", "--repo-root", str(repo),
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    # Freshness re-checks live: still verified while the file exists.
+    assert (
+        cli_main(
+            [
+                "artifacts", "freshness", "--store", store_path,
+                "--org-id", "acme", "--artifact-id", art_id,
+                "--repo-root", str(repo),
+            ]
+        )
+        == 0
+    )
+    out = capsys.readouterr().out
+    assert "contract:app.py:1" in out
+    assert "verified" in out
+
+    # JSON mode reports counts.
+    assert (
+        cli_main(
+            [
+                "artifacts", "freshness", "--store", store_path,
+                "--org-id", "acme", "--artifact-id", art_id,
+                "--repo-root", str(repo), "--json",
+            ]
+        )
+        == 0
+    )
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["counts"] == {"verified": 1}
+
+    # Missing artifact id → exit 2.
+    assert (
+        cli_main(
+            [
+                "artifacts", "freshness", "--store", store_path,
+                "--org-id", "acme",
+            ]
+        )
+        == 2
+    )

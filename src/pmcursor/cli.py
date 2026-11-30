@@ -20,6 +20,7 @@ from pmcursor.artifacts import (
     ArtifactStoreError,
     EvidenceLink,
     artifact_store_for_path,
+    check_link_freshness,
     verify_evidence_link,
 )
 from pmcursor.audit_log import FileAuditStore, default_audit_store
@@ -46,6 +47,7 @@ from pmcursor.indexer import index_repository
 from pmcursor.ingest import IngestError, format_for_filename, parse_feedback
 from pmcursor.llm import default_llm_client, summarize_drift_report
 from pmcursor.mcp_server import run_mcp_server
+from pmcursor.models import RepoMap
 from pmcursor.plugin_validator import validate_plugin_manifests
 from pmcursor.publisher import (
     PublishResult,
@@ -1693,6 +1695,70 @@ def main(argv: Sequence[str] | None = None) -> int:
                             + f"\t{r.verified_links}/{r.link_count} verified"
                         )
                         print(line)
+                return 0
+            if args.action == "freshness":
+                if not args.artifact_id:
+                    print(
+                        "Error: --artifact-id is required for freshness.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                fart = astore.get_artifact(org_id, args.artifact_id)
+                if fart is None:
+                    print(
+                        f"Error: artifact {args.artifact_id!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                fmap: RepoMap | None = None
+                froot: Path | None = None
+                if args.repo_root:
+                    froot = Path(args.repo_root).resolve()
+                    if not froot.is_dir():
+                        print(
+                            f"Error: repo root {args.repo_root!r} not found.",
+                            file=sys.stderr,
+                        )
+                        return 2
+                    fmap = index_repository(froot)
+                results = [
+                    check_link_freshness(
+                        astore,
+                        org_id,
+                        link,
+                        repo_map=fmap,
+                        repo_root=froot,
+                    )
+                    for link in fart.links
+                ]
+                counts: dict[str, int] = {}
+                for fr in results:
+                    counts[fr.status] = counts.get(fr.status, 0) + 1
+                    if args.json:
+                        continue
+                    detail = f" — {fr.detail}" if fr.detail else ""
+                    print(
+                        f"{fr.link.kind}:{fr.link.ref}\t{fr.status}{detail}"
+                    )
+                if args.json:
+                    print(
+                        json.dumps(
+                            {
+                                "artifact_id": fart.artifact_id,
+                                "counts": counts,
+                                "links": [
+                                    fr.model_dump(mode="json")
+                                    for fr in results
+                                ],
+                            },
+                            indent=2,
+                        )
+                    )
+                else:
+                    fsummary = "  ".join(
+                        f"{k}={v}" for k, v in sorted(counts.items())
+                    )
+                    print(f"{fart.artifact_id}\t{fsummary}")
                 return 0
             if args.action == "delete":
                 if not astore.delete_artifact(org_id, args.artifact_id):

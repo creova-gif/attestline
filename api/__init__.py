@@ -254,6 +254,11 @@ class ArtifactCreateRequest(BaseModel):
     org_id: str | None = None  # deployment-admin only; org keys bind their own
 
 
+class ArtifactFreshnessResponse(BaseModel):
+    links: list[dict[str, Any]]
+    counts: dict[str, int] = Field(default_factory=dict)
+
+
 class ArtifactScoresResponse(BaseModel):
     scores: list[dict[str, Any]]
 

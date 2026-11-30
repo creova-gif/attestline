@@ -36,6 +36,7 @@ from pydantic import ValidationError
 
 from api import (
     ArtifactCreateRequest,
+    ArtifactFreshnessResponse,
     ArtifactIngestRequest,
     ArtifactIngestResponse,
     ArtifactLinkRequest,
@@ -85,6 +86,7 @@ from pmcursor.artifacts import (
     ArtifactStore,
     ArtifactStoreError,
     EvidenceLink,
+    check_link_freshness,
     default_artifact_store,
     verify_evidence_link,
 )
@@ -1789,6 +1791,43 @@ def create_app(
             reverse=True,
         )
         return ArtifactScoresResponse(scores=scored)
+
+    @fastapi_app.get(
+        "/v1/artifacts/{artifact_id}/freshness",
+        response_model=ArtifactFreshnessResponse,
+    )
+    def artifact_freshness_endpoint(
+        artifact_id: str,
+        repo_root: str | None = None,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ArtifactFreshnessResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        art = store.get_artifact(org, artifact_id)
+        if art is None:
+            raise HTTPException(status_code=404, detail="Artifact not found")
+        rmap: RepoMap | None = None
+        rpath: Path | None = None
+        if repo_root:
+            rpath = _resolve_allowed_repo_root(
+                repo_root, allowed_workspace_root, resolved, org_registry
+            )
+            rmap = cache.get_or_index(rpath, scope=org or "")
+        results = [
+            check_link_freshness(
+                store, org, link, repo_map=rmap, repo_root=rpath
+            )
+            for link in art.links
+        ]
+        counts: dict[str, int] = {}
+        for r in results:
+            counts[r.status] = counts.get(r.status, 0) + 1
+        return ArtifactFreshnessResponse(
+            links=[r.model_dump() for r in results], counts=counts
+        )
 
     @fastapi_app.get(
         "/v1/artifacts/{artifact_id}/score", response_model=PriorityScore

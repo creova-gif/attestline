@@ -885,3 +885,63 @@ def default_artifact_store(
         target = Path(path) if path else DEFAULT_ARTIFACT_PATH
         return FileArtifactStore(target)
     return None
+
+
+LinkFreshnessStatus = Literal[
+    "verified", "stale", "inferred", "unverifiable", "unknown"
+]
+
+
+class LinkFreshness(BaseModel):
+    """One link's re-validation result.
+
+    ``verified`` — still resolves. ``stale`` — was verified, now fails
+    (the ref moved or vanished). ``inferred`` — never stamped.
+    ``unverifiable`` — external refs can't be re-checked.
+    ``unknown`` — needs a repo context the caller didn't supply.
+    """
+
+    link: EvidenceLink
+    status: LinkFreshnessStatus
+    detail: str = ""
+
+
+def check_link_freshness(
+    store: ArtifactStore,
+    org_id: str,
+    link: EvidenceLink,
+    *,
+    repo_map: RepoMap | None = None,
+    repo_root: Path | None = None,
+) -> LinkFreshness:
+    """Re-validate a stored link without mutating it.
+
+    ``verified_at`` is a point-in-time stamp, not a subscription — this
+    reports whether the claim still holds *now*; the stamp is never
+    cleared or re-dated automatically.
+    """
+    if link.verified_at is None:
+        return LinkFreshness(
+            link=link, status="inferred", detail="never verified"
+        )
+    if link.kind == "external":
+        return LinkFreshness(
+            link=link, status="unverifiable", detail="external ref"
+        )
+    if link.kind in {"contract", "telemetry"} and (
+        repo_map is None or repo_root is None
+    ):
+        return LinkFreshness(
+            link=link,
+            status="unknown",
+            detail="repo_root required to re-check",
+        )
+    try:
+        verify_evidence_link(
+            store, org_id, link, repo_map=repo_map, repo_root=repo_root
+        )
+    except ArtifactStoreError as exc:
+        return LinkFreshness(
+            link=link, status="stale", detail=str(exc)
+        )
+    return LinkFreshness(link=link, status="verified")

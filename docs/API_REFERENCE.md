@@ -92,6 +92,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `POST` | `/v1/artifacts/ingest` | Token | Batch-parse feedback (`format`: markdown/text/json/csv, `content`, `product`) into `source` artifacts; 422 on parse failure | `ArtifactIngestResponse` (JSON) |
 | `GET` | `/v1/artifacts/{id}` | Token | One artifact with its evidence links (org-scoped) | `ArtifactView` (JSON) |
 | `GET` | `/v1/artifacts/{id}/score` | Token | RICE score from declared attrs — `score: null` + `missing` when factors are absent | `PriorityScore` (JSON) |
+| `GET` | `/v1/artifacts/{id}/freshness` | Token | Re-validate every evidence link against current state — per-link `verified`/`stale`/`inferred`/`unverifiable`/`unknown` + counts; `repo_root` query param enables contract/telemetry re-checks (org-root boundary enforced) | `ArtifactFreshnessResponse` (JSON) |
 | `GET` | `/v1/artifacts/scores` | Token | Scored leaderboard (`kind`/`product` filters), computable-first | `ArtifactScoresResponse` (JSON) |
 | `PATCH` | `/v1/artifacts/{id}` | Token | Update `title`/`body`/`product`/`attrs` | `ArtifactView` (JSON) |
 | `DELETE` | `/v1/artifacts/{id}` | Token | Delete an artifact (links cascade) | 204 |
