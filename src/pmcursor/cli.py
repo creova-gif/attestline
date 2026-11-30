@@ -43,6 +43,7 @@ from pmcursor.github_app import (
     exchange_manifest_code,
 )
 from pmcursor.indexer import index_repository
+from pmcursor.ingest import IngestError, format_for_filename, parse_feedback
 from pmcursor.llm import default_llm_client, summarize_drift_report
 from pmcursor.mcp_server import run_mcp_server
 from pmcursor.plugin_validator import validate_plugin_manifests
@@ -1555,6 +1556,61 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                     return 2
                 _emit(unlinked)
+                return 0
+            if args.action == "ingest":
+                if not args.file:
+                    print(
+                        "Error: --file is required for the ingest action.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                ingest_path = Path(args.file)
+                if not ingest_path.is_file():
+                    print(
+                        f"Error: feedback file {args.file!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                fmt = args.format or format_for_filename(ingest_path.name)
+                if fmt is None:
+                    print(
+                        "Error: cannot infer format from "
+                        f"{ingest_path.name!r} — pass --format.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                try:
+                    items = parse_feedback(
+                        ingest_path.read_text(encoding="utf-8"), fmt
+                    )
+                except (IngestError, OSError) as exc:
+                    print(f"Error: {exc}", file=sys.stderr)
+                    return 2
+                created_ids: list[str] = []
+                for item in items:
+                    attrs = dict(item["attrs"])
+                    attrs["ingest_format"] = fmt
+                    attrs["ingested_from"] = ingest_path.name
+                    art = astore.create_artifact(
+                        org_id,
+                        "source",
+                        item["title"],
+                        body=item["body"],
+                        product=args.product or "",
+                        attrs=attrs,
+                        created_by="ingest",
+                    )
+                    created_ids.append(art.artifact_id)
+                if args.json:
+                    print(json.dumps({"created": len(created_ids),
+                                      "artifact_ids": created_ids}, indent=2))
+                else:
+                    print(
+                        f"ingested {len(created_ids)} source artifact(s) "
+                        f"from {ingest_path.name}"
+                    )
+                    for cid in created_ids:
+                        print(f"  {cid}")
                 return 0
             if args.action == "delete":
                 if not astore.delete_artifact(org_id, args.artifact_id):

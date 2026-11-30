@@ -36,6 +36,8 @@ from pydantic import ValidationError
 
 from api import (
     ArtifactCreateRequest,
+    ArtifactIngestRequest,
+    ArtifactIngestResponse,
     ArtifactLinkRequest,
     ArtifactListResponse,
     ArtifactUpdateRequest,
@@ -116,6 +118,7 @@ from pmcursor.github_pr_automation import (
     build_repo_client,
     run_pull_request_automation,
 )
+from pmcursor.ingest import IngestError, parse_feedback
 from pmcursor.llm import (
     LLMClient,
     PMDriftSummary,
@@ -1711,6 +1714,49 @@ def create_app(
             kind=art.kind,
         )
         return _artifact_view(art)
+
+    @fastapi_app.post(
+        "/v1/artifacts/ingest",
+        response_model=ArtifactIngestResponse,
+        status_code=201,
+    )
+    def ingest_artifacts_endpoint(
+        payload: ArtifactIngestRequest,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ArtifactIngestResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, payload.org_id or org_id)
+        try:
+            items = parse_feedback(payload.content, payload.format)
+        except IngestError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        created: list[ArtifactView] = []
+        try:
+            for item in items:
+                attrs = dict(item["attrs"])
+                attrs["ingest_format"] = payload.format
+                art = store.create_artifact(
+                    org,
+                    "source",
+                    item["title"],
+                    body=item["body"],
+                    product=payload.product,
+                    attrs=attrs,
+                    created_by="ingest",
+                )
+                created.append(_artifact_view(art))
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        _audit(
+            "artifact_ingested",
+            org_id=org,
+            count=len(created),
+            ingest_format=payload.format,
+        )
+        return ArtifactIngestResponse(created=len(created), artifacts=created)
 
     @fastapi_app.get("/v1/artifacts/{artifact_id}", response_model=ArtifactView)
     def get_artifact_endpoint(

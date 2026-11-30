@@ -89,6 +89,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `PUT` | `/v1/orgs/{id}/quota` | Admin | Set the org's monthly metered-request quota (`0` = unlimited) | `OrgView` (JSON) |
 | `GET` | `/v1/artifacts` | Token | List the caller's org artifacts (`kind`, `product` filters; admin may pass `org_id`) — requires `PMCURSOR_ARTIFACT_STORE`/backend env or an org registry | `ArtifactListResponse` (JSON) |
 | `POST` | `/v1/artifacts` | Token | Create an artifact (`kind`, `title`, `body`, `product`, `attrs`, `links`; admin-only `org_id` field) | `ArtifactView` (JSON) |
+| `POST` | `/v1/artifacts/ingest` | Token | Batch-parse feedback (`format`: markdown/text/json/csv, `content`, `product`) into `source` artifacts; 422 on parse failure | `ArtifactIngestResponse` (JSON) |
 | `GET` | `/v1/artifacts/{id}` | Token | One artifact with its evidence links (org-scoped) | `ArtifactView` (JSON) |
 | `PATCH` | `/v1/artifacts/{id}` | Token | Update `title`/`body`/`product`/`attrs` | `ArtifactView` (JSON) |
 | `DELETE` | `/v1/artifacts/{id}` | Token | Delete an artifact (links cascade) | 204 |

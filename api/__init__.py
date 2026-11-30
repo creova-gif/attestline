@@ -254,6 +254,20 @@ class ArtifactCreateRequest(BaseModel):
     org_id: str | None = None  # deployment-admin only; org keys bind their own
 
 
+class ArtifactIngestRequest(BaseModel):
+    """Batch feedback ingest — content parsed into source artifacts."""
+
+    format: Literal["markdown", "text", "json", "csv"]
+    content: str = Field(min_length=1, max_length=500_000)
+    product: str = Field(default="", max_length=200)
+    org_id: str | None = None  # deployment-admin only
+
+
+class ArtifactIngestResponse(BaseModel):
+    created: int
+    artifacts: list[ArtifactView]
+
+
 class ArtifactUpdateRequest(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=500)
     body: str | None = Field(default=None, max_length=200_000)
