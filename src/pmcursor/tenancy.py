@@ -1209,6 +1209,7 @@ class SQLiteOrgRegistry:
         # of a new UTC month, else increments. RETURNING makes the
         # assigned slot atomic — cross-process races can't leak a
         # competitor's count into this request's enforcement check.
+        period = _usage_period()
         row = self._conn.execute(
             "UPDATE orgs SET"
             " usage_period = ?,"
@@ -1217,7 +1218,7 @@ class SQLiteOrgRegistry:
             "   ELSE usage_count + 1 END"
             " WHERE org_id = ?"
             " RETURNING usage_count",
-            (_usage_period(), _usage_period(), org_id),
+            (period, period, org_id),
         ).fetchone()
         return int(row[0]) if row is not None else 0
 
