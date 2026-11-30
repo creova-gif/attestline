@@ -914,6 +914,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Evidence link note (link action)",
     )
     artifacts_parser.add_argument(
+        "--verify",
+        action="store_true",
+        help="Validate the link ref before storing (link action): artifact "
+        "refs must exist in the org; contract refs resolve file:line against "
+        "--repo-root; telemetry refs must name an indexed event",
+    )
+    artifacts_parser.add_argument(
+        "--repo-root",
+        default="",
+        help="Repo to verify contract/telemetry refs against (link action)",
+    )
+    artifacts_parser.add_argument(
         "--json",
         action="store_true",
         help="Emit JSON output",

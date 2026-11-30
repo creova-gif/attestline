@@ -83,6 +83,7 @@ from pmcursor.artifacts import (
     ArtifactStoreError,
     EvidenceLink,
     default_artifact_store,
+    verify_evidence_link,
 )
 from pmcursor.audit_log import (
     AuditStore,
@@ -1769,6 +1770,36 @@ def create_app(
             raise HTTPException(status_code=404, detail="Artifact not found")
         _audit("artifact_deleted", org_id=org, artifact_id=artifact_id)
 
+    def _verify_evidence_link(
+        store: ArtifactStore,
+        org: str,
+        resolved_org_id: str | None,
+        payload: ArtifactLinkRequest,
+    ) -> str:
+        """Validate a link ref, returning the verify stamp or raising 422."""
+        repo_map: RepoMap | None = None
+        repo_path: Path | None = None
+        if payload.kind in {"contract", "telemetry"}:
+            if not payload.repo_root:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"repo_root is required to verify {payload.kind} refs",
+                )
+            repo_path = _resolve_allowed_repo_root(
+                payload.repo_root,
+                allowed_workspace_root,
+                resolved_org_id,
+                org_registry,
+            )
+            repo_map = cache.get_or_index(repo_path, scope=org or "")
+        link = EvidenceLink(kind=payload.kind, ref=payload.ref, note=payload.note)
+        try:
+            return verify_evidence_link(
+                store, org, link, repo_map=repo_map, repo_root=repo_path
+            )
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     @fastapi_app.post(
         "/v1/artifacts/{artifact_id}/links", response_model=ArtifactView
     )
@@ -1782,11 +1813,19 @@ def create_app(
         resolved = _artifact_auth(authorization, x_pmcursor_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
+        verified_at: str | None = None
+        if payload.verify:
+            verified_at = _verify_evidence_link(store, org, resolved, payload)
         try:
             art = store.add_link(
                 org,
                 artifact_id,
-                EvidenceLink(kind=payload.kind, ref=payload.ref, note=payload.note),
+                EvidenceLink(
+                    kind=payload.kind,
+                    ref=payload.ref,
+                    note=payload.note,
+                    verified_at=verified_at,
+                ),
             )
         except ArtifactStoreError as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
