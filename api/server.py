@@ -35,10 +35,16 @@ from fastapi.responses import (
 from pydantic import ValidationError
 
 from api import (
+    ArtifactCreateRequest,
+    ArtifactLinkRequest,
+    ArtifactListResponse,
+    ArtifactUpdateRequest,
+    ArtifactView,
     AuditLogResponse,
     CanvasRequest,
     ChecklistRequest,
     DriftAuditRequest,
+    EvidenceLinkView,
     FlagAuditRequest,
     GitHubManifestConversionRequest,
     GitHubWebhookPayload,
@@ -70,6 +76,13 @@ from api import (
     verify_github_signature,
     verify_jira_signature,
     verify_linear_signature,
+)
+from pmcursor.artifacts import (
+    Artifact,
+    ArtifactStore,
+    ArtifactStoreError,
+    EvidenceLink,
+    default_artifact_store,
 )
 from pmcursor.audit_log import (
     AuditStore,
@@ -151,6 +164,8 @@ from pmcursor.telemetry_verify import (
     verify_telemetry_samples,
 )
 from pmcursor.tenancy import (
+    _ORG_ID_RE,
+    DEFAULT_ORG_ID,
     ENV_ORG_BACKEND,
     Org,
     OrgRegistryError,
@@ -743,6 +758,7 @@ def create_app(
     pr_failure_comments: bool | None = None,
     org_registry: OrgStore | None = None,
     audit_store: AuditStore | None = None,
+    artifact_store: ArtifactStore | None = None,
 ) -> FastAPI:
     """Create and configure the PMCursor FastAPI application."""
     resolved_audit_store = (
@@ -753,6 +769,11 @@ def create_app(
     cache = repo_cache if repo_cache is not None else RepoIndexCache()
     org_registry = (
         org_registry if org_registry is not None else default_org_registry()
+    )
+    artifact_store = (
+        artifact_store
+        if artifact_store is not None
+        else default_artifact_store()
     )
     # Resolve the token the same way _require_auth does so the SSO signing
     # secret (derived from the API token when PMCURSOR_SSO_SECRET is unset)
@@ -1573,6 +1594,237 @@ def create_app(
             status = 404 if "does not exist" in detail else 400
             raise HTTPException(status_code=status, detail=detail) from exc
         return _org_view(updated)
+
+    # --- Product artifacts -------------------------------------------------
+    # The PM-workspace entity layer: durable, org-owned artifacts with typed
+    # evidence links. Org credentials (pmk_ keys, pms_ sessions) read and
+    # write only their own org's artifacts — tenant isolation is enforced by
+    # binding every store call to the resolved org_id. The deployment admin
+    # token may act on any org via ?org_id= (default: "default").
+
+    def _require_artifact_store() -> ArtifactStore:
+        if artifact_store is None:
+            raise HTTPException(
+                status_code=404, detail="Artifact store is not configured"
+            )
+        return artifact_store
+
+    def _artifact_org(
+        resolved_org_id: str | None, requested_org_id: str | None
+    ) -> str:
+        # Org credentials are bound to their own org — a requested org_id
+        # from an org key is ignored, never honored (no cross-tenant write).
+        if resolved_org_id is not None:
+            return resolved_org_id
+        if requested_org_id:
+            if not _ORG_ID_RE.match(requested_org_id):
+                raise HTTPException(status_code=400, detail="Invalid org_id")
+            return requested_org_id
+        return DEFAULT_ORG_ID
+
+    def _artifact_view(art: Artifact) -> ArtifactView:
+        return ArtifactView(
+            artifact_id=art.artifact_id,
+            org_id=art.org_id,
+            kind=art.kind,
+            title=art.title,
+            body=art.body,
+            product=art.product,
+            attrs=dict(art.attrs),
+            links=[
+                EvidenceLinkView(
+                    kind=l.kind,
+                    ref=l.ref,
+                    note=l.note,
+                    verified_at=l.verified_at,
+                )
+                for l in art.links
+            ],
+            created_at=art.created_at,
+            updated_at=art.updated_at,
+            created_by=art.created_by,
+        )
+
+    def _artifact_auth(
+        authorization: str, x_pmcursor_token: str
+    ) -> str | None:
+        return _require_auth(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+
+    @fastapi_app.get("/v1/artifacts", response_model=ArtifactListResponse)
+    def list_artifacts_endpoint(
+        kind: str | None = None,
+        product: str | None = None,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ArtifactListResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        try:
+            arts = store.list_artifacts(org, kind=kind, product=product)
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return ArtifactListResponse(
+            artifacts=[_artifact_view(a) for a in arts]
+        )
+
+    @fastapi_app.post(
+        "/v1/artifacts", response_model=ArtifactView, status_code=201
+    )
+    def create_artifact_endpoint(
+        payload: ArtifactCreateRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ArtifactView:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, payload.org_id)
+        try:
+            art = store.create_artifact(
+                org,
+                payload.kind,
+                payload.title,
+                body=payload.body,
+                product=payload.product,
+                attrs=payload.attrs,
+                links=[
+                    EvidenceLink(
+                        kind=l.kind,
+                        ref=l.ref,
+                        note=l.note,
+                        verified_at=l.verified_at,
+                    )
+                    for l in payload.links
+                ],
+                created_by="api",
+            )
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        _audit(
+            "artifact_created",
+            org_id=org,
+            artifact_id=art.artifact_id,
+            kind=art.kind,
+        )
+        return _artifact_view(art)
+
+    @fastapi_app.get("/v1/artifacts/{artifact_id}", response_model=ArtifactView)
+    def get_artifact_endpoint(
+        artifact_id: str,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ArtifactView:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        art = store.get_artifact(org, artifact_id)
+        if art is None:
+            raise HTTPException(status_code=404, detail="Artifact not found")
+        return _artifact_view(art)
+
+    @fastapi_app.patch("/v1/artifacts/{artifact_id}", response_model=ArtifactView)
+    def update_artifact_endpoint(
+        artifact_id: str,
+        payload: ArtifactUpdateRequest,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ArtifactView:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        try:
+            art = store.update_artifact(
+                org,
+                artifact_id,
+                title=payload.title,
+                body=payload.body,
+                product=payload.product,
+                attrs=payload.attrs,
+            )
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        if art is None:
+            raise HTTPException(status_code=404, detail="Artifact not found")
+        _audit("artifact_updated", org_id=org, artifact_id=artifact_id)
+        return _artifact_view(art)
+
+    @fastapi_app.delete(
+        "/v1/artifacts/{artifact_id}", status_code=204
+    )
+    def delete_artifact_endpoint(
+        artifact_id: str,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> None:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        if not store.delete_artifact(org, artifact_id):
+            raise HTTPException(status_code=404, detail="Artifact not found")
+        _audit("artifact_deleted", org_id=org, artifact_id=artifact_id)
+
+    @fastapi_app.post(
+        "/v1/artifacts/{artifact_id}/links", response_model=ArtifactView
+    )
+    def add_artifact_link_endpoint(
+        artifact_id: str,
+        payload: ArtifactLinkRequest,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ArtifactView:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        try:
+            art = store.add_link(
+                org,
+                artifact_id,
+                EvidenceLink(kind=payload.kind, ref=payload.ref, note=payload.note),
+            )
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        if art is None:
+            raise HTTPException(status_code=404, detail="Artifact not found")
+        _audit(
+            "artifact_linked",
+            org_id=org,
+            artifact_id=artifact_id,
+            link_kind=payload.kind,
+        )
+        return _artifact_view(art)
+
+    @fastapi_app.delete(
+        "/v1/artifacts/{artifact_id}/links/{link_kind}/{ref:path}",
+        response_model=ArtifactView,
+    )
+    def remove_artifact_link_endpoint(
+        artifact_id: str,
+        link_kind: str,
+        ref: str,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ArtifactView:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        art = store.remove_link(org, artifact_id, link_kind, ref)
+        if art is None:
+            raise HTTPException(status_code=404, detail="Artifact not found")
+        _audit(
+            "artifact_unlinked",
+            org_id=org,
+            artifact_id=artifact_id,
+            link_kind=link_kind,
+        )
+        return _artifact_view(art)
 
     def _record_sso_member(org_id: str, login: str) -> None:
         """Upsert the SSO member directory entry.

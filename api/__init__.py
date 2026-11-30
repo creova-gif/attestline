@@ -199,6 +199,74 @@ class OrgQuotaRequest(BaseModel):
     monthly_request_quota: int = Field(ge=0)
 
 
+class EvidenceLinkView(BaseModel):
+    kind: Literal["artifact", "contract", "telemetry", "external"]
+    ref: str
+    note: str = ""
+    verified_at: str | None = None
+
+
+class ArtifactView(BaseModel):
+    """API-safe projection of an org-owned product artifact."""
+
+    artifact_id: str
+    org_id: str
+    kind: Literal[
+        "source",
+        "insight",
+        "opportunity",
+        "requirement",
+        "roadmap_item",
+        "experiment",
+        "release",
+        "decision",
+    ]
+    title: str
+    body: str = ""
+    product: str = ""
+    attrs: dict[str, Any] = Field(default_factory=dict)
+    links: list[EvidenceLinkView] = Field(default_factory=list)
+    created_at: str
+    updated_at: str
+    created_by: str = ""
+
+
+class ArtifactListResponse(BaseModel):
+    artifacts: list[ArtifactView]
+
+
+class ArtifactCreateRequest(BaseModel):
+    kind: Literal[
+        "source",
+        "insight",
+        "opportunity",
+        "requirement",
+        "roadmap_item",
+        "experiment",
+        "release",
+        "decision",
+    ]
+    title: str = Field(min_length=1, max_length=500)
+    body: str = Field(default="", max_length=200_000)
+    product: str = Field(default="", max_length=200)
+    attrs: dict[str, Any] = Field(default_factory=dict)
+    links: list[EvidenceLinkView] = Field(default_factory=list)
+    org_id: str | None = None  # deployment-admin only; org keys bind their own
+
+
+class ArtifactUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=500)
+    body: str | None = Field(default=None, max_length=200_000)
+    product: str | None = Field(default=None, max_length=200)
+    attrs: dict[str, Any] | None = None
+
+
+class ArtifactLinkRequest(BaseModel):
+    kind: Literal["artifact", "contract", "telemetry", "external"]
+    ref: str = Field(min_length=1, max_length=1000)
+    note: str = Field(default="", max_length=2000)
+
+
 class SSOStatusResponse(BaseModel):
     """Whether GitHub OAuth sign-in is configured on this deployment."""
 
