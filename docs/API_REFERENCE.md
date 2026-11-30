@@ -91,6 +91,8 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `POST` | `/v1/artifacts` | Token | Create an artifact (`kind`, `title`, `body`, `product`, `attrs`, `links`; admin-only `org_id` field) | `ArtifactView` (JSON) |
 | `POST` | `/v1/artifacts/ingest` | Token | Batch-parse feedback (`format`: markdown/text/json/csv, `content`, `product`) into `source` artifacts; 422 on parse failure | `ArtifactIngestResponse` (JSON) |
 | `GET` | `/v1/artifacts/{id}` | Token | One artifact with its evidence links (org-scoped) | `ArtifactView` (JSON) |
+| `GET` | `/v1/artifacts/{id}/score` | Token | RICE score from declared attrs — `score: null` + `missing` when factors are absent | `PriorityScore` (JSON) |
+| `GET` | `/v1/artifacts/scores` | Token | Scored leaderboard (`kind`/`product` filters), computable-first | `ArtifactScoresResponse` (JSON) |
 | `PATCH` | `/v1/artifacts/{id}` | Token | Update `title`/`body`/`product`/`attrs` | `ArtifactView` (JSON) |
 | `DELETE` | `/v1/artifacts/{id}` | Token | Delete an artifact (links cascade) | 204 |
 | `POST` | `/v1/artifacts/{id}/links` | Token | Add an evidence link (`kind`, `ref`, `note`); `verify: true` + `repo_root` resolves the ref against the repo index / org store and stamps `verified_at` (422 on failure — nothing stored; `external` refs unverifiable); re-adding the same `(kind, ref)` dedupes | `ArtifactView` (JSON) |
