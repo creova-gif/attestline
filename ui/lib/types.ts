@@ -315,3 +315,44 @@ export interface SSOSession {
   org_id: string;
   login: string;
 }
+
+export type ArtifactKind =
+  | "source"
+  | "insight"
+  | "opportunity"
+  | "requirement"
+  | "roadmap_item"
+  | "experiment"
+  | "release"
+  | "decision";
+
+export type EvidenceLinkKind =
+  | "artifact"
+  | "contract"
+  | "telemetry"
+  | "external";
+
+export interface EvidenceLinkView {
+  kind: EvidenceLinkKind;
+  ref: string;
+  note: string;
+  verified_at: string | null;
+}
+
+export interface ArtifactView {
+  artifact_id: string;
+  org_id: string;
+  kind: ArtifactKind;
+  title: string;
+  body: string;
+  product: string;
+  attrs: Record<string, unknown>;
+  links: EvidenceLinkView[];
+  created_at: string;
+  updated_at: string;
+  created_by: string;
+}
+
+export interface ArtifactListResponse {
+  artifacts: ArtifactView[];
+}

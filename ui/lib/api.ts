@@ -1,4 +1,7 @@
 import type {
+  ArtifactKind,
+  ArtifactListResponse,
+  ArtifactView,
   AuditLogResponse,
   DriftReport,
   EdgeCaseChecklist,
@@ -19,6 +22,7 @@ import type {
   WhoAmI,
   SSOSession,
   SSOStatus,
+  EvidenceLinkKind,
 } from "@/lib/types";
 
 const ORG_KEY_STORAGE = "pmcursor_org_key";
@@ -256,4 +260,68 @@ export function selectSSOOrg(args: {
   org_id: string;
 }): Promise<SSOSession> {
   return postJson<SSOSession>("auth/github/select", args);
+}
+
+async function delJson<T>(path: string): Promise<T> {
+  const resp = await fetch(`/api/pmcursor/${path}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+    cache: "no-store",
+  });
+  return (await (await checkResponse(resp)).json()) as T;
+}
+
+export function listArtifacts(args: {
+  kind?: ArtifactKind;
+  product?: string;
+}): Promise<ArtifactListResponse> {
+  const params = new URLSearchParams();
+  if (args.kind) params.set("kind", args.kind);
+  if (args.product) params.set("product", args.product);
+  const qs = params.toString();
+  return getJson<ArtifactListResponse>(`artifacts${qs ? `?${qs}` : ""}`);
+}
+
+export function createArtifact(args: {
+  kind: ArtifactKind;
+  title: string;
+  body?: string;
+  product?: string;
+  attrs?: Record<string, unknown>;
+}): Promise<ArtifactView> {
+  return postJson<ArtifactView>("artifacts", args);
+}
+
+export async function deleteArtifact(artifactId: string): Promise<void> {
+  const resp = await fetch(
+    `/api/pmcursor/artifacts/${encodeURIComponent(artifactId)}`,
+    { method: "DELETE", headers: authHeaders(), cache: "no-store" },
+  );
+  await checkResponse(resp);
+}
+
+export function addArtifactLink(
+  artifactId: string,
+  args: {
+    kind: EvidenceLinkKind;
+    ref: string;
+    note?: string;
+    verify?: boolean;
+    repo_root?: string;
+  },
+): Promise<ArtifactView> {
+  return postJson<ArtifactView>(
+    `artifacts/${encodeURIComponent(artifactId)}/links`,
+    args,
+  );
+}
+
+export function removeArtifactLink(
+  artifactId: string,
+  kind: EvidenceLinkKind,
+  ref: string,
+): Promise<ArtifactView> {
+  return delJson(
+    `artifacts/${encodeURIComponent(artifactId)}/links/${kind}/${encodeURIComponent(ref)}`,
+  );
 }

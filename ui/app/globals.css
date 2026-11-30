@@ -435,6 +435,19 @@ body {
   border-left-color: var(--pmc-status-blocking);
 }
 
+.req.selected {
+  border-left-color: var(--pmc-accent);
+  box-shadow: inset 2px 0 0 var(--pmc-accent);
+}
+
+.req .rid {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+}
+
 .req .rid {
   font-family: var(--pmc-font-mono);
   font-size: 10px;
