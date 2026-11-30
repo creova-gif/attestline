@@ -4,6 +4,16 @@ All notable changes to PMCursor are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `pmcursor doctor` reports `audit_log_configured` — true when `PMCURSOR_AUDIT_LOG` is set, matching the existing `sso_configured`/`org_store_configured` preflight pattern.
+
+### Fixed
+
+- `whoami` now returns `expires_at: None` uniformly on org-key, deployment-admin, and open-mode branches (previously the key was absent outside SSO sessions).
+- `pmcursor audit --limit` rejects values < 1 instead of silently returning an empty result.
+
+
 ## [0.4.0] - 2026-11-29
 
 [0.4.0]: https://github.com/creova-gif/pmcursor/compare/v0.3.0...v0.4.0
