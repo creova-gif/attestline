@@ -19,6 +19,7 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 import re
 import secrets
@@ -131,7 +132,7 @@ def seconds_until_next_usage_period() -> int:
         nxt = nxt.replace(year=nxt.year + 1, month=1)
     else:
         nxt = nxt.replace(month=nxt.month + 1)
-    return max(1, int((nxt - now).total_seconds()))
+    return max(1, math.ceil((nxt - now).total_seconds()))
 
 
 def _metered(org: Org) -> Org:
