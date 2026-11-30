@@ -6,11 +6,11 @@ All notable changes to PMCursor are documented in this file.
 
 ### Added
 
-- `pmcursor doctor` reports `audit_log_configured` — true when `PMCURSOR_AUDIT_LOG` is set, matching the existing `sso_configured`/`org_store_configured` preflight pattern.
+- `pmcursor doctor` reports `audit_log_configured` — true when `PMCURSOR_AUDIT_LOG` is set to a non-empty value, matching the existing `sso_configured`/`org_store_configured` preflight pattern.
 
 ### Fixed
 
-- `whoami` now returns `expires_at: None` uniformly on org-key, deployment-admin, and open-mode branches (previously the key was absent outside SSO sessions).
+- `whoami` now returns `expires_at: null` uniformly on org-key, deployment-admin, and open-mode branches (previously the key was absent outside SSO sessions).
 - `pmcursor audit --limit` rejects values < 1 instead of silently returning an empty result.
 
 
