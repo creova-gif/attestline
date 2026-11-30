@@ -112,9 +112,8 @@ def test_api_score_and_leaderboard(tmp_path: Path) -> None:
     board = client.get("/v1/artifacts/scores?org_id=acme", headers=ADMIN)
     assert board.status_code == 200
     scores = board.json()["scores"]
-    assert [s["artifact_id"] for s in scores if s["score"] is not None][0] != (
-        small.artifact_id
-    )  # bigger reach ranks first
+    first_scorable = next(s for s in scores if s["score"] is not None)
+    assert first_scorable["artifact_id"] != small.artifact_id  # bigger reach ranks first
     assert scores[-1]["score"] is None
     assert scores[-1]["missing"] == [
         "reach",
