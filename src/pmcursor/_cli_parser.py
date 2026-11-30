@@ -832,10 +832,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     artifacts_parser.add_argument(
         "action",
-        choices=["create", "list", "show", "update", "link", "unlink", "delete"],
+        choices=[
+            "create",
+            "list",
+            "show",
+            "update",
+            "link",
+            "unlink",
+            "delete",
+            "ingest",
+        ],
         help="create: add an artifact; list: filter by kind/product; "
         "show: one artifact with links; update: edit title/body/product/attrs; "
-        "link/unlink: manage evidence links; delete: remove an artifact",
+        "link/unlink: manage evidence links; delete: remove an artifact; "
+        "ingest: parse a feedback file into source artifacts",
     )
     artifacts_parser.add_argument(
         "--store",
@@ -924,6 +934,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--repo-root",
         default="",
         help="Repo to verify contract/telemetry refs against (link action)",
+    )
+    artifacts_parser.add_argument(
+        "--file",
+        default="",
+        help="Feedback file to ingest (ingest action): .md/.txt bullets or "
+        "lines, .json string/object lists, .csv with a title column",
+    )
+    artifacts_parser.add_argument(
+        "--format",
+        choices=["markdown", "text", "json", "csv"],
+        default=None,
+        help="Feedback file format (ingest; default: inferred from --file "
+        "extension)",
     )
     artifacts_parser.add_argument(
         "--json",
