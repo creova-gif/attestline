@@ -40,6 +40,7 @@ from api import (
     ArtifactIngestResponse,
     ArtifactLinkRequest,
     ArtifactListResponse,
+    ArtifactScoresResponse,
     ArtifactUpdateRequest,
     ArtifactView,
     AuditLogResponse,
@@ -143,6 +144,7 @@ from pmcursor.release_notes import (
     compute_scope_coverage,
     generate_release_notes_and_coverage,
 )
+from pmcursor.scoring import PriorityScore, score_artifact
 from pmcursor.semantic_drift import audit_semantic_drift
 from pmcursor.sso import (
     SESSION_PREFIX,
@@ -1757,6 +1759,59 @@ def create_app(
             ingest_format=payload.format,
         )
         return ArtifactIngestResponse(created=len(created), artifacts=created)
+
+    def _score_for(art: Artifact) -> dict[str, Any]:
+        verified = sum(1 for link in art.links if link.verified_at)
+        return score_artifact(
+            art.artifact_id,
+            art.attrs,
+            link_count=len(art.links),
+            verified_links=verified,
+        ).model_dump()
+
+    @fastapi_app.get(
+        "/v1/artifacts/scores", response_model=ArtifactScoresResponse
+    )
+    def artifact_scores_endpoint(
+        kind: str | None = None,
+        product: str | None = None,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ArtifactScoresResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        arts = store.list_artifacts(org, kind=kind, product=product)
+        scored = [_score_for(a) for a in arts]
+        scored.sort(
+            key=lambda s: (s["score"] is not None, s["score"] or 0),
+            reverse=True,
+        )
+        return ArtifactScoresResponse(scores=scored)
+
+    @fastapi_app.get(
+        "/v1/artifacts/{artifact_id}/score", response_model=PriorityScore
+    )
+    def artifact_score_endpoint(
+        artifact_id: str,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> PriorityScore:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        art = store.get_artifact(org, artifact_id)
+        if art is None:
+            raise HTTPException(status_code=404, detail="Artifact not found")
+        verified = sum(1 for link in art.links if link.verified_at)
+        return score_artifact(
+            art.artifact_id,
+            art.attrs,
+            link_count=len(art.links),
+            verified_links=verified,
+        )
 
     @fastapi_app.get("/v1/artifacts/{artifact_id}", response_model=ArtifactView)
     def get_artifact_endpoint(

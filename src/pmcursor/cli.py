@@ -58,6 +58,7 @@ from pmcursor.release_notes import (
     generate_release_notes_and_coverage,
 )
 from pmcursor.sarif import drift_report_to_sarif
+from pmcursor.scoring import score_artifact
 from pmcursor.semantic_drift import (
     audit_semantic_drift,
     format_semantic_report_markdown,
@@ -1611,6 +1612,87 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                     for cid in created_ids:
                         print(f"  {cid}")
+                return 0
+            if args.action in ("score", "scores"):
+                if args.action == "score":
+                    if not args.artifact_id:
+                        print(
+                            "Error: --artifact-id is required for the "
+                            "score action.",
+                            file=sys.stderr,
+                        )
+                        return 2
+                    sart = astore.get_artifact(org_id, args.artifact_id)
+                    if sart is None:
+                        print(
+                            f"Error: artifact {args.artifact_id!r} not found.",
+                            file=sys.stderr,
+                        )
+                        return 2
+                    scored = score_artifact(
+                        sart.artifact_id,
+                        sart.attrs,
+                        link_count=len(sart.links),
+                        verified_links=sum(
+                            1 for link in sart.links if link.verified_at
+                        ),
+                    )
+                    if args.json:
+                        _emit(scored)
+                    else:
+                        if scored.score is None:
+                            print(
+                                f"{scored.artifact_id}\tnot scorable "
+                                f"(missing: {', '.join(scored.missing)})"
+                            )
+                        else:
+                            print(
+                                f"{scored.artifact_id}\tscore={scored.score}\t"
+                                + " ".join(
+                                    f"{k}={v:g}"
+                                    for k, v in scored.factors.items()
+                                )
+                                + f"\t{scored.verified_links}/"
+                                f"{scored.link_count} links verified"
+                            )
+                    return 0
+                arts = astore.list_artifacts(
+                    org_id, kind=args.kind, product=args.product
+                )
+                ranked = sorted(
+                    (
+                        score_artifact(
+                            a.artifact_id,
+                            a.attrs,
+                            link_count=len(a.links),
+                            verified_links=sum(
+                                1 for link in a.links if link.verified_at
+                            ),
+                        )
+                        for a in arts
+                    ),
+                    key=lambda sc: (sc.score is not None, sc.score or 0),
+                    reverse=True,
+                )
+                if args.json:
+                    print(
+                        json.dumps(
+                            [r.model_dump(mode="json") for r in ranked],
+                            indent=2,
+                        )
+                    )
+                else:
+                    for r in ranked:
+                        line = (
+                            f"{r.artifact_id}\t"
+                            + (
+                                f"score={r.score}"
+                                if r.score is not None
+                                else f"not scorable (missing: {', '.join(r.missing)})"
+                            )
+                            + f"\t{r.verified_links}/{r.link_count} verified"
+                        )
+                        print(line)
                 return 0
             if args.action == "delete":
                 if not astore.delete_artifact(org_id, args.artifact_id):

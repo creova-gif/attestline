@@ -254,6 +254,10 @@ class ArtifactCreateRequest(BaseModel):
     org_id: str | None = None  # deployment-admin only; org keys bind their own
 
 
+class ArtifactScoresResponse(BaseModel):
+    scores: list[dict[str, Any]]
+
+
 class ArtifactIngestRequest(BaseModel):
     """Batch feedback ingest — content parsed into source artifacts."""
 
