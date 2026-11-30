@@ -42,6 +42,7 @@ from .tenancy import (
     _normalize_github_slug,
     _parse_key,
     _resolve_org_id,
+    _usage_period,
     _utcnow,
 )
 
@@ -113,7 +114,10 @@ class PostgresOrgStore:
         CREATE TABLE IF NOT EXISTS orgs(
             org_id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            usage_period TEXT NOT NULL DEFAULT '',
+            usage_count INTEGER NOT NULL DEFAULT 0,
+            monthly_request_quota INTEGER NOT NULL DEFAULT 0
         )
         """,
         """
@@ -185,6 +189,18 @@ class PostgresOrgStore:
             with self._conn.transaction():
                 for statement in self._SCHEMA_STATEMENTS:
                     self._conn.execute(statement)
+                # Upgrade-in-place: CREATE IF NOT EXISTS skips existing
+                # tables, so columns added after a store was created need
+                # idempotent ALTERs.
+                for column, ddl in (
+                    ("usage_period", "TEXT NOT NULL DEFAULT ''"),
+                    ("usage_count", "INTEGER NOT NULL DEFAULT 0"),
+                    ("monthly_request_quota", "INTEGER NOT NULL DEFAULT 0"),
+                ):
+                    self._conn.execute(
+                        f"ALTER TABLE orgs ADD COLUMN IF NOT EXISTS"
+                        f" {column} {ddl}"
+                    )
         except Exception as exc:
             raise OrgRegistryError(
                 f"org store schema init failed: {exc}"
@@ -309,6 +325,11 @@ class PostgresOrgStore:
                 (org_id,),
             )
         ]
+        usage = self._fetchone(
+            "SELECT usage_period, usage_count, monthly_request_quota"
+            " FROM orgs WHERE org_id = %s",
+            (org_id,),
+        )
         return Org(
             org_id=org_id,
             name=name,
@@ -317,6 +338,9 @@ class PostgresOrgStore:
             workspace_roots=roots,
             github_orgs=github_orgs,
             sso_members=sso_members,
+            usage_period="" if usage is None else str(usage[0]),
+            usage_count=0 if usage is None else int(usage[1]),
+            monthly_request_quota=0 if usage is None else int(usage[2]),
         )
 
     def _require_org(self, org_id: str) -> tuple[str, str, str]:
@@ -362,9 +386,17 @@ class PostgresOrgStore:
             try:
                 with self._conn.transaction():
                     self._conn.execute(
-                        "INSERT INTO orgs(org_id, name, created_at)"
-                        " VALUES (%s, %s, %s)",
-                        (org.org_id, org.name, org.created_at),
+                        "INSERT INTO orgs(org_id, name, created_at,"
+                        " usage_period, usage_count, monthly_request_quota)"
+                        " VALUES (%s, %s, %s, %s, %s, %s)",
+                        (
+                            org.org_id,
+                            org.name,
+                            org.created_at,
+                            org.usage_period,
+                            org.usage_count,
+                            org.monthly_request_quota,
+                        ),
                     )
                     for key in org.keys:
                         self._conn.execute(
@@ -677,6 +709,58 @@ class PostgresOrgStore:
                 )
             ]
 
+    def set_monthly_quota(self, org_id: str, quota: int) -> Org:
+        """Set the org's monthly metered-request quota (0 = unlimited)."""
+        if quota < 0:
+            raise OrgRegistryError("quota must be >= 0")
+        with self._lock:
+            self._ensure_conn()
+            try:
+                with self._conn.transaction():
+                    self._require_locked_org(org_id)
+                    self._conn.execute(
+                        "UPDATE orgs SET monthly_request_quota = %s"
+                        " WHERE org_id = %s",
+                        (quota, org_id),
+                    )
+            except OrgRegistryError:
+                raise
+            except Exception as exc:
+                raise OrgRegistryError(
+                    f"set_monthly_quota failed: {exc}"
+                ) from exc
+        logger.info(
+            "event=org_quota_updated org_id=%s quota=%d", org_id, quota
+        )
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def _meter_request(self, org_id: str) -> None:
+        # Single-statement metered-use counter: resets on the first use
+        # of a new UTC month, else increments.
+        self._conn.execute(
+            "UPDATE orgs SET"
+            " usage_period = %s,"
+            " usage_count = CASE"
+            "   WHEN usage_period != %s THEN 1"
+            "   ELSE usage_count + 1 END"
+            " WHERE org_id = %s",
+            (_usage_period(), _usage_period(), org_id),
+        )
+
+    def record_metered_request(self, org_id: str) -> None:
+        """Increment the org's monthly metered-request counter."""
+        with self._lock:
+            self._ensure_conn()
+            try:
+                self._meter_request(org_id)
+            except Exception as exc:
+                raise OrgRegistryError(
+                    f"record_metered_request failed: {exc}"
+                ) from exc
+
     def revoke_key(self, key_id: str) -> bool:
         """Revoke a key by its key id. Returns True when a key was revoked."""
         with self._lock:
@@ -728,6 +812,7 @@ class PostgresOrgStore:
                         "UPDATE org_keys SET last_used_at = %s WHERE key_id = %s",
                         (_utcnow(), key_id),
                     )
+                    self._meter_request(str(row[0]))
                 except Exception as exc:
                     raise OrgRegistryError(f"resolve_key failed: {exc}") from exc
             return str(row[0])

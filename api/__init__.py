@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from pmcursor.audit_log import AuditEvent
 from pmcursor.drift import check_spec_drift
@@ -158,6 +158,9 @@ class OrgView(BaseModel):
     workspace_roots: list[str]
     github_orgs: list[str] = []
     sso_members: list[OrgSSOMemberView] = []
+    usage_period: str = ""
+    usage_count: int = 0
+    monthly_request_quota: int = 0
 
 
 class OrgListResponse(BaseModel):
@@ -190,6 +193,10 @@ class OrgRootsRequest(BaseModel):
 
 class OrgGitHubOrgsRequest(BaseModel):
     github_orgs: list[str]
+
+
+class OrgQuotaRequest(BaseModel):
+    monthly_request_quota: int = Field(ge=0)
 
 
 class SSOStatusResponse(BaseModel):

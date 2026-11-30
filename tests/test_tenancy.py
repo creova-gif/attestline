@@ -11,6 +11,7 @@ from pmcursor.tenancy import (
     OrgRegistry,
     OrgRegistryError,
     SQLiteOrgRegistry,
+    _usage_period,
     default_org_registry,
     migrate_registry,
     org_registry_for_path,
@@ -656,6 +657,9 @@ def _assert_org_semantics_equal(src: OrgRegistry | SQLiteOrgRegistry, dest: OrgR
         src_org.name,
         src_org.workspace_roots,
         src_org.github_orgs,
+        src_org.usage_period,
+        src_org.usage_count,
+        src_org.monthly_request_quota,
         [
             (m.subject, m.first_seen_at, m.last_seen_at, m.sign_in_count)
             for m in src_org.sso_members
@@ -665,6 +669,9 @@ def _assert_org_semantics_equal(src: OrgRegistry | SQLiteOrgRegistry, dest: OrgR
         dest_org.name,
         dest_org.workspace_roots,
         dest_org.github_orgs,
+        dest_org.usage_period,
+        dest_org.usage_count,
+        dest_org.monthly_request_quota,
         [
             (m.subject, m.first_seen_at, m.last_seen_at, m.sign_in_count)
             for m in dest_org.sso_members
@@ -686,7 +693,8 @@ def test_migrate_file_to_sqlite_preserves_org_state(tmp_path: Path) -> None:
     file_reg.add_workspace_root("acme-corp", str(tmp_path))
     file_reg.set_github_orgs("acme-corp", ["My-Co"])
     file_reg.record_sso_sign_in("acme-corp", "octocat")
-    file_reg.resolve_key(key)  # stamps last_used_at
+    file_reg.set_monthly_quota("acme-corp", 10_000)
+    file_reg.resolve_key(key)  # stamps last_used_at + meters one request
     org = file_reg.get_org("acme-corp")
     assert org is not None
     file_reg.revoke_key(org.keys[1].key_id)
@@ -781,3 +789,68 @@ def test_sqlite_migrates_store_without_role_column(tmp_path: Path) -> None:
     # A second registry opening the migrated store sees the column present.
     reg_b = SQLiteOrgRegistry(db)
     assert reg_b.get_org("acme").keys[0].role == "member"  # type: ignore[union-attr]
+
+
+def test_resolve_key_meters_usage(tmp_path: Path) -> None:
+    """Every successful metered key resolution counts toward the org's
+    monthly usage; read-only lookups (record_use=False) do not."""
+    for reg in (_registry(tmp_path), _sqlite_registry(tmp_path)):
+        _, key = reg.create_org("Acme", org_id="acme")
+        org = reg.get_org("acme")
+        assert org is not None and org.usage_count == 0
+
+        assert reg.resolve_key(key) == "acme"
+        assert reg.resolve_key(key) == "acme"
+        org = reg.get_org("acme")
+        assert org is not None
+        assert org.usage_count == 2
+        assert org.usage_period == _usage_period()
+
+        assert reg.resolve_key(key, record_use=False) == "acme"
+        org = reg.get_org("acme")
+        assert org is not None and org.usage_count == 2
+
+
+def test_metered_counter_resets_on_new_period(tmp_path: Path) -> None:
+    """A stale usage_period resets the counter instead of accumulating
+    across months — the quota is per calendar month."""
+    for reg in (_registry(tmp_path), _sqlite_registry(tmp_path)):
+        _, key = reg.create_org("Acme", org_id="acme")
+        if isinstance(reg, SQLiteOrgRegistry):
+            reg._conn.execute(
+                "UPDATE orgs SET usage_period = '2000-01', usage_count = 9"
+                " WHERE org_id = 'acme'"
+            )
+        else:
+            org = reg.get_org("acme")
+            assert org is not None
+            reg._orgs["acme"] = org.model_copy(
+                update={"usage_period": "2000-01", "usage_count": 9}
+            )
+        reg.resolve_key(key)
+        org = reg.get_org("acme")
+        assert org is not None
+        assert org.usage_period == _usage_period()
+        assert org.usage_count == 1
+
+
+def test_quota_and_record_metered_request(tmp_path: Path) -> None:
+    for reg in (_registry(tmp_path), _sqlite_registry(tmp_path)):
+        reg.create_org("Acme", org_id="acme")
+        assert reg.set_monthly_quota("acme", 5000).monthly_request_quota == 5000
+
+        reg.record_metered_request("acme")
+        reg.record_metered_request("acme")
+        org = reg.get_org("acme")
+        assert org is not None
+        assert org.usage_count == 2
+        assert org.usage_period == _usage_period()
+
+        # Unknown orgs meter silently — metering is never a boundary.
+        reg.record_metered_request("ghost")
+
+        assert reg.set_monthly_quota("acme", 0).monthly_request_quota == 0
+        with pytest.raises(OrgRegistryError):
+            reg.set_monthly_quota("acme", -1)
+        with pytest.raises(OrgRegistryError):
+            reg.set_monthly_quota("ghost", 10)

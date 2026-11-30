@@ -52,4 +52,6 @@ This roadmap tracks completed engineering milestones and upcoming platform capab
 
 | `M39` | Tenancy readback — `orgs show` + `pmcursor audit` | `orgs show --org-id X` prints full org detail (keys with roles/status/timestamps, roots, `github_orgs` allowlist, SSO members; `--json` emits the `Org` model) — previously only `orgs list --json` exposed it. `pmcursor audit` queries the persisted audit store offline (`PMCURSOR_AUDIT_LOG` or `--store`) with `--org-id`/`--event`/`--since`/`--limit`/`--json` — operators no longer need the API + admin token (or raw `tail` on the JSONL) to read auth events. |
 
-Completed `M1`–`M39`. In flight: the billing/accounts layer (Postgres persistence floor landed in M36).
+| `M40` | Per-Org Usage Metering + Monthly Quota | `Org` gains `usage_period`/`usage_count`/`monthly_request_quota` persisted on all three `OrgStore` backends (file fields, SQLite + Postgres columns with `ALTER TABLE` migrations). `resolve_key` stamps a single-statement period-resetting counter and `pms_` sessions meter via `OrgStore.record_metered_request`; `PUT /v1/orgs/{id}/quota` (deployment-admin — billing policy) and `orgs set-quota` set the cap; `OrgView`/`orgs show` report usage. The first request past the quota gets `429` + a `quota_exceeded` audit event; `0` = unlimited; admin traffic never meters. ADR-021. |
+
+Completed `M1`–`M40`. In flight: the billing/accounts layer (Postgres persistence floor landed in M36, usage metering + quota in M40).

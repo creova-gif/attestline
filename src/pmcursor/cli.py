@@ -1224,6 +1224,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                         )
                     if not shown.sso_members:
                         print("  (none)")
+                    quota = shown.monthly_request_quota
+                    print(
+                        f"usage: {shown.usage_count} metered request(s)"
+                        f" this month ({shown.usage_period or '—'})"
+                        f" — quota {quota or 'unlimited'}"
+                    )
                 return 0
             if args.action == "issue-key":
                 if not args.org_id:
@@ -1284,6 +1290,32 @@ def main(argv: Sequence[str] | None = None) -> int:
                     print(
                         f"{args.org_id}: GitHub SSO allowlist now "
                         f"{org.github_orgs or '(empty — SSO disabled)'}"
+                    )
+                return 0
+            if args.action == "set-quota":
+                if not args.org_id:
+                    print(
+                        "Error: --org-id is required for the "
+                        "set-quota action.\n"
+                        "  Try: python3 -m pmcursor.cli orgs set-quota "
+                        "--org-id acme --quota 10000",
+                        file=sys.stderr,
+                    )
+                    return 2
+                if args.quota is None:
+                    print(
+                        "Error: --quota is required for the set-quota action.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                org = registry.set_monthly_quota(args.org_id, args.quota)
+                if args.json:
+                    print(json.dumps(org.model_dump(mode="json"), indent=2))
+                else:
+                    quota = org.monthly_request_quota
+                    print(
+                        f"{args.org_id}: monthly request quota now "
+                        + (str(quota) if quota else "unlimited")
                     )
                 return 0
             if args.action == "revoke-key":

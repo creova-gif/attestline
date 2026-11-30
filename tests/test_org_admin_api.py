@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
@@ -345,3 +346,111 @@ def test_no_registry_returns_404(tmp_path: Path) -> None:
         client.post("/v1/orgs", json={"name": "X"}, headers=ADMIN).status_code
         == 404
     )
+
+
+def test_quota_endpoint_requires_deployment_admin(tmp_path: Path) -> None:
+    """The quota boundary is billing policy — org keys get 403, anonymous
+    gets 401, and negative values are schema-rejected."""
+    registry = _registry(tmp_path)
+    _, key = registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+    org_headers = {"Authorization": f"Bearer {key}"}
+
+    assert (
+        client.put(
+            "/v1/orgs/acme/quota",
+            json={"monthly_request_quota": 5},
+            headers=org_headers,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.put(
+            "/v1/orgs/acme/quota", json={"monthly_request_quota": 5}
+        ).status_code
+        == 401
+    )
+    assert (
+        client.put(
+            "/v1/orgs/acme/quota",
+            json={"monthly_request_quota": -1},
+            headers=ADMIN,
+        ).status_code
+        == 422
+    )
+    assert (
+        client.put(
+            "/v1/orgs/ghost/quota",
+            json={"monthly_request_quota": 5},
+            headers=ADMIN,
+        ).status_code
+        == 404
+    )
+
+
+def test_quota_enforcement_counts_metered_requests(tmp_path: Path) -> None:
+    """Metered requests count up; the first request beyond the quota is
+    denied with 429, and lifting the quota reopens access."""
+    registry = _registry(tmp_path)
+    _, key = registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+    org_headers = {"Authorization": f"Bearer {key}"}
+
+    # The denied-but-authenticated PUT above already metered once.
+    registry.record_metered_request("acme")
+    resp = client.put(
+        "/v1/orgs/acme/quota",
+        json={"monthly_request_quota": 2},
+        headers=ADMIN,
+    )
+    assert resp.status_code == 200
+    view = resp.json()
+    assert view["monthly_request_quota"] == 2
+    assert view["usage_count"] == 1
+    assert view["usage_period"]
+
+    assert client.get("/v1/orgs/me", headers=org_headers).status_code == 200
+    denied = client.get("/v1/orgs/me", headers=org_headers)
+    assert denied.status_code == 429
+
+    # Unlimited (0) reopens access — and admin requests never meter.
+    assert (
+        client.put(
+            "/v1/orgs/acme/quota",
+            json={"monthly_request_quota": 0},
+            headers=ADMIN,
+        ).status_code
+        == 200
+    )
+    assert client.get("/v1/orgs/me", headers=org_headers).status_code == 200
+    org = registry.get_org("acme")
+    assert org is not None and org.usage_count == 4
+
+
+def test_sso_session_requests_meter_and_enforce(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SSO-session requests count toward the same org quota — sessions are
+    not a quota bypass."""
+    import os
+
+    from pmcursor.sso import default_sso_config, mint_session
+
+    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_ID", "cid")
+    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET", "csec")
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    registry.set_monthly_quota("acme", 2)
+    client = _client(tmp_path, registry)
+
+    config = default_sso_config(os.environ, "admintoken")
+    assert config is not None
+    token = mint_session(config, "octocat", "acme")
+    session = {"Authorization": f"Bearer {token}"}
+
+    assert client.get("/v1/whoami", headers=session).status_code == 200
+    assert client.get("/v1/whoami", headers=session).status_code == 200
+    assert client.get("/v1/whoami", headers=session).status_code == 429
+    org = registry.get_org("acme")
+    assert org is not None and org.usage_count == 3
+
