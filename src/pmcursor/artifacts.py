@@ -29,6 +29,7 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .models import RepoMap
 from .tenancy import _utcnow
 
 ArtifactKind = Literal[
@@ -172,6 +173,72 @@ class ArtifactStore(Protocol):
     ) -> Artifact | None: ...
 
     def delete_artifact(self, org_id: str, artifact_id: str) -> bool: ...
+
+
+def verify_evidence_link(
+    store: ArtifactStore,
+    org_id: str,
+    link: EvidenceLink,
+    *,
+    repo_map: RepoMap | None = None,
+    repo_root: Path | None = None,
+) -> str:
+    """Validate a link ref against its target; return the verify stamp.
+
+    - ``artifact`` refs must name an existing artifact in the same org.
+    - ``contract`` refs are ``path[:line]`` — the file must be in the
+      indexed repo (and the line within its length when given); both
+      ``repo_map`` and ``repo_root`` are required.
+    - ``telemetry`` refs must name an indexed telemetry event (``repo_map``
+      required).
+    - ``external`` refs are unverifiable by construction — asking for
+      verification raises, never fabricates a stamp.
+
+    Raises :class:`ArtifactStoreError` describing the failed check.
+    """
+    if link.kind == "external":
+        raise ArtifactStoreError(
+            "external refs cannot be verified against the repo"
+        )
+    if link.kind == "artifact":
+        if store.get_artifact(org_id, link.ref) is None:
+            raise ArtifactStoreError(
+                f"artifact ref {link.ref!r} does not exist in org {org_id!r}"
+            )
+        return _utcnow()
+    if repo_map is None or repo_root is None:
+        raise ArtifactStoreError(
+            f"repo_root is required to verify {link.kind} refs"
+        )
+    if link.kind == "telemetry":
+        if link.ref not in {t.event_name for t in repo_map.telemetry}:
+            raise ArtifactStoreError(
+                f"telemetry event {link.ref!r} not found in repo index"
+            )
+        return _utcnow()
+    # contract: path[:line]
+    path_part, _, line_part = link.ref.rpartition(":")
+    file_path = path_part if line_part.isdigit() else link.ref
+    line_no = int(line_part) if path_part and line_part.isdigit() else None
+    if file_path not in set(repo_map.indexed_files):
+        raise ArtifactStoreError(
+            f"contract ref file {file_path!r} is not in the repo index"
+        )
+    if line_no is not None:
+        try:
+            lines = (repo_root / file_path).read_text(
+                encoding="utf-8"
+            ).splitlines()
+        except OSError as exc:
+            raise ArtifactStoreError(
+                f"contract ref file {file_path!r} unreadable: {exc}"
+            ) from exc
+        if not 1 <= line_no <= len(lines):
+            raise ArtifactStoreError(
+                f"contract ref line {line_no} outside {file_path!r}"
+                f" ({len(lines)} lines)"
+            )
+    return _utcnow()
 
 
 class FileArtifactStore:

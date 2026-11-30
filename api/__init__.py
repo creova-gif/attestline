@@ -265,6 +265,8 @@ class ArtifactLinkRequest(BaseModel):
     kind: Literal["artifact", "contract", "telemetry", "external"]
     ref: str = Field(min_length=1, max_length=1000)
     note: str = Field(default="", max_length=2000)
+    verify: bool = False
+    repo_root: str | None = None  # required to verify contract/telemetry refs
 
 
 class SSOStatusResponse(BaseModel):

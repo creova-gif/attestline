@@ -20,6 +20,7 @@ from pmcursor.artifacts import (
     ArtifactStoreError,
     EvidenceLink,
     artifact_store_for_path,
+    verify_evidence_link,
 )
 from pmcursor.audit_log import FileAuditStore, default_audit_store
 from pmcursor.checklists import generate_edge_case_checklist
@@ -1502,13 +1503,32 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 2
-                linked = astore.add_link(
-                    org_id,
-                    args.artifact_id,
-                    EvidenceLink(
-                        kind=args.link_kind, ref=args.ref, note=args.note
-                    ),
+                link = EvidenceLink(
+                    kind=args.link_kind, ref=args.ref, note=args.note
                 )
+                if args.verify:
+                    try:
+                        vroot = (
+                            Path(args.repo_root).resolve()
+                            if args.repo_root
+                            else None
+                        )
+                        vmap = index_repository(vroot) if vroot else None
+                        link = link.model_copy(
+                            update={
+                                "verified_at": verify_evidence_link(
+                                    astore,
+                                    org_id,
+                                    link,
+                                    repo_map=vmap,
+                                    repo_root=vroot,
+                                )
+                            }
+                        )
+                    except ArtifactStoreError as exc:
+                        print(f"Error: {exc}", file=sys.stderr)
+                        return 2
+                linked = astore.add_link(org_id, args.artifact_id, link)
                 if linked is None:
                     print(
                         f"Error: artifact {args.artifact_id!r} not found.",

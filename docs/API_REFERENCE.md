@@ -92,7 +92,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `GET` | `/v1/artifacts/{id}` | Token | One artifact with its evidence links (org-scoped) | `ArtifactView` (JSON) |
 | `PATCH` | `/v1/artifacts/{id}` | Token | Update `title`/`body`/`product`/`attrs` | `ArtifactView` (JSON) |
 | `DELETE` | `/v1/artifacts/{id}` | Token | Delete an artifact (links cascade) | 204 |
-| `POST` | `/v1/artifacts/{id}/links` | Token | Add an evidence link (`kind`, `ref`, `note`); re-adding the same `(kind, ref)` dedupes | `ArtifactView` (JSON) |
+| `POST` | `/v1/artifacts/{id}/links` | Token | Add an evidence link (`kind`, `ref`, `note`); `verify: true` + `repo_root` resolves the ref against the repo index / org store and stamps `verified_at` (422 on failure — nothing stored; `external` refs unverifiable); re-adding the same `(kind, ref)` dedupes | `ArtifactView` (JSON) |
 | `DELETE` | `/v1/artifacts/{id}/links/{kind}/{ref}` | Token | Remove an evidence link | `ArtifactView` (JSON) |
 | `GET` | `/v1/audit-log` | Token | Read persisted security events (`event`, `org_id`, `since`, `limit` filters); org credentials are scoped to their own events; requires `PMCURSOR_AUDIT_LOG` | `AuditLogResponse` (JSON) |
 | `POST` | `/v1/webhooks/github` | HMAC | Handle GitHub webhook events (`ping`, `pull_request`, `merge_group`, `check_run`, installation lifecycle, or `PRImpactReport` audit). When a `GitHubAppAuth` is configured, eligible events queue a background drift audit that posts a check run via the installation token; failures also upsert a marker comment on the PR (`PMCURSOR_GITHUB_APP_AUTO_RUN=0` / `PMCURSOR_GITHUB_APP_PR_COMMENTS=0` to disable) | `PRImpactReport` / JSON |

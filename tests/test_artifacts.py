@@ -463,3 +463,285 @@ def test_cli_artifacts_requires_kind_and_title(
     )
     assert rc == 2
     assert "--kind and --title" in capsys.readouterr().err
+
+
+# --- Verified evidence links (M42) ---------------------------------------
+
+from pmcursor.artifacts import verify_evidence_link
+from pmcursor.models import RepoMap, TelemetryContract
+
+
+def _repo_map(files: list[str], events: list[str] | None = None) -> RepoMap:
+    return RepoMap(
+        repo_root=".",
+        indexed_files=files,
+        telemetry=[
+            TelemetryContract(
+                event_name=e,
+                source_kind="track_event",
+                file_path="app.py",
+                line=1,
+            )
+            for e in (events or [])
+        ],
+    )
+
+
+def test_verify_artifact_link(store: ArtifactStore) -> None:
+    src = store.create_artifact(
+        "acme", "source", "feedback", product="web", created_by="t"
+    )
+    link = EvidenceLink(kind="artifact", ref=src.artifact_id)
+    stamp = verify_evidence_link(store, "acme", link)
+    assert stamp  # non-empty ISO timestamp
+
+    with pytest.raises(ArtifactStoreError, match="does not exist"):
+        verify_evidence_link(
+            store, "acme", EvidenceLink(kind="artifact", ref="SRC-nope")
+        )
+    # Cross-tenant artifact ids are not visible.
+    with pytest.raises(ArtifactStoreError, match="does not exist"):
+        verify_evidence_link(store, "beta", link)
+
+
+def test_verify_external_link_rejected(store: ArtifactStore) -> None:
+    with pytest.raises(ArtifactStoreError, match="cannot be verified"):
+        verify_evidence_link(
+            store,
+            "acme",
+            EvidenceLink(kind="external", ref="https://example.com/doc"),
+            repo_map=_repo_map(["app.py"]),
+            repo_root=Path("."),
+        )
+
+
+def test_verify_contract_link(store: ArtifactStore, tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "app.py").write_text("a = 1\nb = 2\nc = 3\n", encoding="utf-8")
+    rmap = _repo_map(["app.py"])
+
+    stamp = verify_evidence_link(
+        store,
+        "acme",
+        EvidenceLink(kind="contract", ref="app.py:2"),
+        repo_map=rmap,
+        repo_root=repo,
+    )
+    assert stamp
+
+    # Bare path (no line) verifies on indexed-file membership alone.
+    assert verify_evidence_link(
+        store,
+        "acme",
+        EvidenceLink(kind="contract", ref="app.py"),
+        repo_map=rmap,
+        repo_root=repo,
+    )
+
+    with pytest.raises(ArtifactStoreError, match="not in the repo index"):
+        verify_evidence_link(
+            store,
+            "acme",
+            EvidenceLink(kind="contract", ref="missing.py:1"),
+            repo_map=rmap,
+            repo_root=repo,
+        )
+    with pytest.raises(ArtifactStoreError, match="outside"):
+        verify_evidence_link(
+            store,
+            "acme",
+            EvidenceLink(kind="contract", ref="app.py:99"),
+            repo_map=rmap,
+            repo_root=repo,
+        )
+    with pytest.raises(ArtifactStoreError, match="repo_root is required"):
+        verify_evidence_link(
+            store, "acme", EvidenceLink(kind="contract", ref="app.py:1")
+        )
+
+
+def test_verify_telemetry_link(store: ArtifactStore, tmp_path: Path) -> None:
+    rmap = _repo_map(["app.py"], events=["billing_viewed"])
+    stamp = verify_evidence_link(
+        store,
+        "acme",
+        EvidenceLink(kind="telemetry", ref="billing_viewed"),
+        repo_map=rmap,
+        repo_root=tmp_path,
+    )
+    assert stamp
+
+    with pytest.raises(ArtifactStoreError, match="not found in repo index"):
+        verify_evidence_link(
+            store,
+            "acme",
+            EvidenceLink(kind="telemetry", ref="unseen_event"),
+            repo_map=rmap,
+            repo_root=tmp_path,
+        )
+
+
+def test_api_verify_links(tmp_path: Path) -> None:
+    store = FileArtifactStore(tmp_path / "artifacts.json")
+    client = _api_client(OrgRegistry(tmp_path / "orgs.json"), store)
+
+    req = client.post(
+        "/v1/artifacts",
+        json={"kind": "requirement", "title": "REQ", "product": "web"},
+        headers=ADMIN,
+    ).json()
+    src = client.post(
+        "/v1/artifacts",
+        json={"kind": "source", "title": "SRC", "product": "web"},
+        headers=ADMIN,
+    ).json()
+
+    # artifact ref verified — verified_at stamped.
+    ok = client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={"kind": "artifact", "ref": src["artifact_id"], "verify": True},
+        headers=ADMIN,
+    )
+    assert ok.status_code == 200
+    link = ok.json()["links"][0]
+    assert link["verified_at"]
+
+    # Missing artifact ref → 422, nothing stored.
+    bad = client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={"kind": "artifact", "ref": "SRC-nope", "verify": True},
+        headers=ADMIN,
+    )
+    assert bad.status_code == 422
+
+    # external refs can never be stamped.
+    ext = client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={"kind": "external", "ref": "https://x.dev", "verify": True},
+        headers=ADMIN,
+    )
+    assert ext.status_code == 422
+
+    # contract verify requires repo_root.
+    no_root = client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={"kind": "contract", "ref": "app.py:1", "verify": True},
+        headers=ADMIN,
+    )
+    assert no_root.status_code == 422
+
+    # Real index: tmp repo with a file.
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "app.py").write_text(
+        "track_event('billing_viewed')\n", encoding="utf-8"
+    )
+    ok_contract = client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={
+            "kind": "contract",
+            "ref": "app.py:1",
+            "verify": True,
+            "repo_root": str(repo),
+        },
+        headers=ADMIN,
+    )
+    assert ok_contract.status_code == 200
+    assert ok_contract.json()["links"][-1]["verified_at"]
+
+    ok_telemetry = client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={
+            "kind": "telemetry",
+            "ref": "billing_viewed",
+            "verify": True,
+            "repo_root": str(repo),
+        },
+        headers=ADMIN,
+    )
+    assert ok_telemetry.status_code == 200
+
+    bad_contract = client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={
+            "kind": "contract",
+            "ref": "ghost.py:7",
+            "verify": True,
+            "repo_root": str(repo),
+        },
+        headers=ADMIN,
+    )
+    assert bad_contract.status_code == 422
+
+    # verify=false keeps links unverified.
+    unverified = client.post(
+        f"/v1/artifacts/{req['artifact_id']}/links",
+        json={"kind": "external", "ref": "https://x.dev"},
+        headers=ADMIN,
+    )
+    assert unverified.status_code == 200
+    assert unverified.json()["links"][-1]["verified_at"] is None
+
+
+def test_cli_verify_link(tmp_path: Path, capsys: Any) -> None:
+    store_path = str(tmp_path / "artifacts.json")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+
+    assert (
+        cli_main(
+            [
+                "artifacts", "create", "--store", store_path, "--org-id",
+                "acme", "--kind", "requirement", "--title", "REQ",
+                "--product", "web",
+            ]
+        )
+        == 0
+    )
+    art_id = capsys.readouterr().out.split("\t")[0].strip()
+
+    # Verified contract link stamps verified_at.
+    assert (
+        cli_main(
+            [
+                "artifacts", "link", "--store", store_path, "--org-id",
+                "acme", "--artifact-id", art_id, "--link-kind", "contract",
+                "--ref", "app.py:1", "--verify", "--repo-root", str(repo),
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert (
+        cli_main(
+            [
+                "artifacts", "show", "--store", store_path, "--org-id",
+                "acme", "--artifact-id", art_id, "--json",
+            ]
+        )
+        == 0
+    )
+    shown = json.loads(capsys.readouterr().out)
+    assert shown["links"][0]["verified_at"]
+
+    # A bogus ref fails closed with exit 2 and stores nothing.
+    assert (
+        cli_main(
+            [
+                "artifacts", "link", "--store", store_path, "--org-id",
+                "acme", "--artifact-id", art_id, "--link-kind", "contract",
+                "--ref", "ghost.py:1", "--verify", "--repo-root", str(repo),
+            ]
+        )
+        == 2
+    )
+    shown2 = cli_main(
+        [
+            "artifacts", "show", "--store", store_path, "--org-id",
+            "acme", "--artifact-id", art_id, "--json",
+        ]
+    )
+    assert shown2 == 0
+    assert len(json.loads(capsys.readouterr().out)["links"]) == 1
