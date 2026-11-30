@@ -26,3 +26,9 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [019](019-postgres-org-registry-backend.md) | PostgreSQL org-registry backend for multi-replica deployments |
 | [020](020-embedding-evidence-retrieval.md) | Embedding-based evidence retrieval for semantic audit |
 | [021](021-per-org-usage-metering-and-monthly-quota.md) | Per-org usage metering and monthly request quota |
+| [022](022-product-artifact-store.md) | Product artifact store — durable org-owned PM entities with typed evidence links |
+| [023](023-verified-evidence-links.md) | Verified evidence links — refs resolve against index/store before `verified_at` stamps |
+| [024](024-artifact-graph-ui.md) | Artifact graph UI — workspace view with verified-vs-inferred evidence pills |
+| [025](025-feedback-ingest.md) | Feedback ingest — markdown/JSON/CSV parsed into verbatim source artifacts |
+| [026](026-priority-scoring.md) | Priority scoring — declared RICE on read, honest missing factors |
+| [027](027-link-freshness.md) | Link freshness — staleness reported per-link, stamps never auto-mutated |
