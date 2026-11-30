@@ -42,6 +42,7 @@ from .tenancy import (
     _normalize_github_slug,
     _parse_key,
     _resolve_org_id,
+    _usage_period,
     _utcnow,
 )
 
@@ -113,7 +114,10 @@ class PostgresOrgStore:
         CREATE TABLE IF NOT EXISTS orgs(
             org_id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            usage_period TEXT NOT NULL DEFAULT '',
+            usage_count INTEGER NOT NULL DEFAULT 0,
+            monthly_request_quota INTEGER NOT NULL DEFAULT 0
         )
         """,
         """
@@ -185,6 +189,18 @@ class PostgresOrgStore:
             with self._conn.transaction():
                 for statement in self._SCHEMA_STATEMENTS:
                     self._conn.execute(statement)
+                # Upgrade-in-place: CREATE IF NOT EXISTS skips existing
+                # tables, so columns added after a store was created need
+                # idempotent ALTERs.
+                for column, ddl in (
+                    ("usage_period", "TEXT NOT NULL DEFAULT ''"),
+                    ("usage_count", "INTEGER NOT NULL DEFAULT 0"),
+                    ("monthly_request_quota", "INTEGER NOT NULL DEFAULT 0"),
+                ):
+                    self._conn.execute(
+                        f"ALTER TABLE orgs ADD COLUMN IF NOT EXISTS"
+                        f" {column} {ddl}"
+                    )
         except Exception as exc:
             raise OrgRegistryError(
                 f"org store schema init failed: {exc}"
@@ -309,6 +325,11 @@ class PostgresOrgStore:
                 (org_id,),
             )
         ]
+        usage = self._fetchone(
+            "SELECT usage_period, usage_count, monthly_request_quota"
+            " FROM orgs WHERE org_id = %s",
+            (org_id,),
+        )
         return Org(
             org_id=org_id,
             name=name,
@@ -317,6 +338,9 @@ class PostgresOrgStore:
             workspace_roots=roots,
             github_orgs=github_orgs,
             sso_members=sso_members,
+            usage_period="" if usage is None else str(usage[0]),
+            usage_count=0 if usage is None else int(usage[1]),
+            monthly_request_quota=0 if usage is None else int(usage[2]),
         )
 
     def _require_org(self, org_id: str) -> tuple[str, str, str]:
@@ -362,9 +386,17 @@ class PostgresOrgStore:
             try:
                 with self._conn.transaction():
                     self._conn.execute(
-                        "INSERT INTO orgs(org_id, name, created_at)"
-                        " VALUES (%s, %s, %s)",
-                        (org.org_id, org.name, org.created_at),
+                        "INSERT INTO orgs(org_id, name, created_at,"
+                        " usage_period, usage_count, monthly_request_quota)"
+                        " VALUES (%s, %s, %s, %s, %s, %s)",
+                        (
+                            org.org_id,
+                            org.name,
+                            org.created_at,
+                            org.usage_period,
+                            org.usage_count,
+                            org.monthly_request_quota,
+                        ),
                     )
                     for key in org.keys:
                         self._conn.execute(
@@ -677,6 +709,64 @@ class PostgresOrgStore:
                 )
             ]
 
+    def set_monthly_quota(self, org_id: str, quota: int) -> Org:
+        """Set the org's monthly metered-request quota (0 = unlimited)."""
+        if quota < 0:
+            raise OrgRegistryError("quota must be >= 0")
+        with self._lock:
+            self._ensure_conn()
+            try:
+                with self._conn.transaction():
+                    self._require_locked_org(org_id)
+                    self._conn.execute(
+                        "UPDATE orgs SET monthly_request_quota = %s"
+                        " WHERE org_id = %s",
+                        (quota, org_id),
+                    )
+            except OrgRegistryError:
+                raise
+            except Exception as exc:
+                raise OrgRegistryError(
+                    f"set_monthly_quota failed: {exc}"
+                ) from exc
+        logger.info(
+            "event=org_quota_updated org_id=%s quota=%d", org_id, quota
+        )
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def _meter_request(self, org_id: str) -> int:
+        # Single-statement metered-use counter: resets on the first use
+        # of a new UTC month, else increments. RETURNING makes the
+        # assigned slot atomic — cross-connection races can't leak a
+        # competitor's count into this request's enforcement check.
+        period = _usage_period()
+        row = self._conn.execute(
+            "UPDATE orgs SET"
+            " usage_period = %s,"
+            " usage_count = CASE"
+            "   WHEN usage_period != %s THEN 1"
+            "   ELSE usage_count + 1 END"
+            " WHERE org_id = %s"
+            " RETURNING usage_count",
+            (period, period, org_id),
+        ).fetchone()
+        return int(row[0]) if row is not None else 0
+
+    def record_metered_request(self, org_id: str) -> int:
+        """Increment the org's monthly metered-request counter; returns the
+        assigned slot count (0 for unknown orgs)."""
+        with self._lock:
+            self._ensure_conn()
+            try:
+                return self._meter_request(org_id)
+            except Exception as exc:
+                raise OrgRegistryError(
+                    f"record_metered_request failed: {exc}"
+                ) from exc
+
     def revoke_key(self, key_id: str) -> bool:
         """Revoke a key by its key id. Returns True when a key was revoked."""
         with self._lock:
@@ -698,19 +788,19 @@ class PostgresOrgStore:
         logger.info("event=org_key_revoked org_id=%s key_id=%s", org_id, key_id)
         return True
 
-    def resolve_key(
+    def resolve_key_metered(
         self, token: str, *, record_use: bool = True
-    ) -> str | None:
-        """Resolve a presented ``pmk_`` key to its org id, or None.
+    ) -> tuple[str | None, int]:
+        """Resolve + meter; returns ``(org_id, assigned_usage_count)``.
 
-        Revoked keys never resolve. On success the key's ``last_used_at`` is
-        stamped — the metering hook the SaaS layer builds on. Pass
-        ``record_use=False`` for read-only lookups (e.g. rate-limit bucketing)
-        that must not write the store.
+        ``assigned_usage_count`` is the slot this request's own increment
+        took in the org's monthly counter (0 when the token doesn't
+        resolve or ``record_use=False``) — the race-precise value quota
+        enforcement must check, not a re-read of the org.
         """
         parsed = _parse_key(token.strip())
         if parsed is None:
-            return None
+            return None, 0
         key_id, secret = parsed
         presented_hash = _hash_secret(secret)
         with self._lock:
@@ -721,16 +811,30 @@ class PostgresOrgStore:
                 (key_id,),
             )
             if row is None or row[2] or not hmac.compare_digest(row[1], presented_hash):
-                return None
+                return None, 0
+            assigned = 0
             if record_use:
                 try:
                     self._conn.execute(
                         "UPDATE org_keys SET last_used_at = %s WHERE key_id = %s",
                         (_utcnow(), key_id),
                     )
+                    assigned = self._meter_request(str(row[0]))
                 except Exception as exc:
                     raise OrgRegistryError(f"resolve_key failed: {exc}") from exc
-            return str(row[0])
+            return str(row[0]), assigned
+
+    def resolve_key(
+        self, token: str, *, record_use: bool = True
+    ) -> str | None:
+        """Resolve a presented ``pmk_`` key to its org id, or None.
+
+        Revoked keys never resolve. On success the key's ``last_used_at`` is
+        stamped — the metering hook the SaaS layer builds on. Pass
+        ``record_use=False`` for read-only lookups (e.g. rate-limit bucketing)
+        that must not write the store.
+        """
+        return self.resolve_key_metered(token, record_use=record_use)[0]
 
     def close(self) -> None:
         """Close the connection (test teardown; not part of the protocol)."""

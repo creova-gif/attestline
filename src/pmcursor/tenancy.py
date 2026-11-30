@@ -102,10 +102,35 @@ class Org(BaseModel):
     # SSO member directory — one record per GitHub identity that has minted a
     # session, upserted on each sign-in. Not a revocation mechanism.
     sso_members: list[OrgSSOMember] = Field(default_factory=list)
+    # Usage metering — counts metered key resolutions for the current UTC
+    # month (`usage_period` = "YYYY-MM"); the counter resets on the first
+    # metered use of a new period. `monthly_request_quota = 0` = unlimited.
+    usage_period: str = ""
+    usage_count: int = 0
+    monthly_request_quota: int = 0
 
 
 def _utcnow() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def _usage_period() -> str:
+    """Current UTC month bucket (``YYYY-MM``) for usage metering."""
+    return datetime.now(UTC).strftime("%Y-%m")
+
+
+def _metered(org: Org) -> Org:
+    """Org copy with the metered-request counter incremented.
+
+    Resets on the first metered request of a new UTC month, else
+    increments — same semantics as the single-statement SQL counters in
+    the SQLite/Postgres backends.
+    """
+    period = _usage_period()
+    count = 0 if org.usage_period != period else org.usage_count
+    return org.model_copy(
+        update={"usage_period": period, "usage_count": count + 1}
+    )
 
 
 def _hash_secret(secret: str) -> str:
@@ -192,9 +217,17 @@ class OrgStore(Protocol):
 
     def orgs_by_github_slug(self, slug: str) -> list[str]: ...
 
+    def set_monthly_quota(self, org_id: str, quota: int) -> Org: ...
+
+    def record_metered_request(self, org_id: str) -> int: ...
+
     def record_sso_sign_in(self, org_id: str, subject: str) -> Org: ...
 
     def revoke_key(self, key_id: str) -> bool: ...
+
+    def resolve_key_metered(
+        self, token: str, *, record_use: bool = True
+    ) -> tuple[str | None, int]: ...
 
     def resolve_key(self, token: str, *, record_use: bool = True) -> str | None: ...
 
@@ -208,11 +241,32 @@ class OrgRegistry:
         self._store_path = store_path
         self._lock = threading.RLock()
         self._orgs: dict[str, Org] = {}
+        self._stamp: tuple[int, int] = (-1, -1)
         self._load()
 
     @property
     def store_path(self) -> Path:
         return self._store_path
+
+    def _file_stamp(self) -> tuple[int, int]:
+        try:
+            st = self._store_path.stat()
+        except OSError:
+            return (-1, -1)
+        return (st.st_mtime_ns, st.st_size)
+
+    def _load_if_changed(self) -> None:
+        """Re-read the store when another process rewrote it.
+
+        The file backend holds orgs in memory and rewrites the whole file
+        on each mutation — without this, a running server clobbers
+        `pmcursor orgs` CLI changes (quota, roots, keys) on its next save.
+        The (mtime, size) stamp keeps the common case to a single stat.
+        """
+        stamp = self._file_stamp()
+        if stamp != self._stamp:
+            self._orgs = self._read_orgs()
+            self._stamp = stamp
 
     def _read_orgs(self) -> dict[str, Org]:
         if not self._store_path.exists():
@@ -242,6 +296,7 @@ class OrgRegistry:
     def _load(self) -> None:
         with self._lock:
             self._orgs = self._read_orgs()
+            self._stamp = self._file_stamp()
 
     def verify(self) -> None:
         """Probe the store for readability without mutating in-memory state.
@@ -270,18 +325,22 @@ class OrgRegistry:
             except OSError:
                 pass
             raise
+        self._stamp = self._file_stamp()
 
     def list_orgs(self) -> list[Org]:
         with self._lock:
+            self._load_if_changed()
             return sorted(self._orgs.values(), key=lambda o: o.org_id)
 
     def get_org(self, org_id: str) -> Org | None:
         with self._lock:
+            self._load_if_changed()
             return self._orgs.get(org_id)
 
     def import_org(self, org: Org) -> None:
         """Insert a fully-formed org, preserving key hashes (backend migration)."""
         with self._lock:
+            self._load_if_changed()
             if org.org_id in self._orgs:
                 raise OrgRegistryError(f"org {org.org_id!r} already exists")
             self._orgs[org.org_id] = org
@@ -291,6 +350,7 @@ class OrgRegistry:
         """Create an org and return it with its first plaintext API key."""
         resolved_id = _resolve_org_id(name, org_id)
         with self._lock:
+            self._load_if_changed()
             if resolved_id in self._orgs:
                 raise OrgRegistryError(f"org {resolved_id!r} already exists")
             record, plaintext = _new_key_record("initial", role="admin")
@@ -315,6 +375,7 @@ class OrgRegistry:
     ) -> str:
         """Issue an additional API key for an org; returns plaintext once."""
         with self._lock:
+            self._load_if_changed()
             org = self._orgs.get(org_id)
             if org is None:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
@@ -333,6 +394,7 @@ class OrgRegistry:
         """Grant an org access to a repo root path (stored resolved)."""
         resolved = str(Path(root).expanduser().resolve())
         with self._lock:
+            self._load_if_changed()
             org = self._orgs.get(org_id)
             if org is None:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
@@ -354,6 +416,7 @@ class OrgRegistry:
         """Revoke an org's access to a repo root path."""
         resolved = str(Path(root).expanduser().resolve())
         with self._lock:
+            self._load_if_changed()
             org = self._orgs.get(org_id)
             if org is None:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
@@ -383,6 +446,7 @@ class OrgRegistry:
         resolved = [str(Path(root).expanduser().resolve()) for root in roots]
         wanted = list(dict.fromkeys(resolved))
         with self._lock:
+            self._load_if_changed()
             org = self._orgs.get(org_id)
             if org is None:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
@@ -414,6 +478,7 @@ class OrgRegistry:
         """Atomically replace an org's GitHub-org SSO allowlist."""
         wanted = list(dict.fromkeys(_normalize_github_slug(s) for s in slugs))
         with self._lock:
+            self._load_if_changed()
             org = self._orgs.get(org_id)
             if org is None:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
@@ -436,16 +501,57 @@ class OrgRegistry:
         """Org ids whose GitHub-org allowlist contains ``slug``."""
         needle = slug.strip().lower()
         with self._lock:
+            self._load_if_changed()
             return [
                 org_id
                 for org_id, org in self._orgs.items()
                 if needle in org.github_orgs
             ]
 
+    def set_monthly_quota(self, org_id: str, quota: int) -> Org:
+        """Set the org's monthly metered-request quota (0 = unlimited)."""
+        if quota < 0:
+            raise OrgRegistryError("quota must be >= 0")
+        with self._lock:
+            self._load_if_changed()
+            org = self._orgs.get(org_id)
+            if org is None:
+                raise OrgRegistryError(f"org {org_id!r} does not exist")
+            updated = org.model_copy(update={"monthly_request_quota": quota})
+            self._orgs[org_id] = updated
+            try:
+                self._save()
+            except BaseException:
+                self._orgs[org_id] = org
+                raise
+            logger.info(
+                "event=org_quota_updated org_id=%s quota=%d", org_id, quota
+            )
+            return updated
+
+    def record_metered_request(self, org_id: str) -> int:
+        """Increment the org's monthly metered-request counter; returns the
+        assigned slot count (0 for unknown orgs — metering is observational,
+        never an auth or existence boundary)."""
+        with self._lock:
+            self._load_if_changed()
+            org = self._orgs.get(org_id)
+            if org is None:
+                return 0
+            metered = _metered(org)
+            self._orgs[org_id] = metered
+            try:
+                self._save()
+            except BaseException:
+                self._orgs[org_id] = org
+                raise
+            return metered.usage_count
+
     def record_sso_sign_in(self, org_id: str, subject: str) -> Org:
         """Upsert the SSO member directory entry for ``subject``."""
         now = _utcnow()
         with self._lock:
+            self._load_if_changed()
             org = self._orgs.get(org_id)
             if org is None:
                 raise OrgRegistryError(f"org {org_id!r} does not exist")
@@ -480,6 +586,7 @@ class OrgRegistry:
     def revoke_key(self, key_id: str) -> bool:
         """Revoke a key by its key id. Returns True when a key was revoked."""
         with self._lock:
+            self._load_if_changed()
             for org_id, org in self._orgs.items():
                 keys = [
                     key.model_copy(update={"revoked": True})
@@ -498,6 +605,48 @@ class OrgRegistry:
                     return True
             return False
 
+    def resolve_key_metered(
+        self, token: str, *, record_use: bool = True
+    ) -> tuple[str | None, int]:
+        """Resolve + meter; returns ``(org_id, assigned_usage_count)``.
+
+        ``assigned_usage_count`` is the slot this request's own increment
+        took in the org's monthly counter (0 when the token doesn't
+        resolve or ``record_use=False``) — the race-precise value quota
+        enforcement must check, not a re-read of the org.
+        """
+        parsed = _parse_key(token.strip())
+        if parsed is None:
+            return None, 0
+        key_id, secret = parsed
+        presented_hash = _hash_secret(secret)
+        with self._lock:
+            self._load_if_changed()
+            for org_id, org in self._orgs.items():
+                for key in org.keys:
+                    if key.key_id != key_id or key.revoked:
+                        continue
+                    if hmac.compare_digest(key.key_hash, presented_hash):
+                        if not record_use:
+                            return org_id, 0
+                        keys = [
+                            key.model_copy(update={"last_used_at": _utcnow()})
+                            if key.key_id == key_id
+                            else key
+                            for key in org.keys
+                        ]
+                        metered = _metered(org).model_copy(
+                            update={"keys": keys}
+                        )
+                        self._orgs[org_id] = metered
+                        try:
+                            self._save()
+                        except BaseException:
+                            self._orgs[org_id] = org
+                            raise
+                        return org_id, metered.usage_count
+            return None, 0
+
     def resolve_key(
         self, token: str, *, record_use: bool = True
     ) -> str | None:
@@ -508,30 +657,7 @@ class OrgRegistry:
         ``record_use=False`` for read-only lookups (e.g. rate-limit bucketing)
         that must not write the store.
         """
-        parsed = _parse_key(token.strip())
-        if parsed is None:
-            return None
-        key_id, secret = parsed
-        presented_hash = _hash_secret(secret)
-        with self._lock:
-            for org_id, org in self._orgs.items():
-                for key in org.keys:
-                    if key.key_id != key_id or key.revoked:
-                        continue
-                    if hmac.compare_digest(key.key_hash, presented_hash):
-                        if record_use:
-                            keys = [
-                                key.model_copy(update={"last_used_at": _utcnow()})
-                                if key.key_id == key_id
-                                else key
-                                for key in org.keys
-                            ]
-                            self._orgs[org_id] = org.model_copy(
-                                update={"keys": keys}
-                            )
-                            self._save()
-                        return org_id
-            return None
+        return self.resolve_key_metered(token, record_use=record_use)[0]
 
 
 class SQLiteOrgRegistry:
@@ -548,7 +674,10 @@ class SQLiteOrgRegistry:
     CREATE TABLE IF NOT EXISTS orgs(
         org_id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        usage_period TEXT NOT NULL DEFAULT '',
+        usage_count INTEGER NOT NULL DEFAULT 0,
+        monthly_request_quota INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS org_keys(
         key_id TEXT PRIMARY KEY,
@@ -640,6 +769,21 @@ class SQLiteOrgRegistry:
                         "ALTER TABLE org_keys"
                         " ADD COLUMN role TEXT NOT NULL DEFAULT 'member'"
                     )
+                org_columns = {
+                    row[1]
+                    for row in self._conn.execute(
+                        "PRAGMA table_info(orgs)"
+                    ).fetchall()
+                }
+                for column, ddl in (
+                    ("usage_period", "TEXT NOT NULL DEFAULT ''"),
+                    ("usage_count", "INTEGER NOT NULL DEFAULT 0"),
+                    ("monthly_request_quota", "INTEGER NOT NULL DEFAULT 0"),
+                ):
+                    if column not in org_columns:
+                        self._conn.execute(
+                            f"ALTER TABLE orgs ADD COLUMN {column} {ddl}"
+                        )
                 self._conn.execute("COMMIT")
             except sqlite3.Error:
                 self._conn.execute("ROLLBACK")
@@ -724,6 +868,11 @@ class SQLiteOrgRegistry:
                 (org_id,),
             )
         ]
+        usage = self._fetchone(
+            "SELECT usage_period, usage_count, monthly_request_quota"
+            " FROM orgs WHERE org_id = ?",
+            (org_id,),
+        )
         return Org(
             org_id=org_id,
             name=name,
@@ -732,6 +881,9 @@ class SQLiteOrgRegistry:
             workspace_roots=roots,
             github_orgs=github_orgs,
             sso_members=sso_members,
+            usage_period="" if usage is None else str(usage[0]),
+            usage_count=0 if usage is None else int(usage[1]),
+            monthly_request_quota=0 if usage is None else int(usage[2]),
         )
 
     def _require_org(self, org_id: str) -> tuple[str, str, str]:
@@ -764,8 +916,17 @@ class SQLiteOrgRegistry:
             try:
                 self._conn.execute("BEGIN IMMEDIATE")
                 self._conn.execute(
-                    "INSERT INTO orgs(org_id, name, created_at) VALUES (?, ?, ?)",
-                    (org.org_id, org.name, org.created_at),
+                    "INSERT INTO orgs(org_id, name, created_at, usage_period,"
+                    " usage_count, monthly_request_quota)"
+                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        org.org_id,
+                        org.name,
+                        org.created_at,
+                        org.usage_period,
+                        org.usage_count,
+                        org.monthly_request_quota,
+                    ),
                 )
                 for key in org.keys:
                     self._conn.execute(
@@ -1020,6 +1181,58 @@ class SQLiteOrgRegistry:
                 )
             ]
 
+    def set_monthly_quota(self, org_id: str, quota: int) -> Org:
+        """Set the org's monthly metered-request quota (0 = unlimited)."""
+        if quota < 0:
+            raise OrgRegistryError("quota must be >= 0")
+        with self._lock:
+            self._require_org(org_id)
+            try:
+                self._conn.execute(
+                    "UPDATE orgs SET monthly_request_quota = ? WHERE org_id = ?",
+                    (quota, org_id),
+                )
+            except sqlite3.Error as exc:
+                raise OrgRegistryError(
+                    f"set_monthly_quota failed: {exc}"
+                ) from exc
+        logger.info(
+            "event=org_quota_updated org_id=%s quota=%d", org_id, quota
+        )
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def _meter_request(self, org_id: str) -> int:
+        # Single-statement metered-use counter: resets on the first use
+        # of a new UTC month, else increments. RETURNING makes the
+        # assigned slot atomic — cross-process races can't leak a
+        # competitor's count into this request's enforcement check.
+        period = _usage_period()
+        row = self._conn.execute(
+            "UPDATE orgs SET"
+            " usage_period = ?,"
+            " usage_count = CASE"
+            "   WHEN usage_period != ? THEN 1"
+            "   ELSE usage_count + 1 END"
+            " WHERE org_id = ?"
+            " RETURNING usage_count",
+            (period, period, org_id),
+        ).fetchone()
+        return int(row[0]) if row is not None else 0
+
+    def record_metered_request(self, org_id: str) -> int:
+        """Increment the org's monthly metered-request counter; returns the
+        assigned slot count (0 for unknown orgs)."""
+        with self._lock:
+            try:
+                return self._meter_request(org_id)
+            except sqlite3.Error as exc:
+                raise OrgRegistryError(
+                    f"record_metered_request failed: {exc}"
+                ) from exc
+
     def record_sso_sign_in(self, org_id: str, subject: str) -> Org:
         """Upsert the SSO member directory entry for ``subject``."""
         now = _utcnow()
@@ -1063,6 +1276,40 @@ class SQLiteOrgRegistry:
         logger.info("event=org_key_revoked org_id=%s key_id=%s", org_id, key_id)
         return True
 
+    def resolve_key_metered(
+        self, token: str, *, record_use: bool = True
+    ) -> tuple[str | None, int]:
+        """Resolve + meter; returns ``(org_id, assigned_usage_count)``.
+
+        ``assigned_usage_count`` is the slot this request's own increment
+        took in the org's monthly counter (0 when the token doesn't
+        resolve or ``record_use=False``) — the race-precise value quota
+        enforcement must check, not a re-read of the org.
+        """
+        parsed = _parse_key(token.strip())
+        if parsed is None:
+            return None, 0
+        key_id, secret = parsed
+        presented_hash = _hash_secret(secret)
+        with self._lock:
+            row = self._fetchone(
+                "SELECT org_id, key_hash, revoked FROM org_keys WHERE key_id = ?",
+                (key_id,),
+            )
+            if row is None or row[2] or not hmac.compare_digest(row[1], presented_hash):
+                return None, 0
+            assigned = 0
+            if record_use:
+                try:
+                    self._conn.execute(
+                        "UPDATE org_keys SET last_used_at = ? WHERE key_id = ?",
+                        (_utcnow(), key_id),
+                    )
+                    assigned = self._meter_request(str(row[0]))
+                except sqlite3.Error as exc:
+                    raise OrgRegistryError(f"resolve_key failed: {exc}") from exc
+            return str(row[0]), assigned
+
     def resolve_key(
         self, token: str, *, record_use: bool = True
     ) -> str | None:
@@ -1073,27 +1320,7 @@ class SQLiteOrgRegistry:
         ``record_use=False`` for read-only lookups (e.g. rate-limit bucketing)
         that must not write the store.
         """
-        parsed = _parse_key(token.strip())
-        if parsed is None:
-            return None
-        key_id, secret = parsed
-        presented_hash = _hash_secret(secret)
-        with self._lock:
-            row = self._fetchone(
-                "SELECT org_id, key_hash, revoked FROM org_keys WHERE key_id = ?",
-                (key_id,),
-            )
-            if row is None or row[2] or not hmac.compare_digest(row[1], presented_hash):
-                return None
-            if record_use:
-                try:
-                    self._conn.execute(
-                        "UPDATE org_keys SET last_used_at = ? WHERE key_id = ?",
-                        (_utcnow(), key_id),
-                    )
-                except sqlite3.Error as exc:
-                    raise OrgRegistryError(f"resolve_key failed: {exc}") from exc
-            return str(row[0])
+        return self.resolve_key_metered(token, record_use=record_use)[0]
 
 
 def migrate_registry(source: OrgStore, dest: OrgStore) -> int:

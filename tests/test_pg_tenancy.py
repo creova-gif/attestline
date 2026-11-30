@@ -302,3 +302,32 @@ def test_pg_record_use_flag(pg_store: PostgresOrgStore) -> None:
     stamped = pg_store.get_org("acme")
     assert stamped is not None
     assert stamped.keys[0].last_used_at is not None
+
+
+def test_pg_quota_and_metering(pg_store: PostgresOrgStore) -> None:
+    pg_store.create_org("Quota Org", org_id="quota-org")
+    updated = pg_store.set_monthly_quota("quota-org", 42)
+    assert updated.monthly_request_quota == 42
+
+    pg_store.record_metered_request("quota-org")
+    pg_store.record_metered_request("quota-org")
+    org = pg_store.get_org("quota-org")
+    assert org is not None
+    assert org.usage_count == 2
+    assert org.usage_period  # YYYY-MM set by the SQL counter
+
+    # Unknown orgs meter silently; negative/missing-org quotas still raise.
+    pg_store.record_metered_request("ghost")
+    with pytest.raises(OrgRegistryError):
+        pg_store.set_monthly_quota("quota-org", -1)
+    with pytest.raises(OrgRegistryError):
+        pg_store.set_monthly_quota("ghost", 1)
+
+    # resolve_key meters identically to the file/sqlite backends.
+    _, key = pg_store.create_org("Meter Org", org_id="meter-org")
+    pg_store.resolve_key(key)
+    metered = pg_store.get_org("meter-org")
+    assert metered is not None and metered.usage_count == 1
+    pg_store.resolve_key(key, record_use=False)
+    metered = pg_store.get_org("meter-org")
+    assert metered is not None and metered.usage_count == 1

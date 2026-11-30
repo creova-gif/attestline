@@ -148,3 +148,45 @@ def test_orgs_show_details_one_org(
         == 2
     )
     assert "not found" in capsys.readouterr().err
+
+
+def test_orgs_set_quota(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = tmp_path / "orgs.json"
+    main(_orgs(store, "create", "--name", "acme"))
+    capsys.readouterr()
+
+    assert (
+        main(
+            _orgs(
+                store,
+                "set-quota",
+                "--org-id",
+                "acme",
+                "--quota",
+                "1000",
+                "--json",
+            )
+        )
+        == 0
+    )
+    body = json.loads(capsys.readouterr().out)
+    assert body["monthly_request_quota"] == 1000
+
+    assert main(_orgs(store, "set-quota", "--org-id", "acme")) == 2
+    assert main(_orgs(store, "set-quota", "--quota", "5")) == 2
+    assert (
+        main(
+            _orgs(
+                store, "set-quota", "--org-id", "ghost", "--quota", "5"
+            )
+        )
+        == 2
+    )
+
+    # `orgs show` surfaces the quota + current-period usage.
+    assert main(_orgs(store, "show", "--org-id", "acme")) == 0
+    out = capsys.readouterr().out
+    assert "quota 1000" in out
+    assert "usage:" in out

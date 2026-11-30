@@ -51,6 +51,7 @@ from api import (
     OrgKeyIssueRequest,
     OrgKeyIssueResponse,
     OrgListResponse,
+    OrgQuotaRequest,
     OrgRootsRequest,
     OrgSSOMemberView,
     OrgView,
@@ -316,10 +317,11 @@ def _require_auth(
     ):
         return None
     if org_registry is not None:
-        org_id = org_registry.resolve_key(
+        org_id, assigned = org_registry.resolve_key_metered(
             _presented_token(authorization, x_pmcursor_token)
         )
         if org_id is not None:
+            _enforce_quota_for_org(assigned, org_registry.get_org(org_id))
             return org_id
     presented = _presented_token(authorization, x_pmcursor_token)
     if presented.startswith(f"{SESSION_PREFIX}_"):
@@ -330,11 +332,28 @@ def _require_auth(
             session = verify_session(sso_config, presented)
             # Sessions only authenticate while the registry can confirm the
             # org exists — without it there is no tenant boundary to enforce.
+            org = (
+                org_registry.get_org(session.org_id)
+                if session is not None and org_registry is not None
+                else None
+            )
             if (
                 session is not None
+                and org is not None
                 and org_registry is not None
-                and org_registry.get_org(session.org_id) is not None
             ):
+                # Sessions meter like key-authenticated requests — an SSO
+                # member's traffic counts toward the org's monthly quota.
+                # Metering is best-effort: a counter write failure must not
+                # deny the request, and enforcement skips on it (fail-open).
+                try:
+                    assigned = org_registry.record_metered_request(org.org_id)
+                except (OSError, OrgRegistryError):
+                    _audit("metering_failed", org_id=org.org_id)
+                    assigned = 0
+                _enforce_quota_for_org(
+                    assigned, org_registry.get_org(org.org_id)
+                )
                 return session.org_id
     if resolved_token or org_registry is not None:
         _audit(
@@ -343,6 +362,29 @@ def _require_auth(
         )
         raise HTTPException(status_code=401, detail="Unauthorized")
     return None
+
+
+def _enforce_quota_for_org(assigned: int, org: Org | None) -> None:
+    """429 when this request's assigned usage slot exceeds the quota.
+
+    ``assigned`` is the counter slot the request's own metered increment
+    took — race-precise, unlike re-reading ``org.usage_count``: two
+    requests splitting the last slot can't both see the other's increment
+    and both get denied. ``None`` org = deleted mid-request, ``0`` =
+    unmetered (key path with ``record_use=False`` or a failed session
+    write) — quota is never an auth or availability boundary (fail-open).
+    """
+    if org is None or org.monthly_request_quota <= 0 or assigned <= 0:
+        return
+    if assigned > org.monthly_request_quota:
+        _audit(
+            "quota_exceeded",
+            org_id=org.org_id,
+            quota=org.monthly_request_quota,
+        )
+        raise HTTPException(
+            status_code=429, detail="Monthly request quota exceeded"
+        )
 
 
 def _require_admin(
@@ -479,6 +521,9 @@ def _org_view(org: Org) -> OrgView:
             )
             for member in org.sso_members
         ],
+        usage_period=org.usage_period,
+        usage_count=org.usage_count,
+        monthly_request_quota=org.monthly_request_quota,
     )
 
 
@@ -1499,6 +1544,26 @@ def create_app(
         try:
             updated = registry.set_github_orgs(
                 org_id, list(payload.github_orgs)
+            )
+        except OrgRegistryError as exc:
+            detail = str(exc)
+            status = 404 if "does not exist" in detail else 400
+            raise HTTPException(status_code=status, detail=detail) from exc
+        return _org_view(updated)
+
+    @fastapi_app.put("/v1/orgs/{org_id}/quota", response_model=OrgView)
+    def set_org_quota_endpoint(
+        org_id: str,
+        payload: OrgQuotaRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> OrgView:
+        # The plan/quota boundary is billing policy — deployment-admin only.
+        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        registry = _require_org_registry(org_registry)
+        try:
+            updated = registry.set_monthly_quota(
+                org_id, payload.monthly_request_quota
             )
         except OrgRegistryError as exc:
             detail = str(exc)

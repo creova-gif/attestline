@@ -25,3 +25,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [018](018-sso-member-directory.md) | SSO member directory — sign-ins upsert an org member record |
 | [019](019-postgres-org-registry-backend.md) | PostgreSQL org-registry backend for multi-replica deployments |
 | [020](020-embedding-evidence-retrieval.md) | Embedding-based evidence retrieval for semantic audit |
+| [021](021-per-org-usage-metering-and-monthly-quota.md) | Per-org usage metering and monthly request quota |
