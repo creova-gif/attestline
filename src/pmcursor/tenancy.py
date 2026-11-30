@@ -119,6 +119,21 @@ def _usage_period() -> str:
     return datetime.now(UTC).strftime("%Y-%m")
 
 
+def seconds_until_next_usage_period() -> int:
+    """Seconds until the current UTC month bucket rolls over.
+
+    The ``Retry-After`` value for quota-exceeded responses — metering
+    resets on the first metered request of the next UTC month.
+    """
+    now = datetime.now(UTC)
+    nxt = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    if nxt.month == 12:
+        nxt = nxt.replace(year=nxt.year + 1, month=1)
+    else:
+        nxt = nxt.replace(month=nxt.month + 1)
+    return max(1, int((nxt - now).total_seconds()))
+
+
 def _metered(org: Org) -> Org:
     """Org copy with the metered-request counter incremented.
 

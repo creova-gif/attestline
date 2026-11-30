@@ -157,6 +157,7 @@ from pmcursor.tenancy import (
     OrgStore,
     default_org_registry,
     parse_org_key,
+    seconds_until_next_usage_period,
 )
 from pmcursor.tickets import TicketSyncReport, audit_ticket_against_repo
 from web.canvas import render_split_pane_canvas
@@ -383,7 +384,9 @@ def _enforce_quota_for_org(assigned: int, org: Org | None) -> None:
             quota=org.monthly_request_quota,
         )
         raise HTTPException(
-            status_code=429, detail="Monthly request quota exceeded"
+            status_code=429,
+            detail="Monthly request quota exceeded",
+            headers={"Retry-After": str(seconds_until_next_usage_period())},
         )
 
 

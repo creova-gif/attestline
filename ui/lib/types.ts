@@ -286,6 +286,9 @@ export interface OrgView {
   workspace_roots: string[];
   github_orgs: string[];
   sso_members: OrgSSOMemberView[];
+  usage_period: string;
+  usage_count: number;
+  monthly_request_quota: number;
 }
 
 export interface OrgListResponse {

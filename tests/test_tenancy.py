@@ -15,6 +15,7 @@ from pmcursor.tenancy import (
     default_org_registry,
     migrate_registry,
     org_registry_for_path,
+    seconds_until_next_usage_period,
 )
 
 
@@ -904,3 +905,10 @@ def test_file_metered_save_failure_rolls_back(
         reg.record_metered_request("acme")
     org = reg.get_org("acme")
     assert org is not None and org.usage_count == 0
+
+
+def test_seconds_until_next_usage_period_bounds() -> None:
+    """Retry-After stays sane: positive, and never longer than the
+    longest possible wait (a full month)."""
+    secs = seconds_until_next_usage_period()
+    assert 0 < secs <= 32 * 24 * 3600

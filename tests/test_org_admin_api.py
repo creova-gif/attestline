@@ -412,6 +412,8 @@ def test_quota_enforcement_counts_metered_requests(tmp_path: Path) -> None:
     assert client.get("/v1/orgs/me", headers=org_headers).status_code == 200
     denied = client.get("/v1/orgs/me", headers=org_headers)
     assert denied.status_code == 429
+    retry_after = int(denied.headers["Retry-After"])
+    assert 0 < retry_after <= 31 * 24 * 3600 + 86400
 
     # Unlimited (0) reopens access — and admin requests never meter.
     assert (
