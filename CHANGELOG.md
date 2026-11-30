@@ -8,6 +8,8 @@ All notable changes to PMCursor are documented in this file.
 
 - **Per-org usage metering + monthly quota** — `Org.usage_count`/`usage_period` count every metered request (org-key resolutions and `pms_` session traffic) per UTC month on all three `OrgStore` backends, with transparent `ALTER TABLE` migrations for existing SQLite/Postgres stores. `PUT /v1/orgs/{id}/quota` (deployment-admin only — quota is billing policy) and `pmcursor orgs set-quota --quota N` cap an org's monthly requests; the first request past the cap gets `429 Monthly request quota exceeded` and a `quota_exceeded` audit event. `0` = unlimited; deployment-admin traffic never meters. `OrgView` (`/v1/orgs*`) and `pmcursor orgs show` report usage + quota; `orgs migrate` carries the fields across backends. ADR-021.
 - `pmcursor doctor` reports `audit_log_configured` — true when `PMCURSOR_AUDIT_LOG` is set to a non-empty value, matching the existing `sso_configured`/`org_store_configured` preflight pattern.
+- The quota `429` response carries `Retry-After` — seconds until the next UTC-month metering rollover (RFC 6585).
+- The hosted UI's API-access view reports per-org usage (`N req/M` + current period) from the `OrgView` usage fields.
 
 ### Fixed
 

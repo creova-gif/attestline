@@ -357,7 +357,14 @@ export default function ApiAccessView({
                   <span>
                     {currentOrg.name} · {currentOrg.keys.length} keys ·{" "}
                     {currentOrg.workspace_roots.length} roots ·{" "}
-                    {currentOrg.sso_members.length} sso members
+                    {currentOrg.sso_members.length} sso members ·{" "}
+                    {currentOrg.usage_count} req
+                    {currentOrg.monthly_request_quota > 0
+                      ? `/${currentOrg.monthly_request_quota}`
+                      : ""}
+                    {currentOrg.usage_period
+                      ? ` (${currentOrg.usage_period})`
+                      : ""}
                   </span>
                   <span className="mono">{currentOrg.org_id}</span>
                 </div>
