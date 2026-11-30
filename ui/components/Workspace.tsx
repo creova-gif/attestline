@@ -15,6 +15,7 @@ import type {
   RepoMap,
 } from "@/lib/types";
 import ApiAccessView from "@/components/ApiAccessView";
+import ArtifactsView from "@/components/ArtifactsView";
 import AuditLogView from "@/components/AuditLogView";
 import SignInView from "@/components/SignInView";
 import ContractsPane from "@/components/ContractsPane";
@@ -41,6 +42,7 @@ const DEFAULT_PRD = `# Order Service PRD
 type View =
   | "workspace"
   | "requirements"
+  | "artifacts"
   | "readiness"
   | "notes"
   | "flags"
@@ -313,6 +315,13 @@ export default function Workspace() {
         >
           Requirements
         </button>
+        <button
+          type="button"
+          className={`nav-item${view === "artifacts" ? " active" : ""}`}
+          onClick={() => setView("artifacts")}
+        >
+          Artifacts
+        </button>
 
         <div className="nav-sec">Verify</div>
         <button
@@ -535,6 +544,9 @@ export default function Workspace() {
               prdMarkdown={prdMarkdown}
               report={dirty ? null : report}
             />
+          </div>
+          <div style={{ display: view === "artifacts" ? "contents" : "none" }}>
+            <ArtifactsView repoRoot={repoRoot} />
           </div>
           <div style={{ display: view === "readiness" ? "contents" : "none" }}>
             <ReadinessView repoRoot={repoRoot} prdPath={prdPath} />
