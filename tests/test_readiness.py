@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from api.server import create_app
 from pmcursor.artifacts import (
+    Artifact,
     ArtifactStore,
     EvidenceLink,
     FileArtifactStore,
@@ -57,7 +58,9 @@ def _repo_map(files: list[str], events: list[str] | None = None) -> RepoMap:
     )
 
 
-def _req(store: ArtifactStore, org: str, title: str, **attrs: Any):
+def _req(
+    store: ArtifactStore, org: str, title: str, **attrs: Any
+) -> Artifact:
     return store.create_artifact(
         org,
         "requirement",
@@ -68,7 +71,7 @@ def _req(store: ArtifactStore, org: str, title: str, **attrs: Any):
     )
 
 
-def _release(store: ArtifactStore, org: str, *req_ids: str):
+def _release(store: ArtifactStore, org: str, *req_ids: str) -> Artifact:
     return store.create_artifact(
         org,
         "release",
@@ -271,7 +274,9 @@ def test_api_readiness_endpoint(tmp_path: Path) -> None:
     )
 
 
-def test_cli_readiness(tmp_path: Path, capsys: Any) -> None:
+def test_cli_readiness(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     store_path = str(tmp_path / "artifacts.json")
 
     def _mk(kind: str, title: str, extra: list[str] | None = None) -> str:
