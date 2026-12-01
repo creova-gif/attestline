@@ -20,6 +20,7 @@ import AuditLogView from "@/components/AuditLogView";
 import SignInView from "@/components/SignInView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
+import FederationView from "@/components/FederationView";
 import PublishView from "@/components/PublishView";
 import RepairView from "@/components/RepairView";
 import SecurityView from "@/components/SecurityView";
@@ -49,6 +50,7 @@ type View =
   | "flags"
   | "telemetry"
   | "repair"
+  | "federation"
   | "tickets"
   | "summary"
   | "publish"
@@ -349,6 +351,13 @@ export default function Workspace() {
         </button>
         <button
           type="button"
+          className={`nav-item${view === "federation" ? " active" : ""}`}
+          onClick={() => setView("federation")}
+        >
+          Federation
+        </button>
+        <button
+          type="button"
           className={`nav-item${view === "tickets" ? " active" : ""}`}
           onClick={() => setView("tickets")}
         >
@@ -580,6 +589,9 @@ export default function Workspace() {
               prdMarkdown={prdMarkdown}
               onApplied={setPrdMarkdown}
             />
+          </div>
+          <div style={{ display: view === "federation" ? "contents" : "none" }}>
+            <FederationView prdMarkdown={prdMarkdown} prdPath={prdPath} />
           </div>
           <div style={{ display: view === "tickets" ? "contents" : "none" }}>
             <TicketsView repoRoot={repoRoot} />

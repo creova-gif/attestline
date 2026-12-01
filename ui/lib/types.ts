@@ -85,6 +85,11 @@ export interface RepoMap {
   indexed_files: string[];
 }
 
+export interface FederateResponse {
+  repo_map: RepoMap;
+  drift_report: DriftReport | null;
+}
+
 export interface SpecAlignmentScore {
   overall_score: number;
   deterministic_score: number;

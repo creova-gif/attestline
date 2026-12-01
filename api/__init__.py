@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from pmcursor.audit_log import AuditEvent
 from pmcursor.drift import check_spec_drift
@@ -40,6 +40,33 @@ class FixPrdRequest(BaseModel):
     repo_root: str = "."
     prd_path: str = "PRD.md"
     apply: bool = False
+
+
+_FEDERATE_ALIAS_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+
+
+class FederateRequest(BaseModel):
+    """Multi-repo federation — alias → repo_root, each root tenancy-checked."""
+
+    repos: dict[str, str] = Field(min_length=1, max_length=16)
+    prd_markdown: str | None = None
+    prd_path: str = "PRD.md"
+
+    @field_validator("repos")
+    @classmethod
+    def _aliases_are_path_safe(cls, repos: dict[str, str]) -> dict[str, str]:
+        for alias in repos:
+            if not _FEDERATE_ALIAS_RE.fullmatch(alias):
+                raise ValueError(
+                    f"invalid repo alias {alias!r} — use letters, digits, "
+                    "'-' or '_' (it becomes a citation path prefix)"
+                )
+        return repos
+
+
+class FederateResponse(BaseModel):
+    repo_map: RepoMap
+    drift_report: DriftReport | None = None
 
 
 class SummarizeRequest(BaseModel):

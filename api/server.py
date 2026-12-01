@@ -56,6 +56,8 @@ from api import (
     DriftAuditRequest,
     EvidenceLinkView,
     ExperimentReportResponse,
+    FederateRequest,
+    FederateResponse,
     FieldDefinitionView,
     FieldListResponse,
     FieldUpsertRequest,
@@ -133,6 +135,7 @@ from pmcursor.feature_flags import (
     audit_feature_flags_and_rollout,
     extract_feature_flags,
 )
+from pmcursor.federation import merge_repo_maps
 from pmcursor.fields import (
     FieldDefinition,
     FieldDefinitionError,
@@ -1237,6 +1240,41 @@ def create_app(
             fixed_types=result.fixed_types_count,
         )
         return result.model_copy(update={"applied": True})
+
+    @fastapi_app.post("/v1/federate", response_model=FederateResponse)
+    def federate_endpoint(
+        body: FederateRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> FederateResponse:
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        # Every repo root passes the same tenancy boundary as /v1/index —
+        # a single out-of-scope root rejects the whole federation rather
+        # than silently dropping a tenant's repo.
+        named: list[tuple[str, RepoMap]] = []
+        for alias, raw_root in body.repos.items():
+            repo_path = _resolve_allowed_repo_root(
+                raw_root, allowed_workspace_root, org_id, org_registry
+            )
+            named.append(
+                (alias, cache.get_or_index(repo_path, scope=org_id or ""))
+            )
+        federated = merge_repo_maps(named)
+        _audit(
+            "repos_federated",
+            org_id=org_id,
+            aliases=sorted(body.repos),
+            models=len(federated.models),
+            routes=len(federated.routes),
+        )
+        drift = None
+        if body.prd_markdown is not None:
+            drift = check_spec_drift(
+                body.prd_markdown,
+                federated,
+                prd_path=body.prd_path,
+            )
+        return FederateResponse(repo_map=federated, drift_report=drift)
 
     @fastapi_app.post("/v1/summarize", response_model=PMDriftSummary)
     def summarize_endpoint(
