@@ -728,6 +728,7 @@ def build_parser() -> argparse.ArgumentParser:
             "remove-root",
             "set-github-orgs",
             "set-quota",
+            "set-plan",
             "migrate",
         ],
         help="create: register an org and print its first key; list: show orgs; "
@@ -736,6 +737,7 @@ def build_parser() -> argparse.ArgumentParser:
         "add-root/remove-root: manage org workspace roots (per-tenant repo access); "
         "set-github-orgs: replace the GitHub-org SSO allowlist; "
         "set-quota: set the org's monthly metered-request quota (0 = unlimited); "
+        "set-plan: set the org's billing plan id (see pmcursor.billing.PLANS); "
         "migrate: copy the registry to another backend preserving key hashes",
     )
     orgs_parser.add_argument(
@@ -785,6 +787,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Monthly metered-request quota for the org "
         "(set-quota action; 0 = unlimited)",
+    )
+    orgs_parser.add_argument(
+        "--plan",
+        default=None,
+        help="Billing plan id for the org (set-plan action; "
+        "community/team/enterprise — see pmcursor.billing.PLANS)",
     )
     orgs_parser.add_argument(
         "--label",

@@ -117,7 +117,8 @@ class PostgresOrgStore:
             created_at TEXT NOT NULL,
             usage_period TEXT NOT NULL DEFAULT '',
             usage_count INTEGER NOT NULL DEFAULT 0,
-            monthly_request_quota INTEGER NOT NULL DEFAULT 0
+            monthly_request_quota INTEGER NOT NULL DEFAULT 0,
+            plan TEXT NOT NULL DEFAULT 'community'
         )
         """,
         """
@@ -196,6 +197,7 @@ class PostgresOrgStore:
                     ("usage_period", "TEXT NOT NULL DEFAULT ''"),
                     ("usage_count", "INTEGER NOT NULL DEFAULT 0"),
                     ("monthly_request_quota", "INTEGER NOT NULL DEFAULT 0"),
+                    ("plan", "TEXT NOT NULL DEFAULT 'community'"),
                 ):
                     self._conn.execute(
                         f"ALTER TABLE orgs ADD COLUMN IF NOT EXISTS"
@@ -326,7 +328,7 @@ class PostgresOrgStore:
             )
         ]
         usage = self._fetchone(
-            "SELECT usage_period, usage_count, monthly_request_quota"
+            "SELECT usage_period, usage_count, monthly_request_quota, plan"
             " FROM orgs WHERE org_id = %s",
             (org_id,),
         )
@@ -341,6 +343,7 @@ class PostgresOrgStore:
             usage_period="" if usage is None else str(usage[0]),
             usage_count=0 if usage is None else int(usage[1]),
             monthly_request_quota=0 if usage is None else int(usage[2]),
+            plan="community" if usage is None or usage[3] is None else str(usage[3]),
         )
 
     def _require_org(self, org_id: str) -> tuple[str, str, str]:
@@ -387,8 +390,9 @@ class PostgresOrgStore:
                 with self._conn.transaction():
                     self._conn.execute(
                         "INSERT INTO orgs(org_id, name, created_at,"
-                        " usage_period, usage_count, monthly_request_quota)"
-                        " VALUES (%s, %s, %s, %s, %s, %s)",
+                        " usage_period, usage_count, monthly_request_quota,"
+                        " plan)"
+                        " VALUES (%s, %s, %s, %s, %s, %s, %s)",
                         (
                             org.org_id,
                             org.name,
@@ -396,6 +400,7 @@ class PostgresOrgStore:
                             org.usage_period,
                             org.usage_count,
                             org.monthly_request_quota,
+                            org.plan,
                         ),
                     )
                     for key in org.keys:
@@ -732,6 +737,31 @@ class PostgresOrgStore:
         logger.info(
             "event=org_quota_updated org_id=%s quota=%d", org_id, quota
         )
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def set_plan(self, org_id: str, plan: str) -> Org:
+        """Set the org's billing plan id (validated by the billing layer)."""
+        if not plan or not all(
+            c in "abcdefghijklmnopqrstuvwxyz0123456789-_" for c in plan
+        ):
+            raise OrgRegistryError(f"invalid plan id {plan!r}")
+        with self._lock:
+            self._ensure_conn()
+            try:
+                with self._conn.transaction():
+                    self._require_locked_org(org_id)
+                    self._conn.execute(
+                        "UPDATE orgs SET plan = %s WHERE org_id = %s",
+                        (plan, org_id),
+                    )
+            except OrgRegistryError:
+                raise
+            except Exception as exc:
+                raise OrgRegistryError(f"set_plan failed: {exc}") from exc
+        logger.info("event=org_plan_updated org_id=%s plan=%s", org_id, plan)
         org = self.get_org(org_id)
         if org is None:
             raise OrgRegistryError(f"org {org_id!r} does not exist")

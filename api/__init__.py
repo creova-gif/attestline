@@ -161,6 +161,7 @@ class OrgView(BaseModel):
     usage_period: str = ""
     usage_count: int = 0
     monthly_request_quota: int = 0
+    plan: str = "community"
 
 
 class OrgListResponse(BaseModel):
@@ -373,6 +374,24 @@ class SSOSessionResponse(BaseModel):
     token: str
     org_id: str
     login: str
+
+
+class BillingCheckoutRequest(BaseModel):
+    """Start a Stripe Checkout session for an org's plan upgrade."""
+
+    plan_id: str
+    success_url: str
+    cancel_url: str
+    org_id: str | None = None
+
+
+class BillingCheckoutResponse(BaseModel):
+    checkout_url: str
+
+
+class BillingWebhookResponse(BaseModel):
+    received: bool
+    org_id: str | None = None
 
 
 def audit_prd_against_repo(request: DriftAuditRequest) -> DriftReport:
