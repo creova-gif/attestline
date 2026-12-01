@@ -26,6 +26,7 @@ from pmcursor.artifacts import (
 from pmcursor.audit_log import FileAuditStore, default_audit_store
 from pmcursor.checklists import generate_edge_case_checklist
 from pmcursor.decisions import decision_log, supersede_decision
+from pmcursor.demo import seed_demo_workspace
 from pmcursor.drift import (
     check_spec_drift,
     fix_prd_markdown,
@@ -2157,6 +2158,73 @@ def main(argv: Sequence[str] | None = None) -> int:
         if ostat.next_step:
             print(f"next: {ostat.next_step}")
             print(f"  {ostat.next_command}")
+        return 0
+
+    if args.command == "demo":
+        art_backend = (
+            args.backend
+            or os.environ.get(ENV_ARTIFACT_BACKEND, "")
+            or os.environ.get(ENV_ORG_BACKEND, "")
+        ).strip().lower() or "file"
+        store_arg = (
+            args.store
+            if args.store is not None
+            else os.environ.get(ENV_ARTIFACT_STORE, "")
+        )
+        if not store_arg and art_backend == "postgres":
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
+                ENV_ORG_STORE, ""
+            )
+        store_path = (
+            store_arg
+            if art_backend == "postgres"
+            else Path(store_arg) if store_arg else None
+        )
+        try:
+            astore = artifact_store_for_path(store_path, art_backend)
+        except ArtifactStoreError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        drepo_map: RepoMap | None = None
+        drepo_root: Path | None = None
+        if args.repo_root:
+            drepo_root = Path(args.repo_root)
+            if not drepo_root.is_dir():
+                print(
+                    f"Error: repo root {drepo_root} is not a directory",
+                    file=sys.stderr,
+                )
+                return 2
+            drepo_map = index_repository(drepo_root)
+        try:
+            dseed = seed_demo_workspace(
+                astore,
+                args.org_id,
+                product=args.product or "demo",
+                repo_map=drepo_map,
+                repo_root=drepo_root,
+            )
+        except ArtifactStoreError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(dseed.model_dump(mode="json"), indent=2))
+            return 0
+        if dseed.already_seeded:
+            print(f"{dseed.org_id}	already seeded")
+        else:
+            print(
+                f"{dseed.org_id}\tseeded {len(dseed.created)} artifacts"
+                f"\tverified_links={dseed.verified_links}"
+            )
+            for dkey, daid in dseed.created.items():
+                print(f"  {dkey}\t{daid}")
+        if dseed.onboarding is not None:
+            onb = dseed.onboarding
+            print(
+                f"onboarding: {onb.complete}/{onb.total}\tnext: "
+                f"{onb.next_step or 'complete'}"
+            )
         return 0
 
     return 2

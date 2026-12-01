@@ -1149,6 +1149,51 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit the checklist as JSON",
     )
 
+    demo_parser = subparsers.add_parser(
+        "demo",
+        help="Seed a demo org with the full evidence chain "
+        "(idempotent; default org 'demo').",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m pmcursor.cli demo\n"
+            "  python3 -m pmcursor.cli demo --org-id demo --repo-root . --json"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    demo_parser.add_argument(
+        "--store",
+        default=None,
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
+        ".pmcursor/artifacts.json)",
+    )
+    demo_parser.add_argument(
+        "--backend",
+        choices=["file", "sqlite", "postgres"],
+        default=None,
+        help="Artifact store backend (default: env resolution)",
+    )
+    demo_parser.add_argument(
+        "--org-id",
+        default="demo",
+        help="Organization id to seed (default: 'demo')",
+    )
+    demo_parser.add_argument(
+        "--product",
+        default="demo",
+        help="Product/workspace slug for seeded artifacts",
+    )
+    demo_parser.add_argument(
+        "--repo-root",
+        default="",
+        help="Repo root to index — enables verified contract/telemetry "
+        "links on the seeded requirement",
+    )
+    demo_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the seed report as JSON",
+    )
+
     audit_parser = subparsers.add_parser(
         "audit",
         help="Query the persisted audit log (PMCURSOR_AUDIT_LOG store).",
