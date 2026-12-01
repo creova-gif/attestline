@@ -254,6 +254,24 @@ class ArtifactCreateRequest(BaseModel):
     org_id: str | None = None  # deployment-admin only; org keys bind their own
 
 
+class DecisionLogResponse(BaseModel):
+    org_id: str
+    entries: list[dict[str, Any]]
+    current: list[dict[str, Any]]
+    historical: list[dict[str, Any]]
+    counts: dict[str, int] = Field(default_factory=dict)
+
+
+class DecisionSupersedeRequest(BaseModel):
+    artifact_id: str
+    superseded_by: str
+
+
+class DecisionSupersedeResponse(BaseModel):
+    old: ArtifactView
+    new: ArtifactView
+
+
 class ExperimentReportResponse(BaseModel):
     artifact_id: str
     title: str

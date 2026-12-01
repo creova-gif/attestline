@@ -47,6 +47,9 @@ from api import (
     AuditLogResponse,
     CanvasRequest,
     ChecklistRequest,
+    DecisionLogResponse,
+    DecisionSupersedeRequest,
+    DecisionSupersedeResponse,
     DriftAuditRequest,
     EvidenceLinkView,
     ExperimentReportResponse,
@@ -98,6 +101,7 @@ from pmcursor.audit_log import (
     default_audit_store,
 )
 from pmcursor.checklists import EdgeCaseChecklist, generate_edge_case_checklist
+from pmcursor.decisions import decision_log, supersede_decision
 from pmcursor.drift import check_spec_drift
 from pmcursor.embeddings import default_embedder
 from pmcursor.experiments import compute_experiment
@@ -1775,6 +1779,56 @@ def create_app(
             link_count=len(art.links),
             verified_links=verified,
         ).model_dump()
+
+    @fastapi_app.get(
+        "/v1/artifacts/decisions", response_model=DecisionLogResponse
+    )
+    def artifact_decisions_endpoint(
+        product: str | None = None,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> DecisionLogResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        log = decision_log(store, org, product=product or "")
+        return DecisionLogResponse(
+            org_id=log.org_id,
+            entries=[e.model_dump() for e in log.entries],
+            current=[e.model_dump() for e in log.current],
+            historical=[e.model_dump() for e in log.historical],
+            counts=log.counts,
+        )
+
+    @fastapi_app.post(
+        "/v1/artifacts/decisions/supersede",
+        response_model=DecisionSupersedeResponse,
+    )
+    def artifact_decision_supersede_endpoint(
+        payload: DecisionSupersedeRequest,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> DecisionSupersedeResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        try:
+            old, new = supersede_decision(
+                store, org, payload.artifact_id, payload.superseded_by
+            )
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        _audit(
+            "artifact_decision_superseded",
+            org_id=org,
+            artifact_id=payload.artifact_id,
+            superseded_by=payload.superseded_by,
+        )
+        return DecisionSupersedeResponse(
+            old=_artifact_view(old), new=_artifact_view(new)
+        )
 
     @fastapi_app.get(
         "/v1/artifacts/scores", response_model=ArtifactScoresResponse
