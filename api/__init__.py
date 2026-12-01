@@ -33,6 +33,15 @@ class IndexRequest(BaseModel):
     repo_root: str = "."
 
 
+class FixPrdRequest(BaseModel):
+    """Citation/field repair — dry-run by default, apply writes the spec."""
+
+    prd_markdown: str
+    repo_root: str = "."
+    prd_path: str = "PRD.md"
+    apply: bool = False
+
+
 class SummarizeRequest(BaseModel):
     prd_markdown: str
     repo_root: str = "."

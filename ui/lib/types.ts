@@ -115,6 +115,14 @@ export interface DriftReport {
   findings: DriftFinding[];
 }
 
+export interface FixPrdResult {
+  prd_path: string;
+  updated_markdown: string;
+  fixed_citations_count: number;
+  fixed_types_count: number;
+  applied: boolean;
+}
+
 export interface EdgeCaseItem {
   priority: EdgeCasePriority;
   category: EdgeCaseCategory;

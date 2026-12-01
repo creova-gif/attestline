@@ -24,7 +24,7 @@
 | Flow | Designed | Implemented |
 |---|---|---|
 | First audit (connect → index → drift) | ✅ `KT-0`/`R2-0` | P — `index`+`drift` wired, no onboarding UI |
-| Drift triage → repair | 🟡 findings drawn; **`fix-prd` repair flow not drawn** | Engine exists (`fix-prd`), UI absent |
+| Drift triage → repair | 🟡 findings drawn; repair flow shipped as `/v1/fix-prd` + RepairView (M59) at whole-document granularity | Per-item accept/reject + Paper drawing still missing |
 | Release readiness → notes | ✅ `IY-0`+`R4-0` | Engine exists, no UI |
 | PR gate | ✅ `12O-0` | Engine exists (GitHub App); surface is GitHub, not in-app |
 | **Offboarding / account deletion** | ❌ not drawn | No auth exists to offboard from — revisit with tenancy UI |
@@ -69,7 +69,7 @@
 1. Delete/merge `F2-0` archive duplicate. (minutes)
 2. Set spec-sheet frames to content height. (minutes)
 3. Resolve `steel`-on-paper muted-text violation — token tweak or usage rule. (one edit)
-4. Draw `fix-prd` repair flow + offboarding states. (design task)
+4. Draw `fix-prd` repair flow (per-item accept/reject) + offboarding states. (design task — flow shipped M59, Paper drawing pending)
 5. Draw flag/telemetry/federation screens on the existing kit. (design task)
 6. Per-screen responsive specs at 768/390. (design task, with build)
 

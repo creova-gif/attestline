@@ -1,6 +1,6 @@
 # PMCursor — Evidence Inspector UX Specification
 
-**Status:** Design proposal — not implemented. Shipped today: `ContractsPane.tsx` renders contract names with `file:line` as read-only `code` spans — no card, no verification state, no excerpts, no repair flow. Paper's `OZ-0` artboard is the verified visual target.
+**Status:** Partially implemented (M59). `POST /v1/fix-prd` + the workspace **Citation repair** view now ship the §4 flow at whole-document granularity (dry-run → per-line proposal preview → apply → buffer sync); per-item Accept/Reject and the standalone citation index remain unbuilt. Paper's `OZ-0` artboard is the verified visual target for the card language.
 **Depends on:** `PMCURSOR_DISCOVERY.md`, `PMCURSOR_BRAND_GUIDELINES.md` (§4 hard rule), `PMCURSOR_PAPER_AUDIT.md`, `PMCURSOR_LIVING_PRD_UX.md`, `docs/API_REFERENCE.md`
 **Paper:** `OZ-0` (Evidence Inspector detail, p-F-0); component language `8N-0` (Technical Components, p-B-0).
 
@@ -56,14 +56,14 @@ Loading (excerpt fetch → skeleton lines, `aria-busy`), empty (no citation sele
 || `POST /v1/index` → contract `file_path`/`line` | citation pill targets, context row |
 || `pmcursor fix-prd --dry-run` / `--write` → `FixPrdResult` | repair proposals, apply step |
 || `pmcursor canvas` / `POST /v1/canvas` | existing static render — same evidence-card language |
+|| `POST /v1/fix-prd` (`apply: false`/`true`) → `FixPrdResult` | repair proposals, apply step (M59) |
 || *(missing)* `GET /v1/source` excerpt fetch | card body — **no endpoint today** |
-|| *(missing)* `/v1/fix-prd` | repair flow is CLI-only |
 
 ## 7. Known gaps
 
 || Item | Designed | Missing |
 |---|---|---|---|
-|| Citation-repair flow | fully spec'd §4 | not drawn in Paper; CLI-only, no `/v1` route |
+|| Citation-repair flow | fully spec'd §4 | `/v1/fix-prd` + RepairView shipped (M59) at whole-document granularity; per-item accept/reject + Paper drawing still missing |
 || State granularity | 8 states spec'd | `DriftFinding` has one citation category (`fabricated_citation`); shifted/invalid/missing-file are undifferentiated |
 || Per-citation verdict | card states spec'd | API exposes aggregate `total_citations_checked`, no per-citation verdict list |
 || Code excerpts | card body spec'd | no file-content endpoint |
@@ -78,5 +78,5 @@ Loading (excerpt fetch → skeleton lines, `aria-busy`), empty (no citation sele
 
 ## 9. Engineering dependencies & open questions
 
-**Needs from engineering:** source-excerpt endpoint; `/v1/fix-prd`; per-citation verdicts (state enum + per-citation list in `DriftReport`); `git_sha`/`indexed_at` on `RepoMap`.
+**Needs from engineering:** source-excerpt endpoint; per-citation verdicts (state enum + per-citation list in `DriftReport`); `git_sha`/`indexed_at` on `RepoMap`. (`/v1/fix-prd` shipped in M59.)
 **Open:** does "Re-verify" re-run the full audit or a scoped citation check? Repair approvals — per-citation granularity or per-file batch? Should the card embed in the `canvas` HTML output too (it's currently list-style)?

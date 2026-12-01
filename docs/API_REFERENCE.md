@@ -64,6 +64,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `POST` | `/v1/auth/github/select` | None | Resolve a `prec_` pre-session into a `pms_` session for a chosen org | `SSOSessionResponse` (JSON) |
 | `GET` | `/metrics` | Admin | Prometheus counters/gauges (`pmcursor_http_requests_total`, `pmcursor_http_errors_total`, `pmcursor_rate_limited_total`, `pmcursor_webhook_duplicates_total`, `pmcursor_repo_cache_entries`, `pmcursor_repo_cache_hits_total`, `pmcursor_repo_cache_misses_total`) | `text/plain; version=0.0.4` |
 | `POST` | `/v1/drift/audit` | Token | Audit PRD markdown against indexed repository contracts | `DriftReport` (JSON) |
+| `POST` | `/v1/fix-prd` | Token | Repair stale citations/field types in PRD markdown — dry-run by default (`apply: false` returns `updated_markdown` + fix counts, writes nothing); `apply: true` writes the result to `prd_path` under `repo_root` (path must stay inside the root, 422 otherwise) | `FixPrdResult` (JSON) |
 | `POST` | `/v1/summarize` | Token | Summarize a drift audit into a PM-facing narrative (`offline: true` forces the deterministic template) | `PMDriftSummary` (JSON) |
 | `POST` | `/v1/semantic-audit` | Token | Judge each normative spec claim against bounded code evidence with repo-verified `file:line` citations (`offline: true` forces deterministic claims+evidence mode) | `SemanticDriftReport` (JSON) |
 | `POST` | `/v1/tickets/audit` | Token | Audit a Linear or Jira ticket against repository contracts | `TicketSyncReport` (JSON) |
