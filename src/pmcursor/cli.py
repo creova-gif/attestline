@@ -56,6 +56,7 @@ from pmcursor.ingest import IngestError, format_for_filename, parse_feedback
 from pmcursor.llm import default_llm_client, summarize_drift_report
 from pmcursor.mcp_server import run_mcp_server
 from pmcursor.models import RepoMap
+from pmcursor.onboarding import compute_onboarding
 from pmcursor.plugin_validator import validate_plugin_manifests
 from pmcursor.prd import draft_prd
 from pmcursor.publisher import (
@@ -2112,6 +2113,50 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             if reqs:
                 print(f"      reqs: {reqs}")
+        return 0
+
+    if args.command == "onboard":
+        art_backend = (
+            args.backend
+            or os.environ.get(ENV_ARTIFACT_BACKEND, "")
+            or os.environ.get(ENV_ORG_BACKEND, "")
+        ).strip().lower() or "file"
+        store_arg = (
+            args.store
+            if args.store is not None
+            else os.environ.get(ENV_ARTIFACT_STORE, "")
+        )
+        if not store_arg and art_backend == "postgres":
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
+                ENV_ORG_STORE, ""
+            )
+        store_path = (
+            store_arg
+            if art_backend == "postgres"
+            else Path(store_arg) if store_arg else None
+        )
+        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (
+            DEFAULT_ORG_ID
+        )
+        try:
+            astore = artifact_store_for_path(store_path, art_backend)
+        except ArtifactStoreError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        ostat = compute_onboarding(astore, org_id)
+        if args.json:
+            print(json.dumps(ostat.model_dump(mode="json"), indent=2))
+            return 0
+        print(
+            f"{ostat.org_id}\t{ostat.complete}/{ostat.total} steps"
+        )
+        for step in ostat.steps:
+            mark = "x" if step.done else " "
+            detail = f"\t{step.detail}" if step.detail else ""
+            print(f"  [{mark}] {step.label}{detail}")
+        if ostat.next_step:
+            print(f"next: {ostat.next_step}")
+            print(f"  {ostat.next_command}")
         return 0
 
     return 2

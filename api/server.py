@@ -151,6 +151,7 @@ from pmcursor.models import (
     RepoMap,
     SemanticDriftReport,
 )
+from pmcursor.onboarding import OnboardingStatus, compute_onboarding
 from pmcursor.prd import PRDDraft, draft_prd
 from pmcursor.publisher import (
     PublishResult,
@@ -1878,6 +1879,17 @@ def create_app(
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         return compute_roadmap(store, org, product=product)
+
+    @fastapi_app.get("/v1/onboarding", response_model=OnboardingStatus)
+    def onboarding_endpoint(
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> OnboardingStatus:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        return compute_onboarding(store, org)
 
     @fastapi_app.get("/v1/prd/draft", response_model=PRDDraft)
     def prd_draft_endpoint(
