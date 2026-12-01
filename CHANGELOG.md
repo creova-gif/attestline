@@ -4,6 +4,10 @@ All notable changes to PMCursor are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
+[0.5.0]: https://github.com/creova-gif/pmcursor/compare/v0.4.0...v0.5.0
+
 ### Added
 - M61: repo disconnect — `POST /v1/orgs/{org_id}/roots/remove` lets deployment admin or the org's own admin key revoke one workspace root (narrowing-only; `PUT /roots` stays the sole grant path), purges every cached index under that root for the org scope, and audit-logs `repo_disconnected`. API access view gains a **Connected repositories** card with per-root Disconnect → warning → confirm; members see roots read-only. ADR-042.
 - M60: federation endpoint + UI — `POST /v1/federate` merges alias-prefixed `RepoMap`s across up to 16 tenancy-checked repos (aliases validated as path-safe citation prefixes; one out-of-scope root rejects the whole request) and optionally drift-audits the merged map against supplied spec markdown; the workspace gains a **Federation** view (alias=path editor, contract counts, per-repo breakdown, drift verdict). ADR-041.
