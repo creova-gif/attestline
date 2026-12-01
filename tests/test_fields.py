@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 from api.server import create_app
 from pmcursor.artifacts import (
     ArtifactStore,
-    ArtifactStoreError,
     FileArtifactStore,
     SQLiteArtifactStore,
     effective_fields,
