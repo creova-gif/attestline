@@ -5,6 +5,7 @@ import type {
   AuditLogResponse,
   DriftReport,
   EdgeCaseChecklist,
+  FederateResponse,
   FixPrdResult,
   FlagAuditReport,
   OrgCreateResponse,
@@ -122,6 +123,14 @@ export function fixPrd(args: {
   apply: boolean;
 }): Promise<FixPrdResult> {
   return postJson<FixPrdResult>("fix-prd", args);
+}
+
+export function federateRepos(args: {
+  repos: Record<string, string>;
+  prd_markdown: string | null;
+  prd_path: string;
+}): Promise<FederateResponse> {
+  return postJson<FederateResponse>("federate", args);
 }
 
 export function generateChecklist(args: {

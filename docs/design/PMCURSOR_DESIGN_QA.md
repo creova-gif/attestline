@@ -70,7 +70,7 @@
 2. Set spec-sheet frames to content height. (minutes)
 3. Resolve `steel`-on-paper muted-text violation — token tweak or usage rule. (one edit)
 4. Draw `fix-prd` repair flow (per-item accept/reject) + offboarding states. (design task — flow shipped M59, Paper drawing pending)
-5. Draw flag/telemetry/federation screens on the existing kit. (design task)
+5. Draw flag/telemetry/federation screens on the existing kit. (design task — federation screen shipped M60; Paper drawings pending)
 6. Per-screen responsive specs at 768/390. (design task, with build)
 
 **Honest headline:** the verified design core is shippable; the failures are edge coverage (undrawn flows), one contrast pair, and the fact that "100% designed" covers ~1 implemented screen. QA passed where QA was applied — the unchecked surfaces are named, not hidden.
