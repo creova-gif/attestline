@@ -145,7 +145,7 @@ def _ok_http(
     assert form["metadata[org_id]"] == "acme"
     assert form["metadata[plan_id]"] == "community"
     assert form["automatic_tax[enabled]"] == "true"
-    assert form["customer_address_collection"] == "required"
+    assert form["billing_address_collection"] == "required"
     return 200, json.dumps({"url": "https://checkout.stripe.com/pay/cs_test"}).encode()
 
 
