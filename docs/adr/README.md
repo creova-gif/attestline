@@ -41,3 +41,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [034](034-roadmap-view.md) | Roadmap view — horizon-grouped `roadmap_item` projection binding releases + resolved requirements, scored on read |
 | [035](035-onboarding-checklist.md) | Onboarding checklist — nine funnel steps computed from stored artifacts; done steps cite the satisfying artifact id |
 | [036](036-demo-workspace-seed.md) | Demo workspace seed — nine-artifact evidence chain with genuinely verified links; idempotent, handoff honestly left open |
+| [037](037-marketing-site.md) | Marketing site — static `site/` implementing the 9-artboard spec; honest claims, planned-pricing badge, zero trackers |

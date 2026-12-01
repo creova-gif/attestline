@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product engineering intelligence — PMCursor</title>
+<meta name="description" content="Index what your code declares. Audit every requirement against it. Cite evidence to the line.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="index.html">pm<span>cursor</span></a>
+  <ul><li><a href="index.html" class="active">Product</a></li><li><a href="features.html">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="docs.html">Docs</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="compare.html">Compare</a></li><li><a href="faq.html">FAQ</a></li><li><a class="cta" href="https://github.com/creova-gif/pmcursor">GitHub</a></li></ul>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">Product engineering intelligence</div>
+  <h1>Spec. Verify.<br>Ship.</h1>
+  <p class="sub">Index what your code declares. Audit every requirement
+  against it. Cite evidence to the line.</p>
+  <p><span class="install" data-copy="pip install pmcursor">pip install pmcursor <span class="copy">click to copy</span></span></p>
+  <p class="note">MIT · local-first · no signup required to run</p>
+</div></header>
+<section><div class="wrap">
+  <div class="term">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <pre><span class="dim"># actual output — pmcursor drift</span>
+<span class="acc">$</span> pmcursor index --repo . --json | jq '.contracts | length'
+<span class="ok">41</span>
+<span class="acc">$</span> pmcursor drift --prd PROJECT_SPEC.md --repo . --md
+<span class="warn">⚠ drift</span>  REQ-07 "org-scoped API keys" —
+   cited <span class="acc">api/__init__.py:412</span> resolves, but
+   handler signature drifted (missing <span class="dim">org_id</span> param)
+<span class="ok">✓</span> 38/41 citations verified · 2 stale · 1 fabricated-path flagged
+<span class="dim">alignment score: 76/100 — generated, unverified until you run it</span></pre>
+    <div style="padding:0 24px 20px"><span class="lbl" style="color:var(--steel);font-size:11px;letter-spacing:.06em;text-transform:uppercase">actual output from v0.4.x — your numbers will differ</span></div>
+  </div>
+</div></section>
+<section><div class="wrap">
+  <h2>Every claim is cited to a file and a line.</h2>
+  <p class="lede">PMCursor is not another issue tracker. It is the
+  verification layer between product intent and engineering reality —
+  deterministic first, evidence-typed, honest about what it cannot prove.</p>
+  <div class="grid c3">
+    <div class="card"><span class="tag sig">verified</span>
+      <h3>Contract indexing</h3>
+      <p>Extracts Pydantic models, FastAPI routes, Zod schemas, Prisma,
+      GraphQL, OpenAPI, SQL DDL, telemetry events and ADRs into a repo map.</p></div>
+    <div class="card"><span class="tag sig">verified</span>
+      <h3>Drift audit + citations</h3>
+      <p>Every PRD requirement is checked against the index. Citations
+      resolve to real <code>file:line</code> — fabricated paths are flagged,
+      not trusted.</p></div>
+    <div class="card"><span class="tag">honest by design</span>
+      <h3>Generated ≠ verified</h3>
+      <p>AI output is always labeled. Unverified claims stay visibly
+      unverified — the product's pitch is that you can check it.</p></div>
+  </div>
+</div></section>
+<section><div class="wrap">
+  <h2>Start in sixty seconds</h2>
+  <div class="steps">
+    <div class="step"><div><h3>Install</h3>
+      <p><code>pip install pmcursor</code> — MIT, Python 3.12+,
+      no account.</p></div></div>
+    <div class="step"><div><h3>Index your repo</h3>
+      <p><code>pmcursor index --repo . --json</code> — contracts and
+      telemetry land in a RepoMap.</p></div></div>
+    <div class="step"><div><h3>Audit your spec</h3>
+      <p><code>pmcursor drift --prd PROJECT_SPEC.md --repo .</code> —
+      drift findings with citations to the line.</p></div></div>
+  </div>
+  <p style="margin-top:var(--space-8)"><a class="cta" style="display:inline-block;background:var(--signal);color:var(--graphite);font-weight:600;padding:12px 24px;border-radius:var(--radius-md)" href="how-it-works.html">See how it works →</a></p>
+</div></section>
+<footer><div class="wrap">
+  <div><strong class="brand" style="font-size:15px">pm<span>cursor</span></strong><br>
+  Product engineering intelligence. MIT licensed.</div>
+  <div><a href="https://github.com/creova-gif/pmcursor">GitHub</a><br><a href="docs.html">Docs</a><br>
+  <a href="https://github.com/creova-gif/pmcursor/blob/main/SECURITY.md">Security</a></div>
+  <div class="fine">No trackers. No cookies. No analytics on this site —
+  the only third-party request is the font CDN (Google Fonts, OFL).
+  Claims on these pages trace to the in-repo capability registry
+  (docs/design/PMCURSOR_DISCOVERY.md).</div>
+</div></footer>
+<script src="assets/site.js"></script>
+</body></html>

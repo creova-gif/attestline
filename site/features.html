@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Features — PMCursor</title>
+<meta name="description" content="Verification engine and product artifact store — contract indexing, drift audit, evidence-linked PM entities.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="index.html">pm<span>cursor</span></a>
+  <ul><li><a href="index.html">Product</a></li><li><a href="features.html" class="active">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="docs.html">Docs</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="compare.html">Compare</a></li><li><a href="faq.html">FAQ</a></li><li><a class="cta" href="https://github.com/creova-gif/pmcursor">GitHub</a></li></ul>
+</div></nav>
+
+<header class="hero" style="padding-bottom:var(--space-8)"><div class="wrap">
+  <div class="kicker">Features</div>
+  <h1>Verification engine,<br>product workspace.</h1>
+  <p class="sub">Two surfaces, one evidence model: the CLI/CI engine that
+  audits specs against code, and the org-scoped artifact store that turns
+  findings into a traceable product graph.</p>
+</div></header>
+<section><div class="wrap">
+  <h2>Verification engine</h2>
+  <div class="grid c3">
+    <div class="card"><span class="tag sig">shipped</span><h3>Contract indexing</h3>
+      <p>Pydantic, FastAPI, Next.js routes, Zod, Prisma, GraphQL,
+      OpenAPI, SQL DDL, telemetry connectors, ADRs.</p></div>
+    <div class="card"><span class="tag sig">shipped</span><h3>Drift audit</h3>
+      <p>Schema, route and telemetry drift vs your PRD — SARIF export for
+      GitHub Code Scanning, markdown for humans.</p></div>
+    <div class="card"><span class="tag sig">shipped</span><h3>Edge-case checklists</h3>
+      <p>Generated from indexed contracts; every item links back to code.</p></div>
+    <div class="card"><span class="tag sig">shipped</span><h3>PR impact analysis</h3>
+      <p>Diff → impacted contracts → check-run conclusion + PR comment.</p></div>
+    <div class="card"><span class="tag">engine shipped · UI planned</span><h3>Feature flags &amp; federation</h3>
+      <p>Flag audit (LaunchDarkly/Statsig/Unleash/generic) and multi-repo
+      federation — CLI and API live, dashboard UI planned.</p></div>
+    <div class="card"><span class="tag">engine shipped · UI planned</span><h3>Telemetry verification</h3>
+      <p>Declared events vs observed samples (Langfuse, BigQuery,
+      PostHog, Vercel Analytics) — verified/missed/extra report.</p></div>
+  </div>
+</div></section>
+<section><div class="wrap">
+  <h2>Product artifact store</h2>
+  <p class="lede">Durable, org-owned PM entities — feedback sources,
+  insights, opportunities, requirements, roadmap items, experiments,
+  releases, decisions — with typed evidence links that distinguish
+  <em>verified</em> from <em>inferred</em>.</p>
+  <div class="grid c3" style="margin-top:var(--space-8)">
+    <div class="card"><span class="tag sig">shipped</span><h3>Evidence links</h3>
+      <p><code>artifact</code>/<code>contract</code>/<code>telemetry</code>/
+      <code>external</code> refs with <code>verified_at</code> stamps —
+      verified edges resolve against the repo index.</p></div>
+    <div class="card"><span class="tag sig">shipped</span><h3>Scores &amp; freshness</h3>
+      <p>RICE from declared attrs (missing factors reported, never
+      guessed) and per-link staleness checks over time.</p></div>
+    <div class="card"><span class="tag sig">shipped</span><h3>Roadmap &amp; readiness</h3>
+      <p>Horizon-grouped roadmap view; release readiness gates on
+      verified evidence per requirement.</p></div>
+    <div class="card"><span class="tag sig">shipped</span><h3>Decisions &amp; PRDs</h3>
+      <p>Decision log with supersession; PRD drafts rendered from the
+      artifact graph — claims cite real links.</p></div>
+    <div class="card"><span class="tag sig">shipped</span><h3>Keelway handoff</h3>
+      <p>Requirements become gated MCP tasks through the Keelway gateway —
+      policy and approval enforced gateway-side, tape-receipt trace IDs.</p></div>
+    <div class="card"><span class="tag sig">shipped</span><h3>Onboarding &amp; demo</h3>
+      <p>A nine-step funnel computed from stored state, and a one-command
+      demo workspace that seeds a real evidence chain.</p></div>
+  </div>
+</div></section>
+<footer><div class="wrap">
+  <div><strong class="brand" style="font-size:15px">pm<span>cursor</span></strong><br>
+  Product engineering intelligence. MIT licensed.</div>
+  <div><a href="https://github.com/creova-gif/pmcursor">GitHub</a><br><a href="docs.html">Docs</a><br>
+  <a href="https://github.com/creova-gif/pmcursor/blob/main/SECURITY.md">Security</a></div>
+  <div class="fine">No trackers. No cookies. No analytics on this site —
+  the only third-party request is the font CDN (Google Fonts, OFL).
+  Claims on these pages trace to the in-repo capability registry
+  (docs/design/PMCURSOR_DISCOVERY.md).</div>
+</div></footer>
+<script src="assets/site.js"></script>
+</body></html>

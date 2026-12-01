@@ -1,6 +1,6 @@
 # PMCursor — Marketing Website Spec
 
-**Status:** Design spec — 9 artboards verified in Paper p-H-0; **no site shipped**
+**Status:** Shipped as static site in `site/` (M56) — 8 pages from the 9-artboard spec (install CTA + footer pattern covers OY-0); Paper artboards remain the visual reference
 **Evidence:** `PMCURSOR_PAPER_AUDIT.md` §1 · `PMCURSOR_BRAND_STRATEGY.md` §4 · `PMCURSOR_PAPER_WORKSPACE.md` (Wappalyzer scan)
 **Claims rule:** every statement below must trace to the capability registry (`PMCURSOR_DISCOVERY.md` §2) or be labeled *illustrative*.
 
