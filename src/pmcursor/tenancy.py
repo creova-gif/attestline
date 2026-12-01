@@ -112,6 +112,16 @@ class Org(BaseModel):
     # Billing plan id (see pmcursor.billing.PLANS). "community" is the
     # default free tier; set via billing checkout webhooks or admin action.
     plan: str = "community"
+    # Stripe linkage — written only by verified billing webhooks (or
+    # admin tooling). Empty strings mean "no Stripe customer/subscription".
+    stripe_customer_id: str = ""
+    stripe_subscription_id: str = ""
+    # Raw Stripe subscription status (active/past_due/canceled/…) mirrored
+    # by webhooks; "" means no subscription has ever been observed.
+    plan_status: str = ""
+    # True while a subscription is scheduled to cancel at period end —
+    # the org keeps plan benefits until Stripe sends subscription.deleted.
+    cancel_at_period_end: bool = False
 
 
 def _utcnow() -> str:
@@ -239,6 +249,17 @@ class OrgStore(Protocol):
     def set_monthly_quota(self, org_id: str, quota: int) -> Org: ...
 
     def set_plan(self, org_id: str, plan: str) -> Org: ...
+
+    def record_billing_state(
+        self,
+        org_id: str,
+        *,
+        plan: str,
+        plan_status: str,
+        stripe_customer_id: str,
+        stripe_subscription_id: str,
+        cancel_at_period_end: bool = False,
+    ) -> Org: ...
 
     def record_metered_request(self, org_id: str) -> int: ...
 
@@ -571,6 +592,49 @@ class OrgRegistry:
             logger.info("event=org_plan_updated org_id=%s plan=%s", org_id, plan)
             return updated
 
+    def record_billing_state(
+        self,
+        org_id: str,
+        *,
+        plan: str,
+        plan_status: str,
+        stripe_customer_id: str,
+        stripe_subscription_id: str,
+        cancel_at_period_end: bool = False,
+    ) -> Org:
+        """Atomically persist plan + Stripe linkage from a billing webhook."""
+        if not plan or not all(
+            c in "abcdefghijklmnopqrstuvwxyz0123456789-_" for c in plan
+        ):
+            raise OrgRegistryError(f"invalid plan id {plan!r}")
+        with self._lock:
+            self._load_if_changed()
+            org = self._orgs.get(org_id)
+            if org is None:
+                raise OrgRegistryError(f"org {org_id!r} does not exist")
+            updated = org.model_copy(
+                update={
+                    "plan": plan,
+                    "plan_status": plan_status,
+                    "stripe_customer_id": stripe_customer_id,
+                    "stripe_subscription_id": stripe_subscription_id,
+                    "cancel_at_period_end": cancel_at_period_end,
+                }
+            )
+            self._orgs[org_id] = updated
+            try:
+                self._save()
+            except BaseException:
+                self._orgs[org_id] = org
+                raise
+            logger.info(
+                "event=org_billing_updated org_id=%s plan=%s status=%s",
+                org_id,
+                plan,
+                plan_status,
+            )
+            return updated
+
     def record_metered_request(self, org_id: str) -> int:
         """Increment the org's monthly metered-request counter; returns the
         assigned slot count (0 for unknown orgs — metering is observational,
@@ -720,7 +784,11 @@ class SQLiteOrgRegistry:
         usage_period TEXT NOT NULL DEFAULT '',
         usage_count INTEGER NOT NULL DEFAULT 0,
         monthly_request_quota INTEGER NOT NULL DEFAULT 0,
-        plan TEXT NOT NULL DEFAULT 'community'
+        plan TEXT NOT NULL DEFAULT 'community',
+        stripe_customer_id TEXT NOT NULL DEFAULT '',
+        stripe_subscription_id TEXT NOT NULL DEFAULT '',
+        plan_status TEXT NOT NULL DEFAULT '',
+        cancel_at_period_end INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS org_keys(
         key_id TEXT PRIMARY KEY,
@@ -823,6 +891,16 @@ class SQLiteOrgRegistry:
                     ("usage_count", "INTEGER NOT NULL DEFAULT 0"),
                     ("monthly_request_quota", "INTEGER NOT NULL DEFAULT 0"),
                     ("plan", "TEXT NOT NULL DEFAULT 'community'"),
+                    ("stripe_customer_id", "TEXT NOT NULL DEFAULT ''"),
+                    (
+                        "stripe_subscription_id",
+                        "TEXT NOT NULL DEFAULT ''",
+                    ),
+                    ("plan_status", "TEXT NOT NULL DEFAULT ''"),
+                    (
+                        "cancel_at_period_end",
+                        "INTEGER NOT NULL DEFAULT 0",
+                    ),
                 ):
                     if column not in org_columns:
                         self._conn.execute(
@@ -913,7 +991,9 @@ class SQLiteOrgRegistry:
             )
         ]
         usage = self._fetchone(
-            "SELECT usage_period, usage_count, monthly_request_quota, plan"
+            "SELECT usage_period, usage_count, monthly_request_quota, plan,"
+            " stripe_customer_id, stripe_subscription_id, plan_status,"
+            " cancel_at_period_end"
             " FROM orgs WHERE org_id = ?",
             (org_id,),
         )
@@ -932,6 +1012,16 @@ class SQLiteOrgRegistry:
                 "community"
                 if usage is None or usage[3] is None
                 else str(usage[3])
+            ),
+            stripe_customer_id=(
+                "" if usage is None else str(usage[4] or "")
+            ),
+            stripe_subscription_id=(
+                "" if usage is None else str(usage[5] or "")
+            ),
+            plan_status="" if usage is None else str(usage[6] or ""),
+            cancel_at_period_end=(
+                False if usage is None else bool(int(usage[7] or 0))
             ),
         )
 
@@ -966,8 +1056,10 @@ class SQLiteOrgRegistry:
                 self._conn.execute("BEGIN IMMEDIATE")
                 self._conn.execute(
                     "INSERT INTO orgs(org_id, name, created_at, usage_period,"
-                    " usage_count, monthly_request_quota, plan)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    " usage_count, monthly_request_quota, plan,"
+                    " stripe_customer_id, stripe_subscription_id, plan_status,"
+                    " cancel_at_period_end)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         org.org_id,
                         org.name,
@@ -976,6 +1068,10 @@ class SQLiteOrgRegistry:
                         org.usage_count,
                         org.monthly_request_quota,
                         org.plan,
+                        org.stripe_customer_id,
+                        org.stripe_subscription_id,
+                        org.plan_status,
+                        1 if org.cancel_at_period_end else 0,
                     ),
                 )
                 for key in org.keys:
@@ -1270,6 +1366,51 @@ class SQLiteOrgRegistry:
             except sqlite3.Error as exc:
                 raise OrgRegistryError(f"set_plan failed: {exc}") from exc
         logger.info("event=org_plan_updated org_id=%s plan=%s", org_id, plan)
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def record_billing_state(
+        self,
+        org_id: str,
+        *,
+        plan: str,
+        plan_status: str,
+        stripe_customer_id: str,
+        stripe_subscription_id: str,
+        cancel_at_period_end: bool = False,
+    ) -> Org:
+        """Atomically persist plan + Stripe linkage from a billing webhook."""
+        if not plan or not all(
+            c in "abcdefghijklmnopqrstuvwxyz0123456789-_" for c in plan
+        ):
+            raise OrgRegistryError(f"invalid plan id {plan!r}")
+        with self._lock:
+            self._require_org(org_id)
+            try:
+                self._conn.execute(
+                    "UPDATE orgs SET plan = ?, plan_status = ?,"
+                    " stripe_customer_id = ?, stripe_subscription_id = ?,"
+                    " cancel_at_period_end = ?"
+                    " WHERE org_id = ?",
+                    (
+                        plan,
+                        plan_status,
+                        stripe_customer_id,
+                        stripe_subscription_id,
+                        1 if cancel_at_period_end else 0,
+                        org_id,
+                    ),
+                )
+            except sqlite3.Error as exc:
+                raise OrgRegistryError(f"record_billing_state failed: {exc}") from exc
+        logger.info(
+            "event=org_billing_updated org_id=%s plan=%s status=%s",
+            org_id,
+            plan,
+            plan_status,
+        )
         org = self.get_org(org_id)
         if org is None:
             raise OrgRegistryError(f"org {org_id!r} does not exist")

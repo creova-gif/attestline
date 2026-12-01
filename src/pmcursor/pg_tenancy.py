@@ -118,7 +118,11 @@ class PostgresOrgStore:
             usage_period TEXT NOT NULL DEFAULT '',
             usage_count INTEGER NOT NULL DEFAULT 0,
             monthly_request_quota INTEGER NOT NULL DEFAULT 0,
-            plan TEXT NOT NULL DEFAULT 'community'
+            plan TEXT NOT NULL DEFAULT 'community',
+            stripe_customer_id TEXT NOT NULL DEFAULT '',
+            stripe_subscription_id TEXT NOT NULL DEFAULT '',
+            plan_status TEXT NOT NULL DEFAULT '',
+            cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE
         )
         """,
         """
@@ -198,6 +202,16 @@ class PostgresOrgStore:
                     ("usage_count", "INTEGER NOT NULL DEFAULT 0"),
                     ("monthly_request_quota", "INTEGER NOT NULL DEFAULT 0"),
                     ("plan", "TEXT NOT NULL DEFAULT 'community'"),
+                    ("stripe_customer_id", "TEXT NOT NULL DEFAULT ''"),
+                    (
+                        "stripe_subscription_id",
+                        "TEXT NOT NULL DEFAULT ''",
+                    ),
+                    ("plan_status", "TEXT NOT NULL DEFAULT ''"),
+                    (
+                        "cancel_at_period_end",
+                        "BOOLEAN NOT NULL DEFAULT FALSE",
+                    ),
                 ):
                     self._conn.execute(
                         f"ALTER TABLE orgs ADD COLUMN IF NOT EXISTS"
@@ -328,7 +342,9 @@ class PostgresOrgStore:
             )
         ]
         usage = self._fetchone(
-            "SELECT usage_period, usage_count, monthly_request_quota, plan"
+            "SELECT usage_period, usage_count, monthly_request_quota, plan,"
+            " stripe_customer_id, stripe_subscription_id, plan_status,"
+            " cancel_at_period_end"
             " FROM orgs WHERE org_id = %s",
             (org_id,),
         )
@@ -344,6 +360,16 @@ class PostgresOrgStore:
             usage_count=0 if usage is None else int(usage[1]),
             monthly_request_quota=0 if usage is None else int(usage[2]),
             plan="community" if usage is None or usage[3] is None else str(usage[3]),
+            stripe_customer_id=(
+                "" if usage is None else str(usage[4] or "")
+            ),
+            stripe_subscription_id=(
+                "" if usage is None else str(usage[5] or "")
+            ),
+            plan_status="" if usage is None else str(usage[6] or ""),
+            cancel_at_period_end=(
+                False if usage is None else bool(usage[7])
+            ),
         )
 
     def _require_org(self, org_id: str) -> tuple[str, str, str]:
@@ -391,8 +417,11 @@ class PostgresOrgStore:
                     self._conn.execute(
                         "INSERT INTO orgs(org_id, name, created_at,"
                         " usage_period, usage_count, monthly_request_quota,"
-                        " plan)"
-                        " VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                        " plan, stripe_customer_id,"
+                        " stripe_subscription_id, plan_status,"
+                        " cancel_at_period_end)"
+                        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+                        " %s)",
                         (
                             org.org_id,
                             org.name,
@@ -401,6 +430,10 @@ class PostgresOrgStore:
                             org.usage_count,
                             org.monthly_request_quota,
                             org.plan,
+                            org.stripe_customer_id,
+                            org.stripe_subscription_id,
+                            org.plan_status,
+                            org.cancel_at_period_end,
                         ),
                     )
                     for key in org.keys:
@@ -762,6 +795,55 @@ class PostgresOrgStore:
             except Exception as exc:
                 raise OrgRegistryError(f"set_plan failed: {exc}") from exc
         logger.info("event=org_plan_updated org_id=%s plan=%s", org_id, plan)
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def record_billing_state(
+        self,
+        org_id: str,
+        *,
+        plan: str,
+        plan_status: str,
+        stripe_customer_id: str,
+        stripe_subscription_id: str,
+        cancel_at_period_end: bool = False,
+    ) -> Org:
+        """Atomically persist plan + Stripe linkage from a billing webhook."""
+        if not plan or not all(
+            c in "abcdefghijklmnopqrstuvwxyz0123456789-_" for c in plan
+        ):
+            raise OrgRegistryError(f"invalid plan id {plan!r}")
+        self._ensure_conn()
+        try:
+            with self._conn.transaction():
+                self._conn.execute(
+                    "UPDATE orgs SET plan = %s, plan_status = %s,"
+                    " stripe_customer_id = %s, stripe_subscription_id = %s,"
+                    " cancel_at_period_end = %s"
+                    " WHERE org_id = %s",
+                    (
+                        plan,
+                        plan_status,
+                        stripe_customer_id,
+                        stripe_subscription_id,
+                        cancel_at_period_end,
+                        org_id,
+                    ),
+                )
+        except OrgRegistryError:
+            raise
+        except Exception as exc:
+            raise OrgRegistryError(
+                f"record_billing_state failed: {exc}"
+            ) from exc
+        logger.info(
+            "event=org_billing_updated org_id=%s plan=%s status=%s",
+            org_id,
+            plan,
+            plan_status,
+        )
         org = self.get_org(org_id)
         if org is None:
             raise OrgRegistryError(f"org {org_id!r} does not exist")

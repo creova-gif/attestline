@@ -3,6 +3,11 @@ import type {
   ArtifactListResponse,
   ArtifactView,
   AuditLogResponse,
+  BillingCheckoutResponse,
+  BillingPlansResponse,
+  BillingPortalResponse,
+  BillingSubscriptionResponse,
+  BillingSummary,
   DriftReport,
   EdgeCaseChecklist,
   FederateResponse,
@@ -281,6 +286,43 @@ export function setOrgGitHubOrgs(args: {
 
 export function getSSOStatus(): Promise<SSOStatus> {
   return getJson<SSOStatus>("auth/status");
+}
+
+export function getBillingPlans(): Promise<BillingPlansResponse> {
+  return getJson<BillingPlansResponse>("billing/plans");
+}
+
+export function getBillingSummary(orgId?: string): Promise<BillingSummary> {
+  const qs = orgId ? `?org_id=${encodeURIComponent(orgId)}` : "";
+  return getJson<BillingSummary>(`billing/summary${qs}`);
+}
+
+export function createBillingCheckout(args: {
+  plan_id: string;
+  success_url: string;
+  cancel_url: string;
+  org_id?: string;
+}): Promise<BillingCheckoutResponse> {
+  return postJson<BillingCheckoutResponse>("billing/checkout", args);
+}
+
+export function createBillingPortal(args: {
+  return_url: string;
+  org_id?: string;
+}): Promise<BillingPortalResponse> {
+  return postJson<BillingPortalResponse>("billing/portal", args);
+}
+
+export function cancelBillingSubscription(args: {
+  org_id?: string;
+}): Promise<BillingSubscriptionResponse> {
+  return postJson<BillingSubscriptionResponse>("billing/cancel", args);
+}
+
+export function resumeBillingSubscription(args: {
+  org_id?: string;
+}): Promise<BillingSubscriptionResponse> {
+  return postJson<BillingSubscriptionResponse>("billing/resume", args);
 }
 
 export function selectSSOOrg(args: {

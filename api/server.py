@@ -47,6 +47,10 @@ from api import (
     AuditLogResponse,
     BillingCheckoutRequest,
     BillingCheckoutResponse,
+    BillingPortalRequest,
+    BillingPortalResponse,
+    BillingSubscriptionRequest,
+    BillingSubscriptionResponse,
     BillingWebhookResponse,
     CanvasRequest,
     ChecklistRequest,
@@ -116,11 +120,14 @@ from pmcursor.audit_log import (
 from pmcursor.billing import (
     BillingError,
     BillingSummary,
-    apply_checkout_completed,
     billing_summary,
     create_checkout_session,
+    create_portal_session,
+    effective_request_quota,
     get_plan,
+    handle_stripe_event,
     list_plans,
+    set_cancel_at_period_end,
     stripe_price_id,
     stripe_secret_key,
     stripe_webhook_secret,
@@ -450,19 +457,26 @@ def _enforce_quota_for_org(assigned: int, org: Org | None) -> None:
     unmetered (key path with ``record_use=False`` or a failed session
     write) — quota is never an auth or availability boundary (fail-open).
     """
-    if org is None or org.monthly_request_quota <= 0 or assigned <= 0:
+    if org is None or assigned <= 0:
         return
-    if assigned > org.monthly_request_quota:
-        _audit(
-            "quota_exceeded",
-            org_id=org.org_id,
-            quota=org.monthly_request_quota,
-        )
-        raise HTTPException(
-            status_code=429,
-            detail="Monthly request quota exceeded",
-            headers={"Retry-After": str(seconds_until_next_usage_period())},
-        )
+    quota = org.monthly_request_quota
+    if quota <= 0 and stripe_secret_key() is not None:
+        # Billing is configured: the org's plan quota is the entitlement
+        # (community 10k / team 100k / enterprise unlimited). An explicit
+        # monthly_request_quota > 0 remains an admin override.
+        quota = effective_request_quota(org)
+    if quota <= 0 or assigned <= quota:
+        return
+    _audit(
+        "quota_exceeded",
+        org_id=org.org_id,
+        quota=quota,
+    )
+    raise HTTPException(
+        status_code=429,
+        detail="Monthly request quota exceeded",
+        headers={"Retry-After": str(seconds_until_next_usage_period())},
+    )
 
 
 def _require_admin(
@@ -603,6 +617,8 @@ def _org_view(org: Org) -> OrgView:
         usage_count=org.usage_count,
         monthly_request_quota=org.monthly_request_quota,
         plan=org.plan,
+        plan_status=org.plan_status,
+        cancel_at_period_end=org.cancel_at_period_end,
     )
 
 
@@ -2934,12 +2950,16 @@ def create_app(
                     "deployment (planned tier or no Stripe price configured)"
                 ),
             )
+        org = registry.get_org(target_org)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Org not found")
         try:
             url = create_checkout_session(
                 plan.id,
                 target_org,
                 success_url=payload.success_url,
                 cancel_url=payload.cancel_url,
+                customer_id=org.stripe_customer_id or None,
             )
         except BillingError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -2977,7 +2997,7 @@ def create_app(
             raise HTTPException(status_code=400, detail="Invalid JSON") from exc
         registry = _require_org_registry(org_registry)
         try:
-            org_id = apply_checkout_completed(event, registry)
+            org_id = handle_stripe_event(event, registry)
         except BillingError as exc:
             detail = str(exc)
             status = 404 if "does not exist" in detail else 400
@@ -2988,6 +3008,122 @@ def create_app(
             event_type=str(event.get("type", "")),
         )
         return BillingWebhookResponse(received=True, org_id=org_id)
+
+    @fastapi_app.post(
+        "/v1/billing/portal", response_model=BillingPortalResponse
+    )
+    def billing_portal_endpoint(
+        payload: BillingPortalRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> BillingPortalResponse:
+        registry = _require_org_registry(org_registry)
+        target_org = _artifact_org(
+            _artifact_auth(authorization, x_pmcursor_token), payload.org_id
+        )
+        _require_org_admin(
+            target_org, api_token, authorization, x_pmcursor_token, registry
+        )
+        if stripe_secret_key() is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Billing is not configured on this deployment",
+            )
+        org = registry.get_org(target_org)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Org not found")
+        if not payload.return_url.startswith("https://"):
+            raise HTTPException(
+                status_code=400,
+                detail="return_url must be an absolute https:// URL",
+            )
+        try:
+            url = create_portal_session(
+                org.stripe_customer_id, return_url=payload.return_url
+            )
+        except BillingError as exc:
+            status = 409 if "no Stripe customer" in str(exc) else 502
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
+        _audit("billing_portal_created", org_id=target_org)
+        return BillingPortalResponse(portal_url=url)
+
+    def _billing_subscription_action(
+        target_org: str,
+        registry: OrgStore,
+        *,
+        cancel: bool,
+    ) -> BillingSubscriptionResponse:
+        org = registry.get_org(target_org)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Org not found")
+        if stripe_secret_key() is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Billing is not configured on this deployment",
+            )
+        if not org.stripe_subscription_id:
+            raise HTTPException(
+                status_code=409,
+                detail="Org has no Stripe subscription to update",
+            )
+        try:
+            sub = set_cancel_at_period_end(
+                org.stripe_subscription_id, cancel
+            )
+        except BillingError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        confirmed = sub.get("cancel_at_period_end")
+        _audit(
+            "billing_subscription_updated",
+            org_id=target_org,
+            cancel_at_period_end=bool(confirmed),
+        )
+        return BillingSubscriptionResponse(
+            subscription_id=org.stripe_subscription_id,
+            cancel_at_period_end=(
+                bool(confirmed) if isinstance(confirmed, bool) else cancel
+            ),
+        )
+
+    @fastapi_app.post(
+        "/v1/billing/cancel",
+        response_model=BillingSubscriptionResponse,
+    )
+    def billing_cancel_endpoint(
+        payload: BillingSubscriptionRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> BillingSubscriptionResponse:
+        registry = _require_org_registry(org_registry)
+        target_org = _artifact_org(
+            _artifact_auth(authorization, x_pmcursor_token), payload.org_id
+        )
+        _require_org_admin(
+            target_org, api_token, authorization, x_pmcursor_token, registry
+        )
+        return _billing_subscription_action(
+            target_org, registry, cancel=True
+        )
+
+    @fastapi_app.post(
+        "/v1/billing/resume",
+        response_model=BillingSubscriptionResponse,
+    )
+    def billing_resume_endpoint(
+        payload: BillingSubscriptionRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> BillingSubscriptionResponse:
+        registry = _require_org_registry(org_registry)
+        target_org = _artifact_org(
+            _artifact_auth(authorization, x_pmcursor_token), payload.org_id
+        )
+        _require_org_admin(
+            target_org, api_token, authorization, x_pmcursor_token, registry
+        )
+        return _billing_subscription_action(
+            target_org, registry, cancel=False
+        )
 
     return fastapi_app
 
