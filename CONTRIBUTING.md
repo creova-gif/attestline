@@ -67,10 +67,4 @@ Record every non-trivial design choice in `docs/adr/` using [docs/adr/000-templa
 
 Releases are tag-driven: pushing `v*` runs `release.yml`, which lints, type-checks, tests, builds `dist/`, verifies it with `twine check`, and attaches artifacts to a GitHub Release.
 
-**PyPI publishing** ships disabled. To enable it:
-
-1. On [pypi.org](https://pypi.org), add a *trusted publisher* for this repo — workflow `release.yml`, job environment `pypi`.
-2. Set repository variable `PYPI_PUBLISH_ENABLED` to `true` (Settings → Secrets and variables → Actions → Variables).
-3. Optionally add reviewers/protection rules to the auto-created `pypi` environment (Settings → Environments).
-
-No API token is stored — publishing uses OIDC trusted publishing (`id-token: write`).
+**PyPI publishing** is enabled (`PYPI_PUBLISH_ENABLED=true`). One manual step remains before the first publish: on [pypi.org](https://pypi.org) → Account → Publishing, add a **pending trusted publisher** for `pmcursor` — repository `creova-gif/pmcursor`, workflow `release.yml`, environment `pypi`. Pending publishers work before the project exists; the first tag's OIDC upload creates it. No API token is stored — publishing uses OIDC trusted publishing (`id-token: write`). Optionally add reviewers/protection rules to the auto-created `pypi` environment (Settings → Environments).
