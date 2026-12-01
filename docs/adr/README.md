@@ -34,3 +34,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [027](027-link-freshness.md) | Link freshness — staleness reported per-link, stamps never auto-mutated |
 | [028](028-release-readiness.md) | Release readiness — per-requirement evidence verdicts composed from freshness + scoring |
 | [029](029-experiment-binding.md) | Experiment binding — declared flags/metrics verified against repo call sites and telemetry index |
+| [030](030-ai-prd-binding.md) | AI PRD binding — PRD drafts rendered from the artifact graph; LLM narrates, never invents |

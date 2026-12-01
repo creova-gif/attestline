@@ -138,6 +138,7 @@ from pmcursor.models import (
     RepoMap,
     SemanticDriftReport,
 )
+from pmcursor.prd import PRDDraft, draft_prd
 from pmcursor.publisher import (
     PublishResult,
     publish_github_pr_comment,
@@ -1795,6 +1796,20 @@ def create_app(
             reverse=True,
         )
         return ArtifactScoresResponse(scores=scored)
+
+    @fastapi_app.get("/v1/prd/draft", response_model=PRDDraft)
+    def prd_draft_endpoint(
+        product: str = "",
+        org_id: str | None = None,
+        use_llm: bool = False,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> PRDDraft:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        llm = default_llm_client() if use_llm else None
+        return draft_prd(store, org, product=product, llm_client=llm)
 
     @fastapi_app.get(
         "/v1/artifacts/{artifact_id}/experiment",
