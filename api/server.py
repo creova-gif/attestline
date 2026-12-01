@@ -164,6 +164,7 @@ from pmcursor.release_notes import (
     compute_scope_coverage,
     generate_release_notes_and_coverage,
 )
+from pmcursor.roadmap import RoadmapView, compute_roadmap
 from pmcursor.scoring import PriorityScore, score_artifact
 from pmcursor.semantic_drift import audit_semantic_drift
 from pmcursor.sso import (
@@ -1865,6 +1866,18 @@ def create_app(
             reverse=True,
         )
         return ArtifactScoresResponse(scores=scored)
+
+    @fastapi_app.get("/v1/roadmap", response_model=RoadmapView)
+    def roadmap_endpoint(
+        product: str = "",
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> RoadmapView:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        return compute_roadmap(store, org, product=product)
 
     @fastapi_app.get("/v1/prd/draft", response_model=PRDDraft)
     def prd_draft_endpoint(

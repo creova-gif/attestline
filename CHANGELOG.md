@@ -5,6 +5,7 @@ All notable changes to PMCursor are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M53: roadmap view — `pmcursor roadmap` / `GET /v1/roadmap` project `roadmap_item` artifacts into a horizon-grouped plan (`now`/`next`/`later`/`unscheduled`), resolving bound `release` artifacts and covered `requirement` targets with RICE scores, missing factors, and verified-link counts. Computed on read; `product` filter; org-key scoping enforced. ADR-034.
 - M52: E2E journey test — `tests/test_e2e_journey.py` drives the full evidence chain (ingest → sources → insight → opportunity → requirement → verified contract/telemetry links → score → freshness → experiment binding → release readiness → Keelway handoff → decision log → PRD draft) on both store backends; satisfies the PRODUCT_REQUIREMENTS §6 release-gate criterion. ADR-033.
 - M51: Keelway handoff — `pmcursor handoff <req>` / `POST /v1/artifacts/{id}/handoff` package a requirement artifact (evidence links included) as an MCP `tools/call` through a Keelway gateway; outcomes (`dispatched`/`approval_denied`/`policy_denied`/`budget_exceeded`/`gateway_error`/`unreachable`) stamp `attrs.handoff` with a W3C trace ID correlating to the gateway's hash-chained tape; dispatched attempts add a `keelway:<trace_id>` evidence link. ADR-032.
 - M50: decision log — `decision` artifacts gain status lifecycle (`proposed`/`accepted`/`superseded`/`deprecated`) and supersession via `supersede_decision`; `GET /v1/artifacts/decisions` + `POST /v1/artifacts/decisions/supersede` + `pmcursor artifacts decisions`/`supersede`. ADR-031.
