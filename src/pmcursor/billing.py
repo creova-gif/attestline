@@ -354,6 +354,8 @@ def create_checkout_session(
         "subscription_data[metadata][org_id]": org_id,
         "subscription_data[metadata][plan_id]": plan_id,
         "client_reference_id": org_id,
+        "automatic_tax[enabled]": "true",
+        "customer_address_collection": "required",
     }
     if customer_id:
         form["customer"] = customer_id
