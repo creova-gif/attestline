@@ -1255,6 +1255,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         f"usage: {shown.usage_count} metered request(s)"
                         f" this month ({shown.usage_period or '—'})"
                         f" — quota {quota or 'unlimited'}"
+                        f" — plan {shown.plan}"
                     )
                 return 0
             if args.action == "issue-key":
@@ -1343,6 +1344,28 @@ def main(argv: Sequence[str] | None = None) -> int:
                         f"{args.org_id}: monthly request quota now "
                         + (str(quota) if quota else "unlimited")
                     )
+                return 0
+            if args.action == "set-plan":
+                if not args.org_id:
+                    print(
+                        "Error: --org-id is required for the "
+                        "set-plan action.\n"
+                        "  Try: python3 -m pmcursor.cli orgs set-plan "
+                        "--org-id acme --plan team",
+                        file=sys.stderr,
+                    )
+                    return 2
+                if args.plan is None:
+                    print(
+                        "Error: --plan is required for the set-plan action.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                org = registry.set_plan(args.org_id, args.plan)
+                if args.json:
+                    print(json.dumps(org.model_dump(mode="json"), indent=2))
+                else:
+                    print(f"{args.org_id}: plan now {org.plan}")
                 return 0
             if args.action == "revoke-key":
                 if not args.key_id:

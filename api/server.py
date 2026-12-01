@@ -45,6 +45,9 @@ from api import (
     ArtifactUpdateRequest,
     ArtifactView,
     AuditLogResponse,
+    BillingCheckoutRequest,
+    BillingCheckoutResponse,
+    BillingWebhookResponse,
     CanvasRequest,
     ChecklistRequest,
     DecisionLogResponse,
@@ -101,6 +104,19 @@ from pmcursor.audit_log import (
     AuditStore,
     AuditStoreLogHandler,
     default_audit_store,
+)
+from pmcursor.billing import (
+    BillingError,
+    BillingSummary,
+    apply_checkout_completed,
+    billing_summary,
+    create_checkout_session,
+    get_plan,
+    list_plans,
+    stripe_price_id,
+    stripe_secret_key,
+    stripe_webhook_secret,
+    verify_stripe_signature,
 )
 from pmcursor.checklists import EdgeCaseChecklist, generate_edge_case_checklist
 from pmcursor.decisions import decision_log, supersede_decision
@@ -570,6 +586,7 @@ def _org_view(org: Org) -> OrgView:
         usage_period=org.usage_period,
         usage_count=org.usage_count,
         monthly_request_quota=org.monthly_request_quota,
+        plan=org.plan,
     )
 
 
@@ -2597,6 +2614,119 @@ def create_app(
             provider="jira",
             repo_root=root,
         )
+
+    # --- Billing ---------------------------------------------------------
+    # Plan catalog + Stripe scaffold (M57). Checkout and webhooks fail
+    # closed until PMCURSOR_STRIPE_* env config exists — the catalog is
+    # honest about which tiers are "planned" vs purchasable.
+
+    @fastapi_app.get("/v1/billing/plans")
+    def billing_plans_endpoint() -> dict[str, Any]:
+        return {"plans": [p.model_dump(mode="json") for p in list_plans()]}
+
+    @fastapi_app.get("/v1/billing/summary", response_model=BillingSummary)
+    def billing_summary_endpoint(
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> BillingSummary:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        registry = _require_org_registry(org_registry)
+        org = registry.get_org(_artifact_org(resolved, org_id))
+        if org is None:
+            raise HTTPException(status_code=404, detail="Org not found")
+        return billing_summary(org)
+
+    @fastapi_app.post(
+        "/v1/billing/checkout", response_model=BillingCheckoutResponse
+    )
+    def billing_checkout_endpoint(
+        payload: BillingCheckoutRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> BillingCheckoutResponse:
+        registry = _require_org_registry(org_registry)
+        target_org = _artifact_org(
+            _artifact_auth(authorization, x_pmcursor_token), payload.org_id
+        )
+        # Plan changes are billing policy — deployment admin or org-admin key.
+        _require_org_admin(
+            target_org, api_token, authorization, x_pmcursor_token, registry
+        )
+        if stripe_secret_key() is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Billing is not configured on this deployment",
+            )
+        try:
+            plan = get_plan(payload.plan_id)
+        except BillingError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if (
+            plan.billing_status != "active"
+            or stripe_price_id(plan.id) is None
+        ):
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    f"Plan {plan.id!r} is not purchasable on this "
+                    "deployment (planned tier or no Stripe price configured)"
+                ),
+            )
+        try:
+            url = create_checkout_session(
+                plan.id,
+                target_org,
+                success_url=payload.success_url,
+                cancel_url=payload.cancel_url,
+            )
+        except BillingError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        _audit(
+            "billing_checkout_created",
+            org_id=target_org,
+            plan_id=plan.id,
+        )
+        return BillingCheckoutResponse(checkout_url=url)
+
+    @fastapi_app.post(
+        "/v1/billing/webhook", response_model=BillingWebhookResponse
+    )
+    async def billing_webhook_endpoint(
+        request: WebhookRequest,
+        stripe_signature: str = Header(
+            default="", alias="Stripe-Signature"
+        ),
+    ) -> BillingWebhookResponse:
+        secret = stripe_webhook_secret()
+        if secret is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Billing webhooks are not configured",
+            )
+        payload_body = await _read_bounded_webhook_body(request)
+        if not verify_stripe_signature(payload_body, stripe_signature, secret):
+            _audit("billing_webhook_signature_invalid")
+            raise HTTPException(
+                status_code=400, detail="Invalid Stripe signature"
+            )
+        try:
+            event = json.loads(payload_body)
+        except json.JSONDecodeError as exc:
+            raise HTTPException(status_code=400, detail="Invalid JSON") from exc
+        registry = _require_org_registry(org_registry)
+        try:
+            org_id = apply_checkout_completed(event, registry)
+        except BillingError as exc:
+            detail = str(exc)
+            status = 404 if "does not exist" in detail else 400
+            raise HTTPException(status_code=status, detail=detail) from exc
+        _audit(
+            "billing_webhook_processed",
+            org_id=org_id,
+            event_type=str(event.get("type", "")),
+        )
+        return BillingWebhookResponse(received=True, org_id=org_id)
 
     return fastapi_app
 

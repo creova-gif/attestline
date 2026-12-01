@@ -87,6 +87,10 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `PUT` | `/v1/orgs/{id}/roots` | Admin | Atomically replace the org's workspace-root list (the tenant boundary) | `OrgView` (JSON) |
 | `PUT` | `/v1/orgs/{id}/github-orgs` | Admin | Atomically replace the org's GitHub-org SSO allowlist | `OrgView` (JSON) |
 | `PUT` | `/v1/orgs/{id}/quota` | Admin | Set the org's monthly metered-request quota (`0` = unlimited) | `OrgView` (JSON) |
+| `GET` | `/v1/billing/plans` | Public | Plan catalog — `community` active; `team`/`enterprise` marked `planned` until pricing is decided | JSON |
+| `GET` | `/v1/billing/summary` | Token | Org billing view — plan + current-period metered usage + advisory plan quota | `BillingSummary` (JSON) |
+| `POST` | `/v1/billing/checkout` | Org admin | Create a Stripe Checkout session (`plan_id`, `success_url`, `cancel_url`); 503 until `PMCURSOR_STRIPE_*` env configured; planned tiers rejected | `BillingCheckoutResponse` (JSON) |
+| `POST` | `/v1/billing/webhook` | Stripe | `Stripe-Signature`-verified webhook; `checkout.session.completed` applies the plan from session metadata; 503 until `PMCURSOR_STRIPE_WEBHOOK_SECRET` set | `BillingWebhookResponse` (JSON) |
 | `GET` | `/v1/prd/draft` | Token | Draft PRD markdown from the org artifact graph — per-kind sections with verified/inferred evidence citations; `product`/`org_id` filters, `use_llm` adds an LLM executive summary (deterministic fallback) | `PRDDraft` (JSON) |
 | `GET` | `/v1/roadmap` | Token | Roadmap view — `roadmap_item` artifacts grouped by horizon (`now`/`next`/`later`/`unscheduled`), each with bound `release` + resolved `requirement` targets, RICE score/missing factors, and verified-link counts; `product`/`org_id` filters | `RoadmapView` (JSON) |
 | `GET` | `/v1/onboarding` | Token | Onboarding checklist — nine funnel steps evaluated against stored artifacts; done steps carry the satisfying `artifact_id`, `next_step`/`next_command` point at the first gap | `OnboardingStatus` (JSON) |

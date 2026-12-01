@@ -559,6 +559,7 @@ def test_sqlite_backend_parity_with_file_backend(tmp_path: Path) -> None:
         assert reg.resolve_key(key) is None
         reg.record_sso_sign_in("acme-corp", "octocat")
         reg.record_sso_sign_in("acme-corp", "octocat")
+        reg.set_plan("acme-corp", "team")
         reg.verify()
 
     file_org = file_reg.get_org("acme-corp")

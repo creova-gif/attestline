@@ -328,6 +328,15 @@ def test_pg_quota_and_metering(pg_store: PostgresOrgStore) -> None:
     pg_store.resolve_key(key)
     metered = pg_store.get_org("meter-org")
     assert metered is not None and metered.usage_count == 1
+
+    # Plan assignment round-trips through the orgs.plan column.
+    planned = pg_store.set_plan("quota-org", "team")
+    assert planned.plan == "team"
+    assert pg_store.get_org("quota-org").plan == "team"  # type: ignore[union-attr]
+    with pytest.raises(OrgRegistryError):
+        pg_store.set_plan("quota-org", "Bad Plan")
+    with pytest.raises(OrgRegistryError):
+        pg_store.set_plan("ghost", "team")
     pg_store.resolve_key(key, record_use=False)
     metered = pg_store.get_org("meter-org")
     assert metered is not None and metered.usage_count == 1

@@ -109,6 +109,9 @@ class Org(BaseModel):
     usage_period: str = ""
     usage_count: int = 0
     monthly_request_quota: int = 0
+    # Billing plan id (see pmcursor.billing.PLANS). "community" is the
+    # default free tier; set via billing checkout webhooks or admin action.
+    plan: str = "community"
 
 
 def _utcnow() -> str:
@@ -234,6 +237,8 @@ class OrgStore(Protocol):
     def orgs_by_github_slug(self, slug: str) -> list[str]: ...
 
     def set_monthly_quota(self, org_id: str, quota: int) -> Org: ...
+
+    def set_plan(self, org_id: str, plan: str) -> Org: ...
 
     def record_metered_request(self, org_id: str) -> int: ...
 
@@ -545,6 +550,27 @@ class OrgRegistry:
             )
             return updated
 
+    def set_plan(self, org_id: str, plan: str) -> Org:
+        """Set the org's billing plan id (validated by the billing layer)."""
+        if not plan or not all(
+            c in "abcdefghijklmnopqrstuvwxyz0123456789-_" for c in plan
+        ):
+            raise OrgRegistryError(f"invalid plan id {plan!r}")
+        with self._lock:
+            self._load_if_changed()
+            org = self._orgs.get(org_id)
+            if org is None:
+                raise OrgRegistryError(f"org {org_id!r} does not exist")
+            updated = org.model_copy(update={"plan": plan})
+            self._orgs[org_id] = updated
+            try:
+                self._save()
+            except BaseException:
+                self._orgs[org_id] = org
+                raise
+            logger.info("event=org_plan_updated org_id=%s plan=%s", org_id, plan)
+            return updated
+
     def record_metered_request(self, org_id: str) -> int:
         """Increment the org's monthly metered-request counter; returns the
         assigned slot count (0 for unknown orgs — metering is observational,
@@ -693,7 +719,8 @@ class SQLiteOrgRegistry:
         created_at TEXT NOT NULL,
         usage_period TEXT NOT NULL DEFAULT '',
         usage_count INTEGER NOT NULL DEFAULT 0,
-        monthly_request_quota INTEGER NOT NULL DEFAULT 0
+        monthly_request_quota INTEGER NOT NULL DEFAULT 0,
+        plan TEXT NOT NULL DEFAULT 'community'
     );
     CREATE TABLE IF NOT EXISTS org_keys(
         key_id TEXT PRIMARY KEY,
@@ -795,6 +822,7 @@ class SQLiteOrgRegistry:
                     ("usage_period", "TEXT NOT NULL DEFAULT ''"),
                     ("usage_count", "INTEGER NOT NULL DEFAULT 0"),
                     ("monthly_request_quota", "INTEGER NOT NULL DEFAULT 0"),
+                    ("plan", "TEXT NOT NULL DEFAULT 'community'"),
                 ):
                     if column not in org_columns:
                         self._conn.execute(
@@ -885,7 +913,7 @@ class SQLiteOrgRegistry:
             )
         ]
         usage = self._fetchone(
-            "SELECT usage_period, usage_count, monthly_request_quota"
+            "SELECT usage_period, usage_count, monthly_request_quota, plan"
             " FROM orgs WHERE org_id = ?",
             (org_id,),
         )
@@ -900,6 +928,11 @@ class SQLiteOrgRegistry:
             usage_period="" if usage is None else str(usage[0]),
             usage_count=0 if usage is None else int(usage[1]),
             monthly_request_quota=0 if usage is None else int(usage[2]),
+            plan=(
+                "community"
+                if usage is None or usage[3] is None
+                else str(usage[3])
+            ),
         )
 
     def _require_org(self, org_id: str) -> tuple[str, str, str]:
@@ -933,8 +966,8 @@ class SQLiteOrgRegistry:
                 self._conn.execute("BEGIN IMMEDIATE")
                 self._conn.execute(
                     "INSERT INTO orgs(org_id, name, created_at, usage_period,"
-                    " usage_count, monthly_request_quota)"
-                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    " usage_count, monthly_request_quota, plan)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (
                         org.org_id,
                         org.name,
@@ -942,6 +975,7 @@ class SQLiteOrgRegistry:
                         org.usage_period,
                         org.usage_count,
                         org.monthly_request_quota,
+                        org.plan,
                     ),
                 )
                 for key in org.keys:
@@ -1215,6 +1249,27 @@ class SQLiteOrgRegistry:
         logger.info(
             "event=org_quota_updated org_id=%s quota=%d", org_id, quota
         )
+        org = self.get_org(org_id)
+        if org is None:
+            raise OrgRegistryError(f"org {org_id!r} does not exist")
+        return org
+
+    def set_plan(self, org_id: str, plan: str) -> Org:
+        """Set the org's billing plan id (validated by the billing layer)."""
+        if not plan or not all(
+            c in "abcdefghijklmnopqrstuvwxyz0123456789-_" for c in plan
+        ):
+            raise OrgRegistryError(f"invalid plan id {plan!r}")
+        with self._lock:
+            self._require_org(org_id)
+            try:
+                self._conn.execute(
+                    "UPDATE orgs SET plan = ? WHERE org_id = ?",
+                    (plan, org_id),
+                )
+            except sqlite3.Error as exc:
+                raise OrgRegistryError(f"set_plan failed: {exc}") from exc
+        logger.info("event=org_plan_updated org_id=%s plan=%s", org_id, plan)
         org = self.get_org(org_id)
         if org is None:
             raise OrgRegistryError(f"org {org_id!r} does not exist")
