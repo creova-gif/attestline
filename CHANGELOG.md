@@ -5,6 +5,7 @@ All notable changes to PMCursor are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M56: marketing site — `site/` static pages (hero, features, how-it-works, pricing, docs, changelog, compare, FAQ) implementing the Paper-verified spec with honest capability labels, planned-pricing badge, and zero trackers. ADR-037.
 - M55: demo workspace — `pmcursor demo [--org-id] [--repo-root] [--json]` seeds a complete evidence chain (9 artifacts, verified links where verification is real, idempotent) and prints the onboarding checklist; handoff stays honestly open at 8/9. ADR-036.
 - M54: onboarding checklist — `pmcursor onboard` / `GET /v1/onboarding` compute funnel progress (9 steps: ingest→requirement→link→verify→score→roadmap→release→decision→handoff) from stored artifacts; done steps cite the satisfying artifact id and `next_command` gives the remedy. ADR-035.
 - M53: roadmap view — `pmcursor roadmap` / `GET /v1/roadmap` project `roadmap_item` artifacts into a horizon-grouped plan (`now`/`next`/`later`/`unscheduled`), resolving bound `release` artifacts and covered `requirement` targets with RICE scores, missing factors, and verified-link counts. Computed on read; `product` filter; org-key scoping enforced. ADR-034.

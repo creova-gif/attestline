@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs — PMCursor</title>
+<meta name="description" content="PMCursor documentation — quickstart, API reference, deployment, security, ADRs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="index.html">pm<span>cursor</span></a>
+  <ul><li><a href="index.html">Product</a></li><li><a href="features.html">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="docs.html" class="active">Docs</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="compare.html">Compare</a></li><li><a href="faq.html">FAQ</a></li><li><a class="cta" href="https://github.com/creova-gif/pmcursor">GitHub</a></li></ul>
+</div></nav>
+
+<header class="hero" style="padding-bottom:var(--space-8)"><div class="wrap">
+  <div class="kicker">Docs</div>
+  <h1>Documentation</h1>
+  <p class="sub">Everything below lives in the repo — diffable,
+  versioned, honest.</p>
+</div></header>
+<section><div class="wrap"><div class="docs">
+  <aside>
+    <h4>Start</h4>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/README.md">README — quickstart</a>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/PROJECT_SPEC.md">Project spec</a>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/docs/API_REFERENCE.md">API reference</a>
+    <h4>Deploy</h4>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/docs/DEPLOYMENT.md">Deployment guide</a>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/docker-compose.yml">docker-compose</a>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/Dockerfile">Dockerfile</a>
+    <h4>Trust</h4>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/SECURITY.md">Security policy</a>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/docs/THREAT_MODEL.md">Threat model</a>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/docs/adr/README.md">Architecture decisions</a>
+    <h4>Product</h4>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/docs/product/PRODUCT_REQUIREMENTS.md">Product requirements</a>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/docs/ROADMAP.md">Engineering roadmap</a>
+    <a href="https://github.com/creova-gif/pmcursor/blob/main/CHANGELOG.md">Changelog</a>
+  </aside>
+  <article>
+    <h3>Install &amp; first run</h3>
+    <p><code>pip install pmcursor</code> then
+    <code>pmcursor doctor</code> to check your environment,
+    <code>pmcursor index --repo . --json</code> to build the repo map,
+    and <code>pmcursor drift --prd PROJECT_SPEC.md --repo .</code> for
+    your first audit. Every subcommand supports <code>--json</code> for
+    agents.</p>
+    <h3>The artifact layer</h3>
+    <p>Set <code>PMCURSOR_ARTIFACT_STORE</code> (and optionally
+    <code>PMCURSOR_ARTIFACT_BACKEND=sqlite|postgres</code>) to persist
+    product artifacts per org. <code>pmcursor artifacts</code> manages
+    them; <code>pmcursor onboard</code> shows funnel progress;
+    <code>pmcursor demo</code> seeds a demo workspace.</p>
+    <h3>Honesty guarantees</h3>
+    <p>Verified evidence links carry <code>verified_at</code> stamps;
+    everything else is visibly inferred. Scores report missing factors
+    instead of guessing. Generated PRD text is labeled
+    <code>method=deterministic|claude</code>.</p>
+  </article>
+</div></div></section>
+<footer><div class="wrap">
+  <div><strong class="brand" style="font-size:15px">pm<span>cursor</span></strong><br>
+  Product engineering intelligence. MIT licensed.</div>
+  <div><a href="https://github.com/creova-gif/pmcursor">GitHub</a><br><a href="docs.html">Docs</a><br>
+  <a href="https://github.com/creova-gif/pmcursor/blob/main/SECURITY.md">Security</a></div>
+  <div class="fine">No trackers. No cookies. No analytics on this site —
+  the only third-party request is the font CDN (Google Fonts, OFL).
+  Claims on these pages trace to the in-repo capability registry
+  (docs/design/PMCURSOR_DISCOVERY.md).</div>
+</div></footer>
+<script src="assets/site.js"></script>
+</body></html>
