@@ -846,6 +846,8 @@ def build_parser() -> argparse.ArgumentParser:
             "freshness",
             "readiness",
             "experiment",
+            "supersede",
+            "decisions",
         ],
         help="create: add an artifact; list: filter by kind/product; "
         "show: one artifact with links; update: edit title/body/product/attrs; "
@@ -854,7 +856,9 @@ def build_parser() -> argparse.ArgumentParser:
         "score: RICE score for one artifact; scores: ranked leaderboard; "
         "freshness: re-check verified links against the repo; "
         "readiness: release readiness across linked requirements; "
-        "experiment: verify declared flag/metric bindings",
+        "experiment: verify declared flag/metric bindings; "
+        "supersede: retire a decision behind a successor; "
+        "decisions: decision log with lifecycle",
     )
     artifacts_parser.add_argument(
         "--store",
@@ -956,6 +960,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Feedback file format (ingest; default: inferred from --file "
         "extension)",
+    )
+    artifacts_parser.add_argument(
+        "--superseded-by",
+        default="",
+        help="Successor decision id (supersede action)",
     )
     artifacts_parser.add_argument(
         "--json",

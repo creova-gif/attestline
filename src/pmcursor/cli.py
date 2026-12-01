@@ -25,6 +25,7 @@ from pmcursor.artifacts import (
 )
 from pmcursor.audit_log import FileAuditStore, default_audit_store
 from pmcursor.checklists import generate_edge_case_checklist
+from pmcursor.decisions import decision_log, supersede_decision
 from pmcursor.drift import (
     check_spec_drift,
     fix_prd_markdown,
@@ -1793,6 +1794,61 @@ def main(argv: Sequence[str] | None = None) -> int:
                         print(
                             f"  {rq.artifact_id}\t{rq.status}\t{ev}{score}"
                             f"\t{rq.title}"
+                        )
+                return 0
+            if args.action == "supersede":
+                if not args.artifact_id or not args.superseded_by:
+                    print(
+                        "Error: --artifact-id and --superseded-by are "
+                        "required for supersede.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                try:
+                    old_dec, new_dec = supersede_decision(
+                        astore,
+                        org_id,
+                        args.artifact_id,
+                        args.superseded_by,
+                    )
+                except ArtifactStoreError as exc:
+                    print(f"Error: {exc}", file=sys.stderr)
+                    return 2
+                if args.json:
+                    print(
+                        json.dumps(
+                            {
+                                "old": old_dec.model_dump(mode="json"),
+                                "new": new_dec.model_dump(mode="json"),
+                            },
+                            indent=2,
+                        )
+                    )
+                else:
+                    print(
+                        f"{old_dec.artifact_id}\tsuperseded\t"
+                        f"-> {new_dec.artifact_id}"
+                    )
+                return 0
+            if args.action == "decisions":
+                dlog = decision_log(
+                    astore, org_id, product=args.product or ""
+                )
+                if args.json:
+                    print(json.dumps(dlog.model_dump(mode="json"), indent=2))
+                else:
+                    print(
+                        f"{dlog.org_id}\t{dlog.counts}"
+                    )
+                    for e in dlog.entries:
+                        chain = ""
+                        if e.superseded_by:
+                            chain = f" -> {e.superseded_by}"
+                        elif e.supersedes:
+                            chain = f" <- {', '.join(e.supersedes)}"
+                        print(
+                            f"  {e.artifact_id}\t{e.status}\t"
+                            f"{e.title}{chain}"
                         )
                 return 0
             if args.action == "freshness":
