@@ -963,6 +963,59 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit JSON output",
     )
 
+    prd_parser = subparsers.add_parser(
+        "prd",
+        help="Draft a PRD from the org artifact graph.",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m pmcursor.cli prd draft --org-id acme --product web\n"
+            "  python3 -m pmcursor.cli prd draft --org-id acme --out PRD.md"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    prd_sub = prd_parser.add_subparsers(dest="prd_action", required=True)
+    prd_draft = prd_sub.add_parser(
+        "draft", help="Render artifact graph as PRD markdown"
+    )
+    prd_draft.add_argument(
+        "--store",
+        default=None,
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
+        ".pmcursor/artifacts.json)",
+    )
+    prd_draft.add_argument(
+        "--backend",
+        choices=["file", "sqlite", "postgres"],
+        default=None,
+        help="Artifact store backend (default: env resolution)",
+    )
+    prd_draft.add_argument(
+        "--org-id",
+        default=None,
+        help="Owning organization id (default: PMCURSOR_ORG_ID or 'default')",
+    )
+    prd_draft.add_argument(
+        "--product",
+        default="",
+        help="Product/workspace slug filter",
+    )
+    prd_draft.add_argument(
+        "--llm",
+        action="store_true",
+        help="Use the configured LLM for the executive summary "
+        "(ANTHROPIC_API_KEY / pmcursor[llm]); deterministic otherwise",
+    )
+    prd_draft.add_argument(
+        "--out",
+        default="",
+        help="Write the draft to this file instead of stdout",
+    )
+    prd_draft.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit JSON metadata (markdown included) instead of raw markdown",
+    )
+
     audit_parser = subparsers.add_parser(
         "audit",
         help="Query the persisted audit log (PMCURSOR_AUDIT_LOG store).",
