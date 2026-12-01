@@ -294,6 +294,25 @@ class ReadinessReportResponse(BaseModel):
     counts: dict[str, int] = Field(default_factory=dict)
 
 
+class HandoffRequest(BaseModel):
+    """Keelway handoff — package a requirement as a gated MCP task."""
+
+    tool: str | None = Field(default=None, max_length=300)
+    arguments: dict[str, Any] | None = None
+    org_id: str | None = None  # deployment-admin only
+
+
+class HandoffResponse(BaseModel):
+    artifact_id: str
+    org_id: str
+    status: str
+    tool: str
+    trace_id: str
+    gateway: str = ""
+    detail: str = ""
+    at: str = ""
+
+
 class ArtifactFreshnessResponse(BaseModel):
     links: list[dict[str, Any]]
     counts: dict[str, int] = Field(default_factory=dict)
