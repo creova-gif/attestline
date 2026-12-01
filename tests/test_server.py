@@ -630,3 +630,76 @@ def test_run_server_missing_uvicorn_raises_runtime_error(
 
     with pytest.raises(RuntimeError, match="pmcursor\\[server\\]"):
         run_server(host="127.0.0.1", port=8000)
+
+
+def _stale_citation_prd() -> str:
+    return (
+        "# Order PRD\n\n"
+        "Backed by `app/models.py:99`.\n\n"
+        "## Contracts\n"
+        "- `Order.order_id: str`\n"
+    )
+
+
+def test_fix_prd_dry_run_previews_without_writing(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    spec = repo_root / "PRD.md"
+    spec.write_text(_stale_citation_prd(), encoding="utf-8")
+    client = TestClient(create_app())
+
+    response = client.post(
+        "/v1/fix-prd",
+        json={
+            "prd_markdown": _stale_citation_prd(),
+            "repo_root": str(repo_root),
+            "prd_path": "PRD.md",
+        },
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["applied"] is False
+    assert result["fixed_citations_count"] == 1
+    assert "app/models.py:3" in result["updated_markdown"]
+    # Dry-run never touches the file.
+    assert spec.read_text(encoding="utf-8") == _stale_citation_prd()
+
+
+def test_fix_prd_apply_writes_spec_file(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    spec = repo_root / "PRD.md"
+    spec.write_text(_stale_citation_prd(), encoding="utf-8")
+    client = TestClient(create_app())
+
+    response = client.post(
+        "/v1/fix-prd",
+        json={
+            "prd_markdown": _stale_citation_prd(),
+            "repo_root": str(repo_root),
+            "prd_path": "PRD.md",
+            "apply": True,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["applied"] is True
+    written = spec.read_text(encoding="utf-8")
+    assert "app/models.py:3" in written
+    assert "app/models.py:99" not in written
+
+
+def test_fix_prd_apply_rejects_escaping_prd_path(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    client = TestClient(create_app())
+
+    response = client.post(
+        "/v1/fix-prd",
+        json={
+            "prd_markdown": _stale_citation_prd(),
+            "repo_root": str(repo_root),
+            "prd_path": "../outside.md",
+            "apply": True,
+        },
+    )
+
+    assert response.status_code == 422

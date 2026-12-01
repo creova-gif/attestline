@@ -21,6 +21,7 @@ import SignInView from "@/components/SignInView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
 import PublishView from "@/components/PublishView";
+import RepairView from "@/components/RepairView";
 import SecurityView from "@/components/SecurityView";
 import ReadinessView from "@/components/ReadinessView";
 import ReleaseNotesView from "@/components/ReleaseNotesView";
@@ -47,6 +48,7 @@ type View =
   | "notes"
   | "flags"
   | "telemetry"
+  | "repair"
   | "tickets"
   | "summary"
   | "publish"
@@ -340,6 +342,13 @@ export default function Workspace() {
         </button>
         <button
           type="button"
+          className={`nav-item${view === "repair" ? " active" : ""}`}
+          onClick={() => setView("repair")}
+        >
+          Citation repair
+        </button>
+        <button
+          type="button"
           className={`nav-item${view === "tickets" ? " active" : ""}`}
           onClick={() => setView("tickets")}
         >
@@ -563,6 +572,14 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "telemetry" ? "contents" : "none" }}>
             <TelemetryView repoRoot={repoRoot} />
+          </div>
+          <div style={{ display: view === "repair" ? "contents" : "none" }}>
+            <RepairView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+              onApplied={setPrdMarkdown}
+            />
           </div>
           <div style={{ display: view === "tickets" ? "contents" : "none" }}>
             <TicketsView repoRoot={repoRoot} />

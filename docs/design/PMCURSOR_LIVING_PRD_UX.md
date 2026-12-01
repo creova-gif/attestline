@@ -82,7 +82,7 @@ The score strip (top of spec pane) shows `overall_score`, `deterministic_score`,
 
 || Item | Designed | Missing |
 |---|---|---|---|
-|| Citation-repair flow | spec'd in Evidence Inspector §4 — original → proposed correction → evidence inspection → user approval; never silently modifies specs | not drawn in Paper; no `/v1/fix-prd` endpoint |
+|| Citation-repair flow | spec'd in Evidence Inspector §4 — original → proposed correction → evidence inspection → user approval; never silently modifies specs | `/v1/fix-prd` + RepairView shipped (M59) at whole-document granularity; per-item accept/reject + Paper drawing still missing |
 || REQ model | chips spec'd | no requirement entity in engine; derived from `spec_reference` only |
 || Branch/commit context | header block spec'd | no `git_sha`/`branch` fields on `RepoMap`/`DriftReport` |
 || Markdown rendering | doc view + editor spec'd | shipped as raw `<textarea>` only |

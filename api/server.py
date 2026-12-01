@@ -59,6 +59,7 @@ from api import (
     FieldDefinitionView,
     FieldListResponse,
     FieldUpsertRequest,
+    FixPrdRequest,
     FlagAuditRequest,
     GitHubManifestConversionRequest,
     GitHubWebhookPayload,
@@ -124,7 +125,7 @@ from pmcursor.billing import (
 )
 from pmcursor.checklists import EdgeCaseChecklist, generate_edge_case_checklist
 from pmcursor.decisions import decision_log, supersede_decision
-from pmcursor.drift import check_spec_drift
+from pmcursor.drift import check_spec_drift, fix_prd_markdown
 from pmcursor.embeddings import default_embedder
 from pmcursor.experiments import compute_experiment
 from pmcursor.feature_flags import (
@@ -173,6 +174,7 @@ from pmcursor.llm import (
 from pmcursor.mcp_server import RepoIndexCache
 from pmcursor.models import (
     DriftReport,
+    FixPrdResult,
     PRImpactReport,
     RepoMap,
     SemanticDriftReport,
@@ -1195,6 +1197,46 @@ def create_app(
             prd_path=body.prd_path,
             repo_root=repo_path,
         )
+
+    @fastapi_app.post("/v1/fix-prd", response_model=FixPrdResult)
+    def fix_prd_endpoint(
+        body: FixPrdRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> FixPrdResult:
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        repo_path = _resolve_allowed_repo_root(
+            body.repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        repo_map = cache.get_or_index(repo_path, scope=org_id or "")
+        result = fix_prd_markdown(
+            body.prd_markdown,
+            repo_map,
+            prd_path=body.prd_path,
+            repo_root=repo_path,
+        )
+        if not body.apply:
+            return result
+        if result.updated_markdown == body.prd_markdown:
+            return result.model_copy(update={"applied": True})
+        # Apply writes the spec file — the resolved path must stay
+        # inside the authorized repo root (no traversal writes).
+        target = (repo_path / body.prd_path).resolve()
+        if not target.is_relative_to(repo_path) or target == repo_path:
+            raise HTTPException(
+                status_code=422,
+                detail="prd_path escapes the repository root",
+            )
+        target.write_text(result.updated_markdown, encoding="utf-8")
+        _audit(
+            "prd_repaired",
+            org_id=org_id,
+            prd_path=body.prd_path,
+            repo_root=str(repo_path),
+            fixed_citations=result.fixed_citations_count,
+            fixed_types=result.fixed_types_count,
+        )
+        return result.model_copy(update={"applied": True})
 
     @fastapi_app.post("/v1/summarize", response_model=PMDriftSummary)
     def summarize_endpoint(

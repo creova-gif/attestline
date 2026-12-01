@@ -5,6 +5,7 @@ import type {
   AuditLogResponse,
   DriftReport,
   EdgeCaseChecklist,
+  FixPrdResult,
   FlagAuditReport,
   OrgCreateResponse,
   OrgDashboardSummary,
@@ -112,6 +113,15 @@ export function runDriftAudit(args: {
 
 export function indexRepo(repo_root: string): Promise<RepoMap> {
   return postJson<RepoMap>("index", { repo_root });
+}
+
+export function fixPrd(args: {
+  prd_markdown: string;
+  repo_root: string;
+  prd_path: string;
+  apply: boolean;
+}): Promise<FixPrdResult> {
+  return postJson<FixPrdResult>("fix-prd", args);
 }
 
 export function generateChecklist(args: {

@@ -44,3 +44,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [037](037-marketing-site.md) | Marketing site — static `site/` implementing the 9-artboard spec; honest claims, planned-pricing badge, zero trackers |
 | [038](038-billing-groundwork.md) | Billing groundwork — in-code plan catalog (community active, paid tiers honestly "planned"), `Org.plan` on all store backends, Stripe checkout/webhook scaffold that fails closed until configured |
 | [039](039-custom-fields.md) | Custom fields — typed `(org, product, key)` definitions over artifact `attrs`; create-time required enforcement, product-scoped overrides, org-admin-gated writes |
+| [040](040-citation-repair-flow.md) | Citation repair — `/v1/fix-prd` dry-run/apply endpoint + Verify-section UI; traversal-guarded writes, audit-logged, verified tick only after re-audit |
