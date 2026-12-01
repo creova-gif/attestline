@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from api.server import create_app
 from pmcursor.artifacts import (
     ArtifactStore,
+    ArtifactStoreError,
     FileArtifactStore,
     SQLiteArtifactStore,
     effective_fields,
@@ -20,6 +21,7 @@ from pmcursor.cli import main as cli_main
 from pmcursor.fields import (
     FieldDefinition,
     FieldDefinitionError,
+    coerce_attrs_for_fields,
     validate_attrs_against_fields,
     validate_field_definition,
     validate_field_value,
@@ -563,3 +565,190 @@ def test_api_fields_requires_store(
         )
     )
     assert client.get("/v1/fields", headers=ADMIN).status_code == 404
+
+
+# --- review-fix regressions -------------------------------------------------
+
+
+def test_field_key_rejects_trailing_newline() -> None:
+    with pytest.raises(FieldDefinitionError, match="invalid field key"):
+        validate_field_definition(_field("priority\n"))
+
+
+def test_coerce_attrs_for_fields() -> None:
+    fields = [
+        _field("effort", field_type="number", options=[]),
+        _field("flagged", field_type="boolean", options=[]),
+        _field("note", field_type="string", options=[]),
+        _field("tier", options=["gold"]),
+    ]
+    out = coerce_attrs_for_fields(
+        fields,
+        "",
+        {
+            "effort": "3",
+            "flagged": "true",
+            "note": "hello",
+            "tier": "gold",
+            "undeclared": "1",
+        },
+    )
+    assert out["effort"] == 3 and isinstance(out["effort"], int)
+    assert out["flagged"] is True
+    assert out["note"] == "hello"
+    assert out["tier"] == "gold"
+    # Undeclared keys and already-typed values are untouched.
+    assert out["undeclared"] == "1"
+    typed = coerce_attrs_for_fields(fields, "", {"effort": 2.5})
+    assert typed["effort"] == 2.5
+    # Unparseable strings stay strings — validation reports the mismatch.
+    bad = coerce_attrs_for_fields(fields, "", {"effort": "lots"})
+    assert bad["effort"] == "lots"
+    with pytest.raises(FieldDefinitionError, match="expects a number"):
+        validate_attrs_against_fields(fields, bad)
+
+
+def test_product_move_revalidates_retained_attrs(
+    store: ArtifactStore,
+) -> None:
+    store.upsert_field_def(_field("tier", product="web", options=["gold"]))
+    art = store.create_artifact(
+        "acme",
+        "requirement",
+        "Mobile req",
+        product="mobile",
+        attrs={"tier": "bronze"},
+    )
+    # The web-scoped select does not apply on mobile — but moving the
+    # artifact into web must re-validate the retained attrs.
+    with pytest.raises(FieldDefinitionError, match="must be one of"):
+        store.update_artifact("acme", art.artifact_id, product="web")
+    ok = store.update_artifact(
+        "acme",
+        art.artifact_id,
+        product="web",
+        attrs={"tier": "gold"},
+    )
+    assert ok is not None and ok.product == "web"
+
+
+def test_cli_typed_attr_coercion(tmp_path: Path, capsys: Any) -> None:
+    store_path = str(tmp_path / "artifacts.json")
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "field-set",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--field-key",
+                "effort",
+                "--field-type",
+                "number",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                "requirement",
+                "--title",
+                "Typed effort",
+                "--attr",
+                "effort=3",
+            ]
+        )
+        == 0
+    )
+    out = capsys.readouterr().out
+    art_id = out.split("\t")[0].strip()
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "show",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                art_id,
+                "--json",
+            ]
+        )
+        == 0
+    )
+    shown = json.loads(capsys.readouterr().out)
+    assert shown["attrs"]["effort"] == 3
+
+
+def test_api_ingest_batch_is_atomic(tmp_path: Path) -> None:
+    registry = OrgRegistry(tmp_path / "orgs.json")
+    _, admin_key = registry.create_org("Acme", org_id="acme")
+    store = FileArtifactStore(tmp_path / "artifacts.json")
+    client = _api_client(registry, store)
+    admin = {"Authorization": f"Bearer {admin_key}"}
+
+    client.put(
+        "/v1/fields/priority?org_id=acme",
+        json={"field_type": "select", "options": ["p0", "p1"]},
+        headers=admin,
+    )
+    csv_body = "title,priority\nGood one,p0\nBad one,p9\n"
+    rejected = client.post(
+        "/v1/artifacts/ingest",
+        json={"format": "csv", "content": csv_body, "product": "web"},
+        headers=admin,
+    )
+    assert rejected.status_code == 422
+    assert "must be one of" in rejected.json()["detail"]
+    # Nothing was persisted — a corrected retry cannot duplicate.
+    listed = client.get("/v1/artifacts?org_id=acme", headers=admin)
+    assert listed.json()["artifacts"] == []
+
+
+def test_handoff_blocked_before_dispatch_by_field_contract(
+    store: ArtifactStore,
+) -> None:
+    from pmcursor.fields import FieldDefinition
+    from pmcursor.handoff import handoff_requirement
+
+    class _Gateway:
+        def __init__(self) -> None:
+            self.calls: list[Any] = []
+
+        def call_tool(
+            self, name: str, arguments: dict[str, Any], trace_id: str
+        ) -> dict[str, Any]:
+            self.calls.append(name)
+            return {"jsonrpc": "2.0", "id": "x", "result": {"content": []}}
+
+    art = store.create_artifact(
+        "acme", "requirement", "Blocked req", product="web"
+    )
+    # A declared `handoff` string field collides with the stamp dict —
+    # the attempt must fail before tools/call, not after dispatch.
+    store.upsert_field_def(
+        FieldDefinition(org_id="acme", key="handoff", field_type="string")
+    )
+    gw = _Gateway()
+    with pytest.raises(ArtifactStoreError, match="field definitions"):
+        handoff_requirement(
+            store,
+            "acme",
+            art.artifact_id,
+            gateway=gw,
+            tool="tasks__create_task",
+        )
+    assert gw.calls == []

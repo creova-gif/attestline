@@ -34,6 +34,7 @@ from .fields import (
     validate_attrs_against_fields,
     validate_field_definition,
 )
+from .fields import effective_fields as effective_fields  # noqa: PLC0414
 from .models import RepoMap
 from .tenancy import _utcnow
 
@@ -188,18 +189,6 @@ class ArtifactStore(Protocol):
     def delete_field_def(
         self, org_id: str, product: str, key: str
     ) -> bool: ...
-
-
-def effective_fields(
-    defs: list[FieldDefinition], product: str
-) -> list[FieldDefinition]:
-    """Field defs applicable to ``product``: org-wide (``""``) defaults
-    overridden by product-specific defs with the same key."""
-    merged = {f.key: f for f in defs if f.product == ""}
-    for f in defs:
-        if f.product == product:
-            merged[f.key] = f
-    return list(merged.values())
 
 
 def _validate_attrs_for_product(
@@ -516,13 +505,16 @@ class FileArtifactStore:
                 changes["body"] = body
             if product is not None:
                 changes["product"] = product
-            if attrs is not None:
+            if product is not None or attrs is not None:
                 prior = self._artifacts.get((org_id, artifact_id))
                 if prior is None:
                     return None
                 target_product = (
                     product if product is not None else prior.product
                 )
+                # A product move re-validates retained attrs against the
+                # destination product's contract even when attrs is unset.
+                check_attrs = attrs if attrs is not None else prior.attrs
                 _validate_attrs_for_product(
                     [
                         f
@@ -530,9 +522,10 @@ class FileArtifactStore:
                         if f.org_id == org_id
                     ],
                     target_product,
-                    attrs,
+                    check_attrs,
                     enforce_required=False,
                 )
+            if attrs is not None:
                 changes["attrs"] = attrs
             return self._mutate(org_id, artifact_id, **changes)
 
@@ -892,16 +885,24 @@ class SQLiteArtifactStore:
             if product is not None:
                 sets.append("product=?")
                 params.append(product)
-            if attrs is not None:
+            if product is not None or attrs is not None:
                 target_product = product if product is not None else str(
                     row["product"]
+                )
+                # A product move re-validates retained attrs against the
+                # destination product's contract even when attrs is unset.
+                check_attrs = (
+                    attrs
+                    if attrs is not None
+                    else json.loads(str(row["attrs"]))
                 )
                 _validate_attrs_for_product(
                     self.list_field_defs(org_id),
                     target_product,
-                    attrs,
+                    check_attrs,
                     enforce_required=False,
                 )
+            if attrs is not None:
                 sets.append("attrs=?")
                 params.append(json.dumps(attrs, sort_keys=True))
             params.extend([org_id, artifact_id])

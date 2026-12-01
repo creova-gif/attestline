@@ -101,6 +101,7 @@ from pmcursor.artifacts import (
     EvidenceLink,
     check_link_freshness,
     default_artifact_store,
+    effective_fields,
     verify_evidence_link,
 )
 from pmcursor.audit_log import (
@@ -131,7 +132,11 @@ from pmcursor.feature_flags import (
     audit_feature_flags_and_rollout,
     extract_feature_flags,
 )
-from pmcursor.fields import FieldDefinition, FieldDefinitionError
+from pmcursor.fields import (
+    FieldDefinition,
+    FieldDefinitionError,
+    validate_attrs_against_fields,
+)
 from pmcursor.github_app import (
     GITHUB_API_BASE,
     GitHubAppAuth,
@@ -1785,6 +1790,22 @@ def create_app(
         try:
             items = parse_feedback(payload.content, payload.format)
         except IngestError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        # Validate the whole batch against field definitions before
+        # persisting anything — a mid-batch failure must not leave a
+        # partial import that duplicates on retry.
+        prod = payload.product or ""
+        try:
+            defs = store.list_field_defs(org)
+            for item in items:
+                batch_attrs = dict(item["attrs"])
+                batch_attrs["ingest_format"] = payload.format
+                validate_attrs_against_fields(
+                    effective_fields(defs, prod),
+                    batch_attrs,
+                    enforce_required=True,
+                )
+        except FieldDefinitionError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         created: list[ArtifactView] = []
         try:

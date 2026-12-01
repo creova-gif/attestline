@@ -21,6 +21,7 @@ from pmcursor.artifacts import (
     EvidenceLink,
     artifact_store_for_path,
     check_link_freshness,
+    effective_fields,
     verify_evidence_link,
 )
 from pmcursor.audit_log import FileAuditStore, default_audit_store
@@ -40,7 +41,12 @@ from pmcursor.feature_flags import (
     extract_feature_flags,
 )
 from pmcursor.federation import index_federated_repos
-from pmcursor.fields import FieldDefinition, FieldDefinitionError
+from pmcursor.fields import (
+    FieldDefinition,
+    FieldDefinitionError,
+    coerce_attrs_for_fields,
+    validate_attrs_against_fields,
+)
 from pmcursor.github_app import (
     GitHubAppError,
     build_app_manifest,
@@ -1458,6 +1464,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 attrs = _parse_attrs()
                 if attrs is None and args.attr:
                     return 2
+                if attrs is not None:
+                    attrs = coerce_attrs_for_fields(
+                        astore.list_field_defs(org_id),
+                        args.product or "",
+                        attrs,
+                    )
                 art = astore.create_artifact(
                     org_id,
                     args.kind,
@@ -1520,6 +1532,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 attrs = _parse_attrs()
                 if attrs is None and args.attr:
                     return 2
+                if attrs is not None:
+                    prior_art = astore.get_artifact(org_id, args.artifact_id)
+                    target_product = args.product or (
+                        prior_art.product if prior_art is not None else ""
+                    )
+                    attrs = coerce_attrs_for_fields(
+                        astore.list_field_defs(org_id),
+                        target_product,
+                        attrs,
+                    )
                 updated = astore.update_artifact(
                     org_id,
                     args.artifact_id,
@@ -1626,17 +1648,37 @@ def main(argv: Sequence[str] | None = None) -> int:
                 except (IngestError, OSError) as exc:
                     print(f"Error: {exc}", file=sys.stderr)
                     return 2
+                # Validate the whole batch against field definitions
+                # before persisting — a mid-batch failure must not leave
+                # a partial import that duplicates on retry.
+                ingest_product = args.product or ""
+                ingest_defs = astore.list_field_defs(org_id)
+                prepared: list[tuple[Any, dict[str, Any]]] = []
+                try:
+                    for item in items:
+                        attrs = dict(item["attrs"])
+                        attrs["ingest_format"] = fmt
+                        attrs["ingested_from"] = ingest_path.name
+                        attrs = coerce_attrs_for_fields(
+                            ingest_defs, ingest_product, attrs
+                        )
+                        validate_attrs_against_fields(
+                            effective_fields(ingest_defs, ingest_product),
+                            attrs,
+                            enforce_required=True,
+                        )
+                        prepared.append((item, attrs))
+                except FieldDefinitionError as exc:
+                    print(f"Error: {exc}", file=sys.stderr)
+                    return 2
                 created_ids: list[str] = []
-                for item in items:
-                    attrs = dict(item["attrs"])
-                    attrs["ingest_format"] = fmt
-                    attrs["ingested_from"] = ingest_path.name
+                for item, attrs in prepared:
                     art = astore.create_artifact(
                         org_id,
                         "source",
                         item["title"],
                         body=item["body"],
-                        product=args.product or "",
+                        product=ingest_product,
                         attrs=attrs,
                         created_by="ingest",
                     )

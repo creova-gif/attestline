@@ -21,7 +21,7 @@ from .tenancy import _utcnow
 
 FieldType = Literal["string", "number", "boolean", "select"]
 
-_FIELD_KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+_FIELD_KEY_RE = re.compile(r"[a-z][a-z0-9_]{0,63}")
 
 
 class FieldDefinitionError(ValueError):
@@ -54,10 +54,10 @@ class FieldDefinition(BaseModel):
 
 def validate_field_definition(field: FieldDefinition) -> FieldDefinition:
     """Validate a definition's shape; returns it stamped."""
-    if not _FIELD_KEY_RE.match(field.key):
+    if not _FIELD_KEY_RE.fullmatch(field.key):
         raise FieldDefinitionError(
             f"invalid field key {field.key!r}: must match "
-            f"{_FIELD_KEY_RE.pattern}"
+            f"^{_FIELD_KEY_RE.pattern}$"
         )
     if field.field_type == "select" and not field.options:
         raise FieldDefinitionError(
@@ -72,6 +72,18 @@ def validate_field_definition(field: FieldDefinition) -> FieldDefinition:
             f"duplicate options on select field {field.key!r}"
         )
     return field.stamp()
+
+
+def effective_fields(
+    defs: list[FieldDefinition], product: str
+) -> list[FieldDefinition]:
+    """Field defs applicable to ``product``: org-wide (``""``) defaults
+    overridden by product-specific defs with the same key."""
+    merged = {f.key: f for f in defs if f.product == ""}
+    for f in defs:
+        if f.product == product:
+            merged[f.key] = f
+    return list(merged.values())
 
 
 def validate_field_value(field: FieldDefinition, value: Any) -> None:
@@ -135,3 +147,44 @@ def validate_attrs_against_fields(
             raise FieldDefinitionError(
                 f"missing required field(s): {', '.join(sorted(missing))}"
             )
+
+
+def _coerce_scalar(field: FieldDefinition, value: str) -> Any:
+    """Best-effort string → declared-type coercion for CLI attr input."""
+    if field.field_type == "boolean":
+        lowered = value.strip().lower()
+        if lowered in ("true", "false"):
+            return lowered == "true"
+        return value
+    if field.field_type == "number":
+        try:
+            return int(value)
+        except ValueError:
+            pass
+        try:
+            return float(value)
+        except ValueError:
+            return value
+    return value
+
+
+def coerce_attrs_for_fields(
+    fields: list[FieldDefinition],
+    product: str,
+    attrs: dict[str, Any],
+) -> dict[str, Any]:
+    """Coerce string attr values to their declared field types.
+
+    CLIs accept ``--attr key=value`` as strings; declared ``number`` and
+    ``boolean`` fields need real types or validation rejects them. Only
+    declared keys with string values are touched — undeclared attrs and
+    already-typed values pass through unchanged, and unparseable strings
+    are left as-is so validation reports the honest mismatch.
+    """
+    by_key = {f.key: f for f in effective_fields(fields, product)}
+    out = dict(attrs)
+    for key, field in by_key.items():
+        value = out.get(key)
+        if isinstance(value, str):
+            out[key] = _coerce_scalar(field, value)
+    return out

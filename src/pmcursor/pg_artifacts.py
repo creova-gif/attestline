@@ -312,21 +312,31 @@ class PostgresArtifactStore:
         if product is not None:
             sets.append("product=%s")
             params.append(product)
-        if attrs is not None:
-            target_product = product
-            if target_product is None:
-                row = self._fetchone(
-                    "SELECT product FROM artifacts"
-                    " WHERE org_id=%s AND artifact_id=%s",
-                    (org_id, artifact_id),
-                )
-                target_product = "" if row is None else str(row[0])
+        if product is not None or attrs is not None:
+            row = self._fetchone(
+                "SELECT product, attrs FROM artifacts"
+                " WHERE org_id=%s AND artifact_id=%s",
+                (org_id, artifact_id),
+            )
+            if row is None:
+                return None
+            target_product = (
+                product if product is not None else str(row[0])
+            )
+            # A product move re-validates retained attrs against the
+            # destination product's contract even when attrs is unset.
+            check_attrs = (
+                attrs
+                if attrs is not None
+                else json.loads(str(row[1]))
+            )
             _validate_attrs_for_product(
                 self.list_field_defs(org_id),
                 target_product,
-                attrs,
+                check_attrs,
                 enforce_required=False,
             )
+        if attrs is not None:
             sets.append("attrs=%s")
             params.append(json.dumps(attrs, sort_keys=True))
         params.extend([org_id, artifact_id])

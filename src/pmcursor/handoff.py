@@ -38,7 +38,14 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel
 
-from .artifacts import Artifact, ArtifactStore, ArtifactStoreError, EvidenceLink
+from .artifacts import (
+    Artifact,
+    ArtifactStore,
+    ArtifactStoreError,
+    EvidenceLink,
+    effective_fields,
+)
+from .fields import FieldDefinitionError, validate_attrs_against_fields
 from .publisher import _validate_outbound_url
 
 ENV_KEELWAY_URL = "PMCURSOR_KEELWAY_URL"
@@ -258,6 +265,24 @@ def handoff_requirement(
             f"artifact {artifact_id!r} is kind={art.kind!r}, not requirement — "
             "handoff is defined for requirements"
         )
+
+    # The post-dispatch stamp merges attrs + a `handoff` dict through
+    # update_artifact, which re-validates against field definitions.
+    # Check that contract *before* dispatching — a failure after
+    # tools/call would strand a real task with no recorded receipt.
+    prospective = dict(art.attrs)
+    prospective["handoff"] = {}
+    try:
+        validate_attrs_against_fields(
+            effective_fields(store.list_field_defs(org_id), art.product),
+            prospective,
+            enforce_required=False,
+        )
+    except FieldDefinitionError as exc:
+        raise ArtifactStoreError(
+            f"artifact attrs violate field definitions — "
+            f"handoff not dispatched: {exc}"
+        ) from exc
 
     trace_id = uuid.uuid4().hex
     arguments = build_task_arguments(art, extra_arguments)
