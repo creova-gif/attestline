@@ -56,6 +56,8 @@ from api import (
     FlagAuditRequest,
     GitHubManifestConversionRequest,
     GitHubWebhookPayload,
+    HandoffRequest,
+    HandoffResponse,
     IndexRequest,
     OrgApiKeyView,
     OrgCreateRequest,
@@ -127,6 +129,13 @@ from pmcursor.github_pr_automation import (
     GitHubAutomationError,
     build_repo_client,
     run_pull_request_automation,
+)
+from pmcursor.handoff import (
+    HandoffError,
+    KeelwayGateway,
+    configured_keelway_tool,
+    default_keelway_gateway,
+    handoff_requirement,
 )
 from pmcursor.ingest import IngestError, parse_feedback
 from pmcursor.llm import (
@@ -776,6 +785,7 @@ def create_app(
     org_registry: OrgStore | None = None,
     audit_store: AuditStore | None = None,
     artifact_store: ArtifactStore | None = None,
+    keelway_gateway: KeelwayGateway | None = None,
 ) -> FastAPI:
     """Create and configure the PMCursor FastAPI application."""
     resolved_audit_store = (
@@ -802,6 +812,11 @@ def create_app(
     ) or None
     sso_config = default_sso_config(os.environ, resolved_api_token)
     effective_llm_client = llm_client if llm_client is not None else default_llm_client()
+    effective_keelway_gateway = (
+        keelway_gateway
+        if keelway_gateway is not None
+        else default_keelway_gateway()
+    )
     effective_embedder = default_embedder()
     effective_github_app = (
         github_app if github_app is not None else default_github_app()
@@ -1976,6 +1991,63 @@ def create_app(
             counts[r.status] = counts.get(r.status, 0) + 1
         return ArtifactFreshnessResponse(
             links=[r.model_dump() for r in results], counts=counts
+        )
+
+    @fastapi_app.post(
+        "/v1/artifacts/{artifact_id}/handoff",
+        response_model=HandoffResponse,
+    )
+    def artifact_handoff_endpoint(
+        artifact_id: str,
+        payload: HandoffRequest,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> HandoffResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id or payload.org_id)
+        if effective_keelway_gateway is None:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Keelway gateway is not configured — set "
+                    "PMCURSOR_KEELWAY_URL and PMCURSOR_KEELWAY_TOKEN"
+                ),
+            )
+        tool = (payload.tool or "").strip() or configured_keelway_tool()
+        try:
+            receipt = handoff_requirement(
+                store,
+                org,
+                artifact_id,
+                gateway=effective_keelway_gateway,
+                tool=tool,
+                extra_arguments=payload.arguments,
+                gateway_label=effective_keelway_gateway.endpoint
+                if hasattr(effective_keelway_gateway, "endpoint")
+                else "",
+            )
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except HandoffError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        _audit(
+            "artifact_handoff",
+            org_id=org,
+            artifact_id=artifact_id,
+            status=receipt.status,
+            trace_id=receipt.trace_id,
+        )
+        return HandoffResponse(
+            artifact_id=receipt.artifact_id,
+            org_id=receipt.org_id,
+            status=receipt.status,
+            tool=receipt.tool,
+            trace_id=receipt.trace_id,
+            gateway=receipt.gateway,
+            detail=receipt.detail,
+            at=receipt.at,
         )
 
     @fastapi_app.get(

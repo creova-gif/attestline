@@ -1025,6 +1025,57 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit JSON metadata (markdown included) instead of raw markdown",
     )
 
+    handoff_parser = subparsers.add_parser(
+        "handoff",
+        help="Hand a requirement artifact to Keelway as a gated task.",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m pmcursor.cli handoff REQ-abc123 --org-id acme\n"
+            "  python3 -m pmcursor.cli handoff REQ-abc123 --tool tasks__create_task"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    handoff_parser.add_argument(
+        "artifact_id",
+        help="Requirement artifact id (e.g. REQ-abc123)",
+    )
+    handoff_parser.add_argument(
+        "--store",
+        default=None,
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
+        ".pmcursor/artifacts.json)",
+    )
+    handoff_parser.add_argument(
+        "--backend",
+        choices=["file", "sqlite", "postgres"],
+        default=None,
+        help="Artifact store backend (default: env resolution)",
+    )
+    handoff_parser.add_argument(
+        "--org-id",
+        default=None,
+        help="Owning organization id (default: PMCURSOR_ORG_ID or 'default')",
+    )
+    handoff_parser.add_argument(
+        "--tool",
+        default=None,
+        help="Keelway federated tool name (default: PMCURSOR_KEELWAY_TOOL, "
+        "e.g. 'tasks__create_task')",
+    )
+    handoff_parser.add_argument(
+        "--arg",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="Extra tools/call argument (repeatable; JSON values parsed, "
+        "else string)",
+    )
+    handoff_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the receipt as JSON",
+    )
+
     audit_parser = subparsers.add_parser(
         "audit",
         help="Query the persisted audit log (PMCURSOR_AUDIT_LOG store).",

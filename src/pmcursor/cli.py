@@ -45,6 +45,12 @@ from pmcursor.github_app import (
     default_github_app,
     exchange_manifest_code,
 )
+from pmcursor.handoff import (
+    HandoffError,
+    configured_keelway_tool,
+    default_keelway_gateway,
+    handoff_requirement,
+)
 from pmcursor.indexer import index_repository
 from pmcursor.ingest import IngestError, format_for_filename, parse_feedback
 from pmcursor.llm import default_llm_client, summarize_drift_report
@@ -1976,6 +1982,82 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             print(draft.markdown, end="")
         return 0
+
+    if args.command == "handoff":
+        art_backend = (
+            args.backend
+            or os.environ.get(ENV_ARTIFACT_BACKEND, "")
+            or os.environ.get(ENV_ORG_BACKEND, "")
+        ).strip().lower() or "file"
+        store_arg = (
+            args.store
+            if args.store is not None
+            else os.environ.get(ENV_ARTIFACT_STORE, "")
+        )
+        if not store_arg and art_backend == "postgres":
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
+                ENV_ORG_STORE, ""
+            )
+        store_path = (
+            store_arg
+            if art_backend == "postgres"
+            else Path(store_arg) if store_arg else None
+        )
+        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (
+            DEFAULT_ORG_ID
+        )
+        try:
+            astore = artifact_store_for_path(store_path, art_backend)
+        except ArtifactStoreError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        gateway = default_keelway_gateway()
+        if gateway is None:
+            print(
+                "Error: Keelway gateway is not configured — set "
+                "PMCURSOR_KEELWAY_URL and PMCURSOR_KEELWAY_TOKEN",
+                file=sys.stderr,
+            )
+            return 2
+        tool = (args.tool or "").strip() or configured_keelway_tool()
+        extra: dict[str, Any] = {}
+        for pair in args.arg:
+            key, sep, val = pair.partition("=")
+            if not sep or not key.strip():
+                print(
+                    f"Error: --arg expects KEY=VALUE, got {pair!r}",
+                    file=sys.stderr,
+                )
+                return 2
+            try:
+                extra[key.strip()] = json.loads(val)
+            except json.JSONDecodeError:
+                extra[key.strip()] = val
+        try:
+            receipt = handoff_requirement(
+                astore,
+                org_id,
+                args.artifact_id,
+                gateway=gateway,
+                tool=tool,
+                extra_arguments=extra or None,
+                gateway_label=(
+                    gateway.endpoint if hasattr(gateway, "endpoint") else ""
+                ),
+            )
+        except (ArtifactStoreError, HandoffError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(receipt.model_dump(mode="json"), indent=2))
+        else:
+            print(
+                f"{receipt.artifact_id}\t{receipt.status}\t"
+                f"{receipt.tool}\ttrace={receipt.trace_id}"
+            )
+            if receipt.detail:
+                print(f"  {receipt.detail}")
+        return 0 if receipt.status == "dispatched" else 1
 
     return 2
 
