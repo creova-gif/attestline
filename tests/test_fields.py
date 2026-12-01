@@ -902,3 +902,84 @@ def test_cli_field_list_empty_product_filter(
     defs = json.loads(capsys.readouterr().out)
     keys = {d["key"] for d in defs}
     assert keys == {"shared"}
+
+
+def test_api_ingest_csv_attrs_are_coerced(tmp_path: Path) -> None:
+    registry = OrgRegistry(tmp_path / "orgs.json")
+    _, admin_key = registry.create_org("Acme", org_id="acme")
+    store = FileArtifactStore(tmp_path / "artifacts.json")
+    client = _api_client(registry, store)
+    admin = {"Authorization": f"Bearer {admin_key}"}
+
+    client.put(
+        "/v1/fields/effort?org_id=acme",
+        json={"field_type": "number"},
+        headers=admin,
+    )
+    # CSV cells arrive as strings; the API must coerce like the CLI.
+    ok = client.post(
+        "/v1/artifacts/ingest",
+        json={
+            "format": "csv",
+            "content": "title,effort\nExample,3\n",
+        },
+        headers=admin,
+    )
+    assert ok.status_code == 201
+    attrs = ok.json()["artifacts"][0]["attrs"]
+    assert attrs["effort"] == 3 and isinstance(attrs["effort"], int)
+
+
+def test_handoff_receipt_survives_mid_flight_field_def(
+    store: ArtifactStore,
+) -> None:
+    from pmcursor.fields import FieldDefinition
+    from pmcursor.handoff import handoff_requirement
+
+    class _Gateway:
+        def call_tool(
+            self, name: str, arguments: dict[str, Any], trace_id: str
+        ) -> dict[str, Any]:
+            return {"jsonrpc": "2.0", "id": "x", "result": {"content": []}}
+
+    class _DefAppearsStore:
+        """Simulates an admin declaring `handoff` during tools/call."""
+
+        def __init__(self, inner: ArtifactStore) -> None:
+            self._inner = inner
+            self._armed = False
+
+        def __getattr__(self, name: str) -> Any:
+            return getattr(self._inner, name)
+
+        def update_artifact(self, *a: Any, **kw: Any) -> Any:
+            attrs = kw.get("attrs")
+            if not self._armed and isinstance(attrs, dict) and "handoff" in attrs:
+                self._armed = True
+                self._inner.upsert_field_def(
+                    FieldDefinition(
+                        org_id="acme", key="handoff", field_type="string"
+                    )
+                )
+            return self._inner.update_artifact(*a, **kw)
+
+    art = store.create_artifact(
+        "acme", "requirement", "Racy req", product="web"
+    )
+    receipt = handoff_requirement(
+        _DefAppearsStore(store),
+        "acme",
+        art.artifact_id,
+        gateway=_Gateway(),
+        tool="tasks__create_task",
+    )
+    assert receipt.status == "dispatched"
+    # The accepted task's receipt must be durable — under the reserved
+    # dotted key when `handoff` became undeclarable mid-flight.
+    saved = store.get_artifact("acme", art.artifact_id)
+    assert saved is not None
+    stamped = saved.attrs.get("handoff.receipt") or saved.attrs.get(
+        "handoff"
+    )
+    assert stamped is not None
+    assert stamped["trace_id"] == receipt.trace_id

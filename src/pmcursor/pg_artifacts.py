@@ -312,43 +312,47 @@ class PostgresArtifactStore:
         if product is not None:
             sets.append("product=%s")
             params.append(product)
-        if product is not None or attrs is not None:
-            row = self._fetchone(
-                "SELECT product, attrs FROM artifacts"
-                " WHERE org_id=%s AND artifact_id=%s",
-                (org_id, artifact_id),
-            )
-            if row is None:
-                return None
-            target_product = (
-                product if product is not None else str(row[0])
-            )
-            # A product move re-validates retained attrs against the
-            # destination product's contract even when attrs is unset.
-            check_attrs = (
-                attrs
-                if attrs is not None
-                else json.loads(str(row[1]))
-            )
-            _validate_attrs_for_product(
-                self.list_field_defs(org_id),
-                target_product,
-                check_attrs,
-                enforce_required=False,
-            )
-        if attrs is not None:
-            sets.append("attrs=%s")
-            params.append(json.dumps(attrs, sort_keys=True))
-        params.extend([org_id, artifact_id])
         with self._lock:
             self._ensure_conn()
-            cur = self._conn.execute(
-                f"UPDATE artifacts SET {', '.join(sets)}"  # noqa: S608
-                " WHERE org_id=%s AND artifact_id=%s",  # `sets` holds literal column names only; all values are bound params
-                tuple(params),
-            )
-            if cur.rowcount == 0:
-                return None
+            with self._conn.transaction():
+                if product is not None or attrs is not None:
+                    # Lock the row so a concurrent attrs write cannot
+                    # slip between validation and the UPDATE.
+                    row = self._conn.execute(
+                        "SELECT product, attrs FROM artifacts"
+                        " WHERE org_id=%s AND artifact_id=%s FOR UPDATE",
+                        (org_id, artifact_id),
+                    ).fetchone()
+                    if row is None:
+                        return None
+                    target_product = (
+                        product if product is not None else str(row[0])
+                    )
+                    # A product move re-validates retained attrs against
+                    # the destination product's contract even when attrs
+                    # is unset.
+                    check_attrs = (
+                        attrs
+                        if attrs is not None
+                        else json.loads(str(row[1]))
+                    )
+                    _validate_attrs_for_product(
+                        self.list_field_defs(org_id),
+                        target_product,
+                        check_attrs,
+                        enforce_required=False,
+                    )
+                if attrs is not None:
+                    sets.append("attrs=%s")
+                    params.append(json.dumps(attrs, sort_keys=True))
+                params.extend([org_id, artifact_id])
+                cur = self._conn.execute(
+                    f"UPDATE artifacts SET {', '.join(sets)}"  # noqa: S608
+                    " WHERE org_id=%s AND artifact_id=%s",  # `sets` holds literal column names only; all values are bound params
+                    tuple(params),
+                )
+                if cur.rowcount == 0:
+                    return None
         return self.get_artifact(org_id, artifact_id)
 
     def add_link(

@@ -1534,8 +1534,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                     return 2
                 if attrs is not None:
                     prior_art = astore.get_artifact(org_id, args.artifact_id)
-                    target_product = args.product or (
-                        prior_art.product if prior_art is not None else ""
+                    # Distinguish omitted --product (keep current
+                    # product's defs) from explicit "" (org-wide).
+                    target_product = (
+                        args.product
+                        if args.product is not None
+                        else (prior_art.product if prior_art is not None else "")
                     )
                     attrs = coerce_attrs_for_fields(
                         astore.list_field_defs(org_id),
