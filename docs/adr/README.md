@@ -43,3 +43,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [036](036-demo-workspace-seed.md) | Demo workspace seed — nine-artifact evidence chain with genuinely verified links; idempotent, handoff honestly left open |
 | [037](037-marketing-site.md) | Marketing site — static `site/` implementing the 9-artboard spec; honest claims, planned-pricing badge, zero trackers |
 | [038](038-billing-groundwork.md) | Billing groundwork — in-code plan catalog (community active, paid tiers honestly "planned"), `Org.plan` on all store backends, Stripe checkout/webhook scaffold that fails closed until configured |
+| [039](039-custom-fields.md) | Custom fields — typed `(org, product, key)` definitions over artifact `attrs`; create-time required enforcement, product-scoped overrides, org-admin-gated writes |

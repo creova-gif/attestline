@@ -35,7 +35,7 @@ def pg_store() -> Iterator[PostgresArtifactStore]:
     store = PostgresArtifactStore(_dsn())
     yield store
     # The test DSN is dedicated; clear every table so reruns are clean.
-    for table in ("artifact_links", "artifacts"):
+    for table in ("artifact_links", "artifacts", "artifact_fields"):
         store._conn.execute(f"DELETE FROM {table}")
     store.close()
 
@@ -137,3 +137,45 @@ def test_pg_artifact_delete_cascades(pg_store: PostgresArtifactStore) -> None:
         (art.artifact_id,),
     ).fetchone()[0]
     assert leftover == 0
+
+
+def test_pg_field_definitions_and_attr_validation(
+    pg_store: PostgresArtifactStore,
+) -> None:
+    from pmcursor.fields import FieldDefinition, FieldDefinitionError
+
+    field = FieldDefinition(
+        org_id="acme",
+        product="web",
+        key="priority",
+        field_type="select",
+        options=["p0", "p1"],
+        required=True,
+    )
+    saved = pg_store.upsert_field_def(field)
+    assert saved.key == "priority"
+    assert [f.key for f in pg_store.list_field_defs("acme", product="web")] == [
+        "priority"
+    ]
+
+    with pytest.raises(FieldDefinitionError, match="missing required"):
+        pg_store.create_artifact(
+            "acme", "requirement", "Web req", product="web"
+        )
+    ok = pg_store.create_artifact(
+        "acme",
+        "requirement",
+        "Web req",
+        product="web",
+        attrs={"priority": "p0"},
+    )
+    assert ok.attrs["priority"] == "p0"
+
+    # Org-wide scope does not leak into other products.
+    mobile = pg_store.create_artifact(
+        "acme", "requirement", "Mobile req", product="mobile"
+    )
+    assert mobile.product == "mobile"
+
+    assert pg_store.delete_field_def("acme", "web", "priority") is True
+    assert pg_store.delete_field_def("acme", "web", "priority") is False

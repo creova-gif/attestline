@@ -21,6 +21,7 @@ from pmcursor.artifacts import (
     EvidenceLink,
     artifact_store_for_path,
     check_link_freshness,
+    effective_fields,
     verify_evidence_link,
 )
 from pmcursor.audit_log import FileAuditStore, default_audit_store
@@ -40,6 +41,12 @@ from pmcursor.feature_flags import (
     extract_feature_flags,
 )
 from pmcursor.federation import index_federated_repos
+from pmcursor.fields import (
+    FieldDefinition,
+    FieldDefinitionError,
+    coerce_attrs_for_fields,
+    validate_attrs_against_fields,
+)
 from pmcursor.github_app import (
     GitHubAppError,
     build_app_manifest,
@@ -1457,6 +1464,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 attrs = _parse_attrs()
                 if attrs is None and args.attr:
                     return 2
+                if attrs is not None:
+                    attrs = coerce_attrs_for_fields(
+                        astore.list_field_defs(org_id),
+                        args.product or "",
+                        attrs,
+                    )
                 art = astore.create_artifact(
                     org_id,
                     args.kind,
@@ -1519,6 +1532,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 attrs = _parse_attrs()
                 if attrs is None and args.attr:
                     return 2
+                if attrs is not None:
+                    prior_art = astore.get_artifact(org_id, args.artifact_id)
+                    # Distinguish omitted --product (keep current
+                    # product's defs) from explicit "" (org-wide).
+                    target_product = (
+                        args.product
+                        if args.product is not None
+                        else (prior_art.product if prior_art is not None else "")
+                    )
+                    attrs = coerce_attrs_for_fields(
+                        astore.list_field_defs(org_id),
+                        target_product,
+                        attrs,
+                    )
                 updated = astore.update_artifact(
                     org_id,
                     args.artifact_id,
@@ -1625,17 +1652,47 @@ def main(argv: Sequence[str] | None = None) -> int:
                 except (IngestError, OSError) as exc:
                     print(f"Error: {exc}", file=sys.stderr)
                     return 2
+                # Validate the whole batch against field definitions
+                # before persisting — a mid-batch failure must not leave
+                # a partial import that duplicates on retry.
+                # Default attrs satisfy org-wide required field
+                # definitions; per-item attrs take precedence.
+                default_attrs = _parse_attrs()
+                if default_attrs is None and args.attr:
+                    return 2
+                ingest_product = args.product or ""
+                ingest_defs = astore.list_field_defs(org_id)
+                if default_attrs is not None:
+                    default_attrs = coerce_attrs_for_fields(
+                        ingest_defs, ingest_product, default_attrs
+                    )
+                prepared: list[tuple[Any, dict[str, Any]]] = []
+                try:
+                    for item in items:
+                        attrs = dict(default_attrs or {})
+                        attrs.update(item["attrs"])
+                        attrs["ingest_format"] = fmt
+                        attrs["ingested_from"] = ingest_path.name
+                        attrs = coerce_attrs_for_fields(
+                            ingest_defs, ingest_product, attrs
+                        )
+                        validate_attrs_against_fields(
+                            effective_fields(ingest_defs, ingest_product),
+                            attrs,
+                            enforce_required=True,
+                        )
+                        prepared.append((item, attrs))
+                except FieldDefinitionError as exc:
+                    print(f"Error: {exc}", file=sys.stderr)
+                    return 2
                 created_ids: list[str] = []
-                for item in items:
-                    attrs = dict(item["attrs"])
-                    attrs["ingest_format"] = fmt
-                    attrs["ingested_from"] = ingest_path.name
+                for item, attrs in prepared:
                     art = astore.create_artifact(
                         org_id,
                         "source",
                         item["title"],
                         body=item["body"],
-                        product=args.product or "",
+                        product=ingest_product,
                         attrs=attrs,
                         created_by="ingest",
                     )
@@ -1947,6 +2004,86 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                     print(f"{fart.artifact_id}\t{fsummary}")
                 return 0
+            if args.action == "field-list":
+                # Pass --product verbatim: None lists every product's
+                # defs, "" lists org-wide defs only.
+                defs = astore.list_field_defs(org_id, product=args.product)
+                if args.json:
+                    print(
+                        json.dumps(
+                            [f.model_dump(mode="json") for f in defs],
+                            indent=2,
+                        )
+                    )
+                else:
+                    for fdef in defs:
+                        scope = f" [{fdef.product}]" if fdef.product else ""
+                        req = " required" if fdef.required else ""
+                        opts = (
+                            f" options={','.join(fdef.options)}"
+                            if fdef.options
+                            else ""
+                        )
+                        print(
+                            f"{fdef.key}{scope}\t{fdef.field_type}{req}"
+                            f"{opts}\t{fdef.label or fdef.description}"
+                        )
+                    if not defs:
+                        print("No field definitions.")
+                return 0
+            if args.action == "field-set":
+                if not args.field_key:
+                    print(
+                        "Error: --field-key is required for field-set.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                options = [
+                    o.strip()
+                    for o in args.field_options.split(",")
+                    if o.strip()
+                ]
+                field = FieldDefinition(
+                    org_id=org_id,
+                    product=args.product or "",
+                    key=args.field_key,
+                    label=args.field_label,
+                    field_type=args.field_type,
+                    options=options,
+                    required=args.field_required,
+                    description=args.field_desc,
+                )
+                try:
+                    saved = astore.upsert_field_def(field)
+                except FieldDefinitionError as exc:
+                    print(f"Error: {exc}", file=sys.stderr)
+                    return 2
+                if args.json:
+                    print(json.dumps(saved.model_dump(mode="json"), indent=2))
+                else:
+                    print(
+                        f"Field {saved.key} ({saved.field_type}) "
+                        f"set for org {saved.org_id}"
+                        + (f" product {saved.product}" if saved.product else "")
+                    )
+                return 0
+            if args.action == "field-delete":
+                if not args.field_key:
+                    print(
+                        "Error: --field-key is required for field-delete.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                if not astore.delete_field_def(
+                    org_id, args.product or "", args.field_key
+                ):
+                    print(
+                        f"Error: field {args.field_key!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                print(f"Deleted field {args.field_key}")
+                return 0
             if args.action == "delete":
                 if not astore.delete_artifact(org_id, args.artifact_id):
                     print(
@@ -1956,6 +2093,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                     return 2
                 print(f"Deleted artifact {args.artifact_id}")
                 return 0
+        except FieldDefinitionError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
         except ArtifactStoreError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2

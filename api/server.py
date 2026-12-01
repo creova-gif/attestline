@@ -56,6 +56,9 @@ from api import (
     DriftAuditRequest,
     EvidenceLinkView,
     ExperimentReportResponse,
+    FieldDefinitionView,
+    FieldListResponse,
+    FieldUpsertRequest,
     FlagAuditRequest,
     GitHubManifestConversionRequest,
     GitHubWebhookPayload,
@@ -98,6 +101,7 @@ from pmcursor.artifacts import (
     EvidenceLink,
     check_link_freshness,
     default_artifact_store,
+    effective_fields,
     verify_evidence_link,
 )
 from pmcursor.audit_log import (
@@ -127,6 +131,12 @@ from pmcursor.feature_flags import (
     FlagAuditReport,
     audit_feature_flags_and_rollout,
     extract_feature_flags,
+)
+from pmcursor.fields import (
+    FieldDefinition,
+    FieldDefinitionError,
+    coerce_attrs_for_fields,
+    validate_attrs_against_fields,
 )
 from pmcursor.github_app import (
     GITHUB_API_BASE,
@@ -1752,6 +1762,8 @@ def create_app(
                 ],
                 created_by="api",
             )
+        except FieldDefinitionError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         except ArtifactStoreError as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
         _audit(
@@ -1780,11 +1792,33 @@ def create_app(
             items = parse_feedback(payload.content, payload.format)
         except IngestError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        # Validate the whole batch against field definitions before
+        # persisting anything — a mid-batch failure must not leave a
+        # partial import that duplicates on retry.
+        prod = payload.product or ""
+        defaults = dict(payload.attrs or {})
+        try:
+            defs = store.list_field_defs(org)
+            prepared: list[tuple[dict[str, Any], dict[str, Any]]] = []
+            for item in items:
+                attrs = dict(defaults)
+                attrs.update(item["attrs"])
+                attrs["ingest_format"] = payload.format
+                # CSV/JSON cells arrive as strings — coerce declared
+                # number/boolean fields before validating, matching
+                # the CLI ingest path.
+                attrs = coerce_attrs_for_fields(defs, prod, attrs)
+                validate_attrs_against_fields(
+                    effective_fields(defs, prod),
+                    attrs,
+                    enforce_required=True,
+                )
+                prepared.append((item, attrs))
+        except FieldDefinitionError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         created: list[ArtifactView] = []
         try:
-            for item in items:
-                attrs = dict(item["attrs"])
-                attrs["ingest_format"] = payload.format
+            for item, attrs in prepared:
                 art = store.create_artifact(
                     org,
                     "source",
@@ -1795,6 +1829,8 @@ def create_app(
                     created_by="ingest",
                 )
                 created.append(_artifact_view(art))
+        except FieldDefinitionError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         except ArtifactStoreError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         _audit(
@@ -2150,6 +2186,8 @@ def create_app(
                 product=payload.product,
                 attrs=payload.attrs,
             )
+        except FieldDefinitionError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         except ArtifactStoreError as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
         if art is None:
@@ -2172,6 +2210,117 @@ def create_app(
         if not store.delete_artifact(org, artifact_id):
             raise HTTPException(status_code=404, detail="Artifact not found")
         _audit("artifact_deleted", org_id=org, artifact_id=artifact_id)
+
+    # --- Custom field definitions ------------------------------------------
+    # Typed contracts over artifact attrs (M58). Definitions are org (and
+    # optionally product) scoped; writes require org-admin because they
+    # change what every subsequent artifact write must satisfy.
+
+    def _field_view(f: FieldDefinition) -> FieldDefinitionView:
+        return FieldDefinitionView(
+            org_id=f.org_id,
+            product=f.product,
+            key=f.key,
+            label=f.label,
+            field_type=f.field_type,
+            options=list(f.options),
+            required=f.required,
+            description=f.description,
+            created_at=f.created_at,
+            updated_at=f.updated_at,
+        )
+
+    @fastapi_app.get("/v1/fields", response_model=FieldListResponse)
+    def list_fields_endpoint(
+        product: str | None = None,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> FieldListResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        try:
+            defs = store.list_field_defs(org, product=product)
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return FieldListResponse(fields=[_field_view(f) for f in defs])
+
+    @fastapi_app.put(
+        "/v1/fields/{key}", response_model=FieldDefinitionView
+    )
+    def upsert_field_endpoint(
+        key: str,
+        payload: FieldUpsertRequest,
+        product: str = "",
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> FieldDefinitionView:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id or payload.org_id)
+        _require_org_admin(
+            org,
+            api_token,
+            authorization,
+            x_pmcursor_token,
+            org_registry,
+        )
+        field = FieldDefinition(
+            org_id=org,
+            product=product,
+            key=key,
+            label=payload.label,
+            field_type=payload.field_type,
+            options=list(payload.options),
+            required=payload.required,
+            description=payload.description,
+        )
+        try:
+            saved = store.upsert_field_def(field)
+        except FieldDefinitionError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        _audit(
+            "field_definition_upserted",
+            org_id=org,
+            product=product,
+            key=key,
+        )
+        return _field_view(saved)
+
+    @fastapi_app.delete("/v1/fields/{key}", status_code=204)
+    def delete_field_endpoint(
+        key: str,
+        product: str = "",
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> None:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        _require_org_admin(
+            org,
+            api_token,
+            authorization,
+            x_pmcursor_token,
+            org_registry,
+        )
+        try:
+            deleted = store.delete_field_def(org, product, key)
+        except ArtifactStoreError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Field not found")
+        _audit(
+            "field_definition_deleted",
+            org_id=org,
+            product=product,
+            key=key,
+        )
 
     def _verify_evidence_link(
         store: ArtifactStore,

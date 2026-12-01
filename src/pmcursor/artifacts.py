@@ -29,6 +29,12 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .fields import (
+    FieldDefinition,
+    validate_attrs_against_fields,
+    validate_field_definition,
+)
+from .fields import effective_fields as effective_fields  # noqa: PLC0414
 from .models import RepoMap
 from .tenancy import _utcnow
 
@@ -174,6 +180,28 @@ class ArtifactStore(Protocol):
 
     def delete_artifact(self, org_id: str, artifact_id: str) -> bool: ...
 
+    def list_field_defs(
+        self, org_id: str, *, product: str | None = None
+    ) -> list[FieldDefinition]: ...
+
+    def upsert_field_def(self, field: FieldDefinition) -> FieldDefinition: ...
+
+    def delete_field_def(
+        self, org_id: str, product: str, key: str
+    ) -> bool: ...
+
+
+def _validate_attrs_for_product(
+    defs: list[FieldDefinition],
+    product: str,
+    attrs: dict[str, Any],
+    *,
+    enforce_required: bool,
+) -> None:
+    validate_attrs_against_fields(
+        effective_fields(defs, product), attrs, enforce_required=enforce_required
+    )
+
 
 def verify_evidence_link(
     store: ArtifactStore,
@@ -254,12 +282,29 @@ class FileArtifactStore:
         self._store_path = store_path
         self._lock = threading.RLock()
         self._artifacts: dict[tuple[str, str], Artifact] = {}
+        self._fields: dict[tuple[str, str, str], FieldDefinition] = {}
         self._stamp: tuple[int, int] = (-1, -1)
         self._load()
 
     @property
     def store_path(self) -> Path:
         return self._store_path
+
+    def _field_key(self, f: FieldDefinition) -> tuple[str, str, str]:
+        return (f.org_id, f.product, f.key)
+
+    def _read_fields(self, data: Any) -> dict[tuple[str, str, str], FieldDefinition]:
+        items = data.get("fields") if isinstance(data, dict) else None
+        out: dict[tuple[str, str, str], FieldDefinition] = {}
+        try:
+            for item in items or []:
+                field = FieldDefinition.model_validate(item)
+                out[self._field_key(field)] = field
+        except ValidationError as exc:
+            raise ArtifactStoreError(
+                f"artifact store {self._store_path} is invalid: {exc}"
+            ) from exc
+        return out
 
     def _file_stamp(self) -> tuple[int, int]:
         try:
@@ -268,9 +313,12 @@ class FileArtifactStore:
             return (-1, -1)
         return (st.st_mtime_ns, st.st_size)
 
-    def _read_artifacts(self) -> dict[tuple[str, str], Artifact]:
+    def _read_store(self) -> tuple[
+        dict[tuple[str, str], Artifact],
+        dict[tuple[str, str, str], FieldDefinition],
+    ]:
         if not self._store_path.exists():
-            return {}
+            return {}, {}
         if not self._store_path.is_file():
             raise ArtifactStoreError(
                 f"artifact store {self._store_path} is not a regular file"
@@ -281,6 +329,12 @@ class FileArtifactStore:
             raise ArtifactStoreError(
                 f"artifact store {self._store_path} is unreadable: {exc}"
             ) from exc
+        artifacts = self._parse_artifacts(data)
+        return artifacts, self._read_fields(data)
+
+    def _parse_artifacts(
+        self, data: Any
+    ) -> dict[tuple[str, str], Artifact]:
         items = data.get("artifacts") if isinstance(data, dict) else None
         out: dict[tuple[str, str], Artifact] = {}
         try:
@@ -296,12 +350,12 @@ class FileArtifactStore:
     def _load_if_changed(self) -> None:
         stamp = self._file_stamp()
         if stamp != self._stamp:
-            self._artifacts = self._read_artifacts()
+            self._artifacts, self._fields = self._read_store()
             self._stamp = stamp
 
     def _load(self) -> None:
         with self._lock:
-            self._artifacts = self._read_artifacts()
+            self._artifacts, self._fields = self._read_store()
             self._stamp = self._file_stamp()
 
     def _save(self) -> None:
@@ -310,6 +364,9 @@ class FileArtifactStore:
             "version": 1,
             "artifacts": [
                 a.model_dump(mode="json") for a in self._artifacts.values()
+            ],
+            "fields": [
+                f.model_dump(mode="json") for f in self._fields.values()
             ],
         }
         fd, tmp_name = tempfile.mkstemp(
@@ -339,7 +396,7 @@ class FileArtifactStore:
                 f"artifact store parent {parent} is not a directory"
             )
         if self._store_path.exists():
-            self._read_artifacts()
+            self._read_store()
 
     def list_artifacts(
         self,
@@ -380,6 +437,16 @@ class FileArtifactStore:
     ) -> Artifact:
         with self._lock:
             self._load_if_changed()
+            _validate_attrs_for_product(
+                [
+                    f
+                    for f in self._fields.values()
+                    if f.org_id == org_id
+                ],
+                product,
+                dict(attrs or {}),
+                enforce_required=True,
+            )
             now = _utcnow()
             art = Artifact(
                 artifact_id=_new_artifact_id(kind),
@@ -438,6 +505,26 @@ class FileArtifactStore:
                 changes["body"] = body
             if product is not None:
                 changes["product"] = product
+            if product is not None or attrs is not None:
+                prior = self._artifacts.get((org_id, artifact_id))
+                if prior is None:
+                    return None
+                target_product = (
+                    product if product is not None else prior.product
+                )
+                # A product move re-validates retained attrs against the
+                # destination product's contract even when attrs is unset.
+                check_attrs = attrs if attrs is not None else prior.attrs
+                _validate_attrs_for_product(
+                    [
+                        f
+                        for f in self._fields.values()
+                        if f.org_id == org_id
+                    ],
+                    target_product,
+                    check_attrs,
+                    enforce_required=False,
+                )
             if attrs is not None:
                 changes["attrs"] = attrs
             return self._mutate(org_id, artifact_id, **changes)
@@ -484,6 +571,56 @@ class FileArtifactStore:
                 self._save()
             except Exception:
                 self._artifacts[key] = prior
+                raise
+            return True
+
+    def list_field_defs(
+        self, org_id: str, *, product: str | None = None
+    ) -> list[FieldDefinition]:
+        with self._lock:
+            self._load_if_changed()
+            defs = [
+                f
+                for f in self._fields.values()
+                if f.org_id == org_id
+                and (product is None or f.product == product)
+            ]
+            return sorted(defs, key=lambda f: (f.product, f.key))
+
+    def upsert_field_def(self, field: FieldDefinition) -> FieldDefinition:
+        validated = validate_field_definition(field)
+        with self._lock:
+            self._load_if_changed()
+            key = self._field_key(validated)
+            prior = self._fields.get(key)
+            if prior is not None:
+                validated = validated.model_copy(
+                    update={"created_at": prior.created_at}
+                ).stamp()
+            self._fields[key] = validated
+            try:
+                self._save()
+            except Exception:
+                if prior is None:
+                    del self._fields[key]
+                else:
+                    self._fields[key] = prior
+                raise
+            return validated
+
+    def delete_field_def(
+        self, org_id: str, product: str, key: str
+    ) -> bool:
+        with self._lock:
+            self._load_if_changed()
+            fkey = (org_id, product, key)
+            if fkey not in self._fields:
+                return False
+            prior = self._fields.pop(fkey)
+            try:
+                self._save()
+            except Exception:
+                self._fields[fkey] = prior
                 raise
             return True
 
@@ -546,6 +683,19 @@ class SQLiteArtifactStore:
                     FOREIGN KEY(org_id, artifact_id)
                         REFERENCES artifacts(org_id, artifact_id)
                         ON DELETE CASCADE
+                );
+                CREATE TABLE IF NOT EXISTS artifact_fields(
+                    org_id TEXT NOT NULL,
+                    product TEXT NOT NULL DEFAULT '',
+                    key TEXT NOT NULL,
+                    label TEXT NOT NULL DEFAULT '',
+                    field_type TEXT NOT NULL DEFAULT 'string',
+                    options TEXT NOT NULL DEFAULT '[]',
+                    required INTEGER NOT NULL DEFAULT 0,
+                    description TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL DEFAULT '',
+                    PRIMARY KEY(org_id, product, key)
                 );
                 """
             )
@@ -642,6 +792,11 @@ class SQLiteArtifactStore:
         created_by: str = "",
     ) -> Artifact:
         now = _utcnow()
+        attrs_dict = dict(attrs or {})
+        _validate_attrs_for_product(
+            self.list_field_defs(org_id), product, attrs_dict,
+            enforce_required=True,
+        )
         art = Artifact(
             artifact_id=_new_artifact_id(kind),
             org_id=org_id,
@@ -649,7 +804,7 @@ class SQLiteArtifactStore:
             title=title,
             body=body,
             product=product,
-            attrs=dict(attrs or {}),
+            attrs=attrs_dict,
             links=list(links or []),
             created_at=now,
             updated_at=now,
@@ -730,6 +885,23 @@ class SQLiteArtifactStore:
             if product is not None:
                 sets.append("product=?")
                 params.append(product)
+            if product is not None or attrs is not None:
+                target_product = product if product is not None else str(
+                    row["product"]
+                )
+                # A product move re-validates retained attrs against the
+                # destination product's contract even when attrs is unset.
+                check_attrs = (
+                    attrs
+                    if attrs is not None
+                    else json.loads(str(row["attrs"]))
+                )
+                _validate_attrs_for_product(
+                    self.list_field_defs(org_id),
+                    target_product,
+                    check_attrs,
+                    enforce_required=False,
+                )
             if attrs is not None:
                 sets.append("attrs=?")
                 params.append(json.dumps(attrs, sort_keys=True))
@@ -819,6 +991,93 @@ class SQLiteArtifactStore:
             cur = self._conn.execute(
                 "DELETE FROM artifacts WHERE org_id=? AND artifact_id=?",
                 (org_id, artifact_id),
+            )
+            return cur.rowcount > 0
+
+    @staticmethod
+    def _field_from_row(row: sqlite3.Row) -> FieldDefinition:
+        try:
+            options = json.loads(row["options"] or "[]")
+        except json.JSONDecodeError:
+            options = []
+        return FieldDefinition(
+            org_id=row["org_id"],
+            product=row["product"],
+            key=row["key"],
+            label=row["label"],
+            field_type=row["field_type"],
+            options=options,
+            required=bool(row["required"]),
+            description=row["description"],
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+        )
+
+    def list_field_defs(
+        self, org_id: str, *, product: str | None = None
+    ) -> list[FieldDefinition]:
+        sql = "SELECT * FROM artifact_fields WHERE org_id=?"
+        params: list[Any] = [org_id]
+        if product is not None:
+            sql += " AND product=?"
+            params.append(product)
+        sql += " ORDER BY product, key"
+        with self._lock:
+            return [
+                self._field_from_row(r)
+                for r in self._conn.execute(sql, params)
+            ]
+
+    def upsert_field_def(self, field: FieldDefinition) -> FieldDefinition:
+        validated = validate_field_definition(field)
+        prior = next(
+            (
+                f
+                for f in self.list_field_defs(
+                    validated.org_id, product=validated.product
+                )
+                if f.key == validated.key
+            ),
+            None,
+        )
+        if prior is not None:
+            validated = validated.model_copy(
+                update={"created_at": prior.created_at}
+            ).stamp()
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO artifact_fields"
+                "(org_id, product, key, label, field_type, options,"
+                " required, description, created_at, updated_at)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?)"
+                " ON CONFLICT(org_id, product, key) DO UPDATE SET"
+                " label=excluded.label, field_type=excluded.field_type,"
+                " options=excluded.options, required=excluded.required,"
+                " description=excluded.description,"
+                " updated_at=excluded.updated_at",
+                (
+                    validated.org_id,
+                    validated.product,
+                    validated.key,
+                    validated.label,
+                    validated.field_type,
+                    json.dumps(validated.options),
+                    int(validated.required),
+                    validated.description,
+                    validated.created_at,
+                    validated.updated_at,
+                ),
+            )
+        return validated
+
+    def delete_field_def(
+        self, org_id: str, product: str, key: str
+    ) -> bool:
+        with self._lock:
+            cur = self._conn.execute(
+                "DELETE FROM artifact_fields"
+                " WHERE org_id=? AND product=? AND key=?",
+                (org_id, product, key),
             )
             return cur.rowcount > 0
 

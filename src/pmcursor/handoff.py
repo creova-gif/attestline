@@ -38,7 +38,14 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel
 
-from .artifacts import Artifact, ArtifactStore, ArtifactStoreError, EvidenceLink
+from .artifacts import (
+    Artifact,
+    ArtifactStore,
+    ArtifactStoreError,
+    EvidenceLink,
+    effective_fields,
+)
+from .fields import FieldDefinitionError, validate_attrs_against_fields
 from .publisher import _validate_outbound_url
 
 ENV_KEELWAY_URL = "PMCURSOR_KEELWAY_URL"
@@ -259,6 +266,24 @@ def handoff_requirement(
             "handoff is defined for requirements"
         )
 
+    # The post-dispatch stamp merges attrs + a `handoff` dict through
+    # update_artifact, which re-validates against field definitions.
+    # Check that contract *before* dispatching — a failure after
+    # tools/call would strand a real task with no recorded receipt.
+    prospective = dict(art.attrs)
+    prospective["handoff"] = {}
+    try:
+        validate_attrs_against_fields(
+            effective_fields(store.list_field_defs(org_id), art.product),
+            prospective,
+            enforce_required=False,
+        )
+    except FieldDefinitionError as exc:
+        raise ArtifactStoreError(
+            f"artifact attrs violate field definitions — "
+            f"handoff not dispatched: {exc}"
+        ) from exc
+
     trace_id = uuid.uuid4().hex
     arguments = build_task_arguments(art, extra_arguments)
     at = _utcnow()
@@ -283,7 +308,24 @@ def handoff_requirement(
 
     merged = dict(art.attrs)
     merged["handoff"] = handoff_attrs
-    store.update_artifact(org_id, artifact_id, attrs=merged)
+    try:
+        store.update_artifact(org_id, artifact_id, attrs=merged)
+    except FieldDefinitionError:
+        # A `handoff` field definition added while the gateway call was
+        # pending must not strand an accepted task. `handoff.receipt`
+        # uses a dotted key — outside the field-key grammar — so it can
+        # never be declared and always passes attr validation.
+        fallback = dict(art.attrs)
+        fallback.pop("handoff", None)
+        fallback["handoff.receipt"] = handoff_attrs
+        try:
+            store.update_artifact(org_id, artifact_id, attrs=fallback)
+        except (ArtifactStoreError, FieldDefinitionError) as exc:
+            raise HandoffError(
+                f"handoff {status} but the receipt write failed for "
+                f"trace_id={trace_id} — find the accepted task in the "
+                f"keelway tape: {exc}"
+            ) from exc
 
     if status == "dispatched":
         store.add_link(
