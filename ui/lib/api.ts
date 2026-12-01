@@ -261,6 +261,15 @@ export function setOrgRoots(args: {
   });
 }
 
+export function removeOrgRoot(args: {
+  org_id: string;
+  root: string;
+}): Promise<OrgView> {
+  return postJson<OrgView>(`orgs/${args.org_id}/roots/remove`, {
+    root: args.root,
+  });
+}
+
 export function setOrgGitHubOrgs(args: {
   org_id: string;
   github_orgs: string[];
