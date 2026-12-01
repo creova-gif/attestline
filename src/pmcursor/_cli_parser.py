@@ -1115,6 +1115,40 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit the roadmap as JSON",
     )
 
+    onboard_parser = subparsers.add_parser(
+        "onboard",
+        help="Show the org's onboarding checklist — funnel steps "
+        "computed from stored artifacts.",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m pmcursor.cli onboard --org-id acme\n"
+            "  python3 -m pmcursor.cli onboard --org-id acme --json"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    onboard_parser.add_argument(
+        "--store",
+        default=None,
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
+        ".pmcursor/artifacts.json)",
+    )
+    onboard_parser.add_argument(
+        "--backend",
+        choices=["file", "sqlite", "postgres"],
+        default=None,
+        help="Artifact store backend (default: env resolution)",
+    )
+    onboard_parser.add_argument(
+        "--org-id",
+        default=None,
+        help="Owning organization id (default: PMCURSOR_ORG_ID or 'default')",
+    )
+    onboard_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the checklist as JSON",
+    )
+
     audit_parser = subparsers.add_parser(
         "audit",
         help="Query the persisted audit log (PMCURSOR_AUDIT_LOG store).",
