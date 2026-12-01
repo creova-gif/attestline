@@ -1651,12 +1651,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 # Validate the whole batch against field definitions
                 # before persisting — a mid-batch failure must not leave
                 # a partial import that duplicates on retry.
+                # Default attrs satisfy org-wide required field
+                # definitions; per-item attrs take precedence.
+                default_attrs = _parse_attrs()
+                if default_attrs is None and args.attr:
+                    return 2
                 ingest_product = args.product or ""
                 ingest_defs = astore.list_field_defs(org_id)
+                if default_attrs is not None:
+                    default_attrs = coerce_attrs_for_fields(
+                        ingest_defs, ingest_product, default_attrs
+                    )
                 prepared: list[tuple[Any, dict[str, Any]]] = []
                 try:
                     for item in items:
-                        attrs = dict(item["attrs"])
+                        attrs = dict(default_attrs or {})
+                        attrs.update(item["attrs"])
                         attrs["ingest_format"] = fmt
                         attrs["ingested_from"] = ingest_path.name
                         attrs = coerce_attrs_for_fields(
@@ -1991,9 +2001,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                     print(f"{fart.artifact_id}\t{fsummary}")
                 return 0
             if args.action == "field-list":
-                defs = astore.list_field_defs(
-                    org_id, product=args.product or None
-                )
+                # Pass --product verbatim: None lists every product's
+                # defs, "" lists org-wide defs only.
+                defs = astore.list_field_defs(org_id, product=args.product)
                 if args.json:
                     print(
                         json.dumps(

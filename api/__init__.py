@@ -330,6 +330,9 @@ class ArtifactIngestRequest(BaseModel):
     content: str = Field(min_length=1, max_length=500_000)
     product: str = Field(default="", max_length=200)
     org_id: str | None = None  # deployment-admin only
+    # Default attrs applied to every ingested item (item attrs win);
+    # lets callers satisfy org-wide required field definitions.
+    attrs: dict[str, Any] | None = None
 
 
 class ArtifactIngestResponse(BaseModel):

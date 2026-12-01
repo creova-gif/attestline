@@ -1795,10 +1795,12 @@ def create_app(
         # persisting anything — a mid-batch failure must not leave a
         # partial import that duplicates on retry.
         prod = payload.product or ""
+        defaults = dict(payload.attrs or {})
         try:
             defs = store.list_field_defs(org)
             for item in items:
-                batch_attrs = dict(item["attrs"])
+                batch_attrs = dict(defaults)
+                batch_attrs.update(item["attrs"])
                 batch_attrs["ingest_format"] = payload.format
                 validate_attrs_against_fields(
                     effective_fields(defs, prod),
@@ -1810,7 +1812,8 @@ def create_app(
         created: list[ArtifactView] = []
         try:
             for item in items:
-                attrs = dict(item["attrs"])
+                attrs = dict(defaults)
+                attrs.update(item["attrs"])
                 attrs["ingest_format"] = payload.format
                 art = store.create_artifact(
                     org,

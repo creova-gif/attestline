@@ -752,3 +752,153 @@ def test_handoff_blocked_before_dispatch_by_field_contract(
             tool="tasks__create_task",
         )
     assert gw.calls == []
+
+
+def test_api_ingest_required_field_defaults(tmp_path: Path) -> None:
+    registry = OrgRegistry(tmp_path / "orgs.json")
+    _, admin_key = registry.create_org("Acme", org_id="acme")
+    store = FileArtifactStore(tmp_path / "artifacts.json")
+    client = _api_client(registry, store)
+    admin = {"Authorization": f"Bearer {admin_key}"}
+
+    # Org-wide required field: ingest cannot invent the value, so the
+    # request must supply it via attrs defaults.
+    client.put(
+        "/v1/fields/priority?org_id=acme",
+        json={
+            "field_type": "select",
+            "options": ["p0", "p1"],
+            "required": True,
+        },
+        headers=admin,
+    )
+    csv_body = "title\nOne\nTwo\n"
+    missing = client.post(
+        "/v1/artifacts/ingest",
+        json={"format": "csv", "content": csv_body},
+        headers=admin,
+    )
+    assert missing.status_code == 422
+    ok = client.post(
+        "/v1/artifacts/ingest",
+        json={
+            "format": "csv",
+            "content": csv_body,
+            "attrs": {"priority": "p0"},
+        },
+        headers=admin,
+    )
+    assert ok.status_code == 201
+    assert ok.json()["created"] == 2
+    for view in ok.json()["artifacts"]:
+        assert view["attrs"]["priority"] == "p0"
+        assert view["attrs"]["ingest_format"] == "csv"
+
+
+def test_cli_ingest_attr_defaults(tmp_path: Path, capsys: Any) -> None:
+    store_path = str(tmp_path / "artifacts.json")
+    feedback = tmp_path / "feedback.csv"
+    feedback.write_text("title\nOne\nTwo\n", encoding="utf-8")
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "field-set",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--field-key",
+                "priority",
+                "--field-type",
+                "select",
+                "--field-options",
+                "p0,p1",
+                "--field-required",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    base = [
+        "artifacts",
+        "ingest",
+        "--store",
+        store_path,
+        "--org-id",
+        "acme",
+        "--file",
+        str(feedback),
+        "--json",
+    ]
+    # Without defaults the org-wide required field rejects the batch.
+    assert cli_main(base) == 2
+    assert "priority" in capsys.readouterr().err
+    # --attr supplies the default for every item.
+    assert cli_main(base + ["--attr", "priority=p1"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["created"] == 2
+
+
+def test_cli_field_list_empty_product_filter(
+    tmp_path: Path, capsys: Any
+) -> None:
+    store_path = str(tmp_path / "artifacts.json")
+    # Org-wide def + product-scoped def.
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "field-set",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--field-key",
+                "shared",
+                "--field-type",
+                "string",
+            ]
+        )
+        == 0
+    )
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "field-set",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--product",
+                "web",
+                "--field-key",
+                "web_only",
+                "--field-type",
+                "string",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    # Explicit "" means org-wide defs only — not every product.
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "field-list",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--product",
+                "",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    defs = json.loads(capsys.readouterr().out)
+    keys = {d["key"] for d in defs}
+    assert keys == {"shared"}
