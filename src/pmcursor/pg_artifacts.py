@@ -26,6 +26,11 @@ from .artifacts import (
     ArtifactStoreError,
     EvidenceLink,
     _new_artifact_id,
+    _validate_attrs_for_product,
+)
+from .fields import (
+    FieldDefinition,
+    validate_field_definition,
 )
 from .pg_tenancy import _redact_dsn
 from .tenancy import _utcnow
@@ -67,6 +72,19 @@ CREATE TABLE IF NOT EXISTS artifact_links(
     FOREIGN KEY(org_id, artifact_id)
         REFERENCES artifacts(org_id, artifact_id)
         ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS artifact_fields(
+    org_id TEXT NOT NULL,
+    product TEXT NOT NULL DEFAULT '',
+    key TEXT NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    field_type TEXT NOT NULL DEFAULT 'string',
+    options TEXT NOT NULL DEFAULT '[]',
+    required BOOLEAN NOT NULL DEFAULT FALSE,
+    description TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY(org_id, product, key)
 );
 """
 
@@ -231,6 +249,11 @@ class PostgresArtifactStore:
         created_by: str = "",
     ) -> Artifact:
         now = _utcnow()
+        attrs_dict = dict(attrs or {})
+        _validate_attrs_for_product(
+            self.list_field_defs(org_id), product, attrs_dict,
+            enforce_required=True,
+        )
         art = Artifact(
             artifact_id=_new_artifact_id(kind),
             org_id=org_id,
@@ -238,7 +261,7 @@ class PostgresArtifactStore:
             title=title,
             body=body,
             product=product,
-            attrs=dict(attrs or {}),
+            attrs=attrs_dict,
             links=list(links or []),
             created_at=now,
             updated_at=now,
@@ -290,6 +313,20 @@ class PostgresArtifactStore:
             sets.append("product=%s")
             params.append(product)
         if attrs is not None:
+            target_product = product
+            if target_product is None:
+                row = self._fetchone(
+                    "SELECT product FROM artifacts"
+                    " WHERE org_id=%s AND artifact_id=%s",
+                    (org_id, artifact_id),
+                )
+                target_product = "" if row is None else str(row[0])
+            _validate_attrs_for_product(
+                self.list_field_defs(org_id),
+                target_product,
+                attrs,
+                enforce_required=False,
+            )
             sets.append("attrs=%s")
             params.append(json.dumps(attrs, sort_keys=True))
         params.extend([org_id, artifact_id])
@@ -374,6 +411,95 @@ class PostgresArtifactStore:
             cur = self._conn.execute(
                 "DELETE FROM artifacts WHERE org_id=%s AND artifact_id=%s",
                 (org_id, artifact_id),
+            )
+            return bool(cur.rowcount > 0)
+
+    @staticmethod
+    def _field_from_row(row: Any) -> FieldDefinition:
+        try:
+            options = json.loads(row[5] or "[]")
+        except json.JSONDecodeError:
+            options = []
+        return FieldDefinition(
+            org_id=row[0],
+            product=row[1],
+            key=row[2],
+            label=row[3],
+            field_type=row[4],
+            options=options,
+            required=bool(row[6]),
+            description=row[7],
+            created_at=row[8],
+            updated_at=row[9],
+        )
+
+    def list_field_defs(
+        self, org_id: str, *, product: str | None = None
+    ) -> list[FieldDefinition]:
+        sql = (
+            "SELECT org_id, product, key, label, field_type, options,"
+            " required, description, created_at, updated_at"
+            " FROM artifact_fields WHERE org_id=%s"
+        )
+        params: list[Any] = [org_id]
+        if product is not None:
+            sql += " AND product=%s"
+            params.append(product)
+        sql += " ORDER BY product, key"
+        return [self._field_from_row(r) for r in self._fetchall(sql, tuple(params))]
+
+    def upsert_field_def(self, field: FieldDefinition) -> FieldDefinition:
+        validated = validate_field_definition(field)
+        prior = next(
+            (
+                f
+                for f in self.list_field_defs(
+                    validated.org_id, product=validated.product
+                )
+                if f.key == validated.key
+            ),
+            None,
+        )
+        if prior is not None:
+            validated = validated.model_copy(
+                update={"created_at": prior.created_at}
+            ).stamp()
+        with self._lock:
+            self._ensure_conn()
+            self._conn.execute(
+                "INSERT INTO artifact_fields"
+                "(org_id, product, key, label, field_type, options,"
+                " required, description, created_at, updated_at)"
+                " VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+                " ON CONFLICT(org_id, product, key) DO UPDATE SET"
+                " label=excluded.label, field_type=excluded.field_type,"
+                " options=excluded.options, required=excluded.required,"
+                " description=excluded.description,"
+                " updated_at=excluded.updated_at",
+                (
+                    validated.org_id,
+                    validated.product,
+                    validated.key,
+                    validated.label,
+                    validated.field_type,
+                    json.dumps(validated.options),
+                    validated.required,
+                    validated.description,
+                    validated.created_at,
+                    validated.updated_at,
+                ),
+            )
+        return validated
+
+    def delete_field_def(
+        self, org_id: str, product: str, key: str
+    ) -> bool:
+        with self._lock:
+            self._ensure_conn()
+            cur = self._conn.execute(
+                "DELETE FROM artifact_fields"
+                " WHERE org_id=%s AND product=%s AND key=%s",
+                (org_id, product, key),
             )
             return bool(cur.rowcount > 0)
 

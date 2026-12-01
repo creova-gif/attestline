@@ -856,6 +856,9 @@ def build_parser() -> argparse.ArgumentParser:
             "experiment",
             "supersede",
             "decisions",
+            "field-list",
+            "field-set",
+            "field-delete",
         ],
         help="create: add an artifact; list: filter by kind/product; "
         "show: one artifact with links; update: edit title/body/product/attrs; "
@@ -866,7 +869,10 @@ def build_parser() -> argparse.ArgumentParser:
         "readiness: release readiness across linked requirements; "
         "experiment: verify declared flag/metric bindings; "
         "supersede: retire a decision behind a successor; "
-        "decisions: decision log with lifecycle",
+        "decisions: decision log with lifecycle; "
+        "field-list: show custom field definitions; "
+        "field-set: declare/update a typed attr field; "
+        "field-delete: remove a field definition",
     )
     artifacts_parser.add_argument(
         "--store",
@@ -973,6 +979,37 @@ def build_parser() -> argparse.ArgumentParser:
         "--superseded-by",
         default="",
         help="Successor decision id (supersede action)",
+    )
+    artifacts_parser.add_argument(
+        "--field-key",
+        default="",
+        help="Custom field key (field-set/field-delete actions)",
+    )
+    artifacts_parser.add_argument(
+        "--field-type",
+        choices=["string", "number", "boolean", "select"],
+        default="string",
+        help="Custom field value type (field-set action)",
+    )
+    artifacts_parser.add_argument(
+        "--field-options",
+        default="",
+        help="Comma-separated options for a select field (field-set)",
+    )
+    artifacts_parser.add_argument(
+        "--field-label",
+        default="",
+        help="Display label for a custom field (field-set action)",
+    )
+    artifacts_parser.add_argument(
+        "--field-required",
+        action="store_true",
+        help="Mark a custom field as required on artifact create (field-set)",
+    )
+    artifacts_parser.add_argument(
+        "--field-desc",
+        default="",
+        help="Description for a custom field (field-set action)",
     )
     artifacts_parser.add_argument(
         "--json",

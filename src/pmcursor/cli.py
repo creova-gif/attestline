@@ -40,6 +40,7 @@ from pmcursor.feature_flags import (
     extract_feature_flags,
 )
 from pmcursor.federation import index_federated_repos
+from pmcursor.fields import FieldDefinition, FieldDefinitionError
 from pmcursor.github_app import (
     GitHubAppError,
     build_app_manifest,
@@ -1947,6 +1948,86 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                     print(f"{fart.artifact_id}\t{fsummary}")
                 return 0
+            if args.action == "field-list":
+                defs = astore.list_field_defs(
+                    org_id, product=args.product or None
+                )
+                if args.json:
+                    print(
+                        json.dumps(
+                            [f.model_dump(mode="json") for f in defs],
+                            indent=2,
+                        )
+                    )
+                else:
+                    for fdef in defs:
+                        scope = f" [{fdef.product}]" if fdef.product else ""
+                        req = " required" if fdef.required else ""
+                        opts = (
+                            f" options={','.join(fdef.options)}"
+                            if fdef.options
+                            else ""
+                        )
+                        print(
+                            f"{fdef.key}{scope}\t{fdef.field_type}{req}"
+                            f"{opts}\t{fdef.label or fdef.description}"
+                        )
+                    if not defs:
+                        print("No field definitions.")
+                return 0
+            if args.action == "field-set":
+                if not args.field_key:
+                    print(
+                        "Error: --field-key is required for field-set.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                options = [
+                    o.strip()
+                    for o in args.field_options.split(",")
+                    if o.strip()
+                ]
+                field = FieldDefinition(
+                    org_id=org_id,
+                    product=args.product or "",
+                    key=args.field_key,
+                    label=args.field_label,
+                    field_type=args.field_type,
+                    options=options,
+                    required=args.field_required,
+                    description=args.field_desc,
+                )
+                try:
+                    saved = astore.upsert_field_def(field)
+                except FieldDefinitionError as exc:
+                    print(f"Error: {exc}", file=sys.stderr)
+                    return 2
+                if args.json:
+                    print(json.dumps(saved.model_dump(mode="json"), indent=2))
+                else:
+                    print(
+                        f"Field {saved.key} ({saved.field_type}) "
+                        f"set for org {saved.org_id}"
+                        + (f" product {saved.product}" if saved.product else "")
+                    )
+                return 0
+            if args.action == "field-delete":
+                if not args.field_key:
+                    print(
+                        "Error: --field-key is required for field-delete.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                if not astore.delete_field_def(
+                    org_id, args.product or "", args.field_key
+                ):
+                    print(
+                        f"Error: field {args.field_key!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                print(f"Deleted field {args.field_key}")
+                return 0
             if args.action == "delete":
                 if not astore.delete_artifact(org_id, args.artifact_id):
                     print(
@@ -1956,6 +2037,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                     return 2
                 print(f"Deleted artifact {args.artifact_id}")
                 return 0
+        except FieldDefinitionError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
         except ArtifactStoreError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2

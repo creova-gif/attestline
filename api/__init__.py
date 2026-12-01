@@ -352,6 +352,36 @@ class ArtifactLinkRequest(BaseModel):
     repo_root: str | None = None  # required to verify contract/telemetry refs
 
 
+class FieldDefinitionView(BaseModel):
+    """A declared custom field for artifact attrs (M58)."""
+
+    org_id: str
+    product: str
+    key: str
+    label: str
+    field_type: str
+    options: list[str]
+    required: bool
+    description: str
+    created_at: str
+    updated_at: str
+
+
+class FieldListResponse(BaseModel):
+    fields: list[FieldDefinitionView]
+
+
+class FieldUpsertRequest(BaseModel):
+    """Create or replace a field definition for (org, product, key)."""
+
+    label: str = Field(default="", max_length=200)
+    field_type: Literal["string", "number", "boolean", "select"] = "string"
+    options: list[str] = Field(default_factory=list, max_length=100)
+    required: bool = False
+    description: str = Field(default="", max_length=2000)
+    org_id: str | None = None
+
+
 class SSOStatusResponse(BaseModel):
     """Whether GitHub OAuth sign-in is configured on this deployment."""
 

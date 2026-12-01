@@ -1,0 +1,566 @@
+"""Tests for custom field definitions on artifacts (M58)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from api.server import create_app
+from pmcursor.artifacts import (
+    ArtifactStore,
+    ArtifactStoreError,
+    FileArtifactStore,
+    SQLiteArtifactStore,
+    effective_fields,
+)
+from pmcursor.cli import main as cli_main
+from pmcursor.fields import (
+    FieldDefinition,
+    FieldDefinitionError,
+    validate_attrs_against_fields,
+    validate_field_definition,
+    validate_field_value,
+)
+from pmcursor.tenancy import OrgRegistry
+
+ADMIN = {"Authorization": "Bearer admintoken"}
+
+
+def _file_store(tmp_path: Path) -> FileArtifactStore:
+    return FileArtifactStore(tmp_path / "artifacts.json")
+
+
+def _sqlite_store(tmp_path: Path) -> SQLiteArtifactStore:
+    return SQLiteArtifactStore(tmp_path / "artifacts.db")
+
+
+@pytest.fixture(
+    params=[_file_store, _sqlite_store], ids=["file", "sqlite"]
+)
+def store(request: Any, tmp_path: Path) -> ArtifactStore:
+    built: ArtifactStore = request.param(tmp_path)
+    return built
+
+
+def _field(
+    key: str = "priority",
+    *,
+    product: str = "",
+    field_type: str = "select",
+    options: list[str] | None = None,
+    required: bool = False,
+    org_id: str = "acme",
+) -> FieldDefinition:
+    return FieldDefinition(
+        org_id=org_id,
+        product=product,
+        key=key,
+        label=key.title(),
+        field_type=field_type,  # type: ignore[arg-type]
+        options=options if options is not None else ["p0", "p1", "p2"],
+        required=required,
+    )
+
+
+# --- definition validation -------------------------------------------------
+
+
+def test_field_key_must_be_snake_case() -> None:
+    with pytest.raises(FieldDefinitionError, match="invalid field key"):
+        validate_field_definition(_field("Bad-Key"))
+    with pytest.raises(FieldDefinitionError, match="invalid field key"):
+        validate_field_definition(_field("9lives"))
+
+
+def test_select_requires_options() -> None:
+    with pytest.raises(FieldDefinitionError, match="requires at least one"):
+        validate_field_definition(_field(options=[]))
+
+
+def test_options_only_on_select() -> None:
+    with pytest.raises(FieldDefinitionError, match="only valid on select"):
+        validate_field_definition(
+            _field(field_type="string", options=["a", "b"])
+        )
+
+
+def test_duplicate_options_rejected() -> None:
+    with pytest.raises(FieldDefinitionError, match="duplicate options"):
+        validate_field_definition(_field(options=["a", "a"]))
+
+
+def test_validate_field_value_types() -> None:
+    string_f = _field("note", field_type="string", options=[])
+    number_f = _field("effort", field_type="number", options=[])
+    bool_f = _field("flagged", field_type="boolean", options=[])
+    select_f = _field("tier", options=["gold", "silver"])
+
+    validate_field_value(string_f, "hello")
+    with pytest.raises(FieldDefinitionError, match="expects a string"):
+        validate_field_value(string_f, 3)
+
+    validate_field_value(number_f, 2.5)
+    validate_field_value(number_f, 3)
+    # bool is an int subclass — must not pass as a number.
+    with pytest.raises(FieldDefinitionError, match="expects a number"):
+        validate_field_value(number_f, True)
+
+    validate_field_value(bool_f, False)
+    with pytest.raises(FieldDefinitionError, match="expects a boolean"):
+        validate_field_value(bool_f, "yes")
+
+    validate_field_value(select_f, "gold")
+    with pytest.raises(FieldDefinitionError, match="must be one of"):
+        validate_field_value(select_f, "bronze")
+
+
+def test_attrs_validation_undeclared_keys_pass() -> None:
+    fields = [_field("priority", options=["p0", "p1"])]
+    validate_attrs_against_fields(
+        fields, {"priority": "p0", "anything_else": {"nested": True}}
+    )
+
+
+def test_attrs_validation_wrong_type_rejected() -> None:
+    fields = [_field("priority", options=["p0", "p1"])]
+    with pytest.raises(FieldDefinitionError, match="must be one of"):
+        validate_attrs_against_fields(fields, {"priority": "p9"})
+
+
+def test_required_enforced_only_when_asked() -> None:
+    fields = [_field("priority", options=["p0"], required=True)]
+    # Without enforce_required, absence is fine.
+    validate_attrs_against_fields(fields, {})
+    with pytest.raises(FieldDefinitionError, match="missing required"):
+        validate_attrs_against_fields(fields, {}, enforce_required=True)
+
+
+def test_effective_fields_product_overrides_org_wide() -> None:
+    org_wide = _field("priority", options=["p0"])
+    product_specific = _field("priority", product="web", options=["p0", "p1"])
+    merged = effective_fields([org_wide, product_specific], "web")
+    assert len(merged) == 1
+    assert merged[0].options == ["p0", "p1"]
+    # Other products see the org-wide default.
+    other = effective_fields([org_wide, product_specific], "mobile")
+    assert other[0].options == ["p0"]
+
+
+# --- store backends ---------------------------------------------------------
+
+
+def test_field_def_roundtrip(store: ArtifactStore) -> None:
+    saved = store.upsert_field_def(_field())
+    assert saved.created_at
+    listed = store.list_field_defs("acme")
+    assert [f.key for f in listed] == ["priority"]
+    assert listed[0].options == ["p0", "p1", "p2"]
+
+    # Upsert replaces in place — timestamps preserved on created_at.
+    again = store.upsert_field_def(
+        _field(required=True).model_copy(update={"created_at": ""})
+    )
+    assert again.required is True
+    assert len(store.list_field_defs("acme")) == 1
+
+    assert store.delete_field_def("acme", "", "priority") is True
+    assert store.delete_field_def("acme", "", "priority") is False
+    assert store.list_field_defs("acme") == []
+
+
+def test_field_defs_scoped_by_org_and_product(store: ArtifactStore) -> None:
+    store.upsert_field_def(_field("shared"))
+    store.upsert_field_def(_field("web_only", product="web"))
+    store.upsert_field_def(_field("other_org", org_id="beta"))
+
+    acme_all = store.list_field_defs("acme")
+    assert {f.key for f in acme_all} == {"shared", "web_only"}
+    web = store.list_field_defs("acme", product="web")
+    assert {f.key for f in web} == {"web_only"}
+    beta = store.list_field_defs("beta")
+    assert {f.key for f in beta} == {"other_org"}
+
+
+def test_field_def_validation_rejects_bad_definition(store: ArtifactStore) -> None:
+    with pytest.raises(FieldDefinitionError):
+        store.upsert_field_def(_field("Bad Key!"))
+    assert store.list_field_defs("acme") == []
+
+
+def test_create_artifact_validates_attrs(store: ArtifactStore) -> None:
+    store.upsert_field_def(_field("priority", options=["p0", "p1"]))
+    with pytest.raises(FieldDefinitionError, match="must be one of"):
+        store.create_artifact(
+            "acme",
+            "requirement",
+            "Bad priority",
+            attrs={"priority": "p9"},
+        )
+    ok = store.create_artifact(
+        "acme",
+        "requirement",
+        "Good priority",
+        attrs={"priority": "p0", "undeclared": "passes"},
+    )
+    assert ok.attrs["undeclared"] == "passes"
+
+
+def test_create_artifact_enforces_required_fields(store: ArtifactStore) -> None:
+    store.upsert_field_def(_field("priority", options=["p0"], required=True))
+    with pytest.raises(FieldDefinitionError, match="missing required"):
+        store.create_artifact("acme", "requirement", "Missing field")
+    # Org-wide required fields apply to every product.
+    ok = store.create_artifact(
+        "acme",
+        "requirement",
+        "Mobile req",
+        product="mobile",
+        attrs={"priority": "p0"},
+    )
+    assert ok.product == "mobile"
+
+
+def test_update_validates_but_does_not_require(store: ArtifactStore) -> None:
+    store.upsert_field_def(_field("priority", options=["p0"], required=True))
+    art = store.create_artifact(
+        "acme", "requirement", "Has field", attrs={"priority": "p0"}
+    )
+    # Update may drop a required key — only provided values are checked.
+    updated = store.update_artifact("acme", art.artifact_id, attrs={})
+    assert updated is not None
+    assert updated.attrs == {}
+    with pytest.raises(FieldDefinitionError, match="must be one of"):
+        store.update_artifact(
+            "acme", art.artifact_id, attrs={"priority": "p9"}
+        )
+
+
+def test_product_scoped_def_validates_only_that_product(
+    store: ArtifactStore,
+) -> None:
+    store.upsert_field_def(
+        _field("tier", product="web", options=["gold"], required=True)
+    )
+    # web artifacts must satisfy it; mobile artifacts are unaffected.
+    with pytest.raises(FieldDefinitionError, match="missing required"):
+        store.create_artifact(
+            "acme", "requirement", "Web req", product="web"
+        )
+    ok = store.create_artifact(
+        "acme",
+        "requirement",
+        "Web req",
+        product="web",
+        attrs={"tier": "gold"},
+    )
+    assert ok.product == "web"
+
+
+def test_persistence_across_store_instances(tmp_path: Path) -> None:
+    path = tmp_path / "artifacts.json"
+    FileArtifactStore(path).upsert_field_def(_field())
+    reopened = FileArtifactStore(path)
+    assert [f.key for f in reopened.list_field_defs("acme")] == ["priority"]
+
+    db = tmp_path / "artifacts.db"
+    SQLiteArtifactStore(db).upsert_field_def(_field("sqlite_field"))
+    reopened_db = SQLiteArtifactStore(db)
+    assert [f.key for f in reopened_db.list_field_defs("acme")] == [
+        "sqlite_field"
+    ]
+
+
+# --- CLI surface ------------------------------------------------------------
+
+
+def test_cli_field_flow(tmp_path: Path, capsys: Any) -> None:
+    store_path = str(tmp_path / "artifacts.json")
+
+    rc = cli_main(
+        [
+            "artifacts",
+            "field-set",
+            "--store",
+            store_path,
+            "--org-id",
+            "acme",
+            "--field-key",
+            "priority",
+            "--field-type",
+            "select",
+            "--field-options",
+            "p0,p1,p2",
+            "--field-required",
+        ]
+    )
+    assert rc == 0
+    assert "Field priority" in capsys.readouterr().out
+
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "field-list",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    listed = json.loads(capsys.readouterr().out)
+    assert listed[0]["key"] == "priority"
+    assert listed[0]["required"] is True
+    assert listed[0]["options"] == ["p0", "p1", "p2"]
+
+    # Artifact create now enforces the declared contract.
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                "requirement",
+                "--title",
+                "Missing priority",
+            ]
+        )
+        == 2
+    )
+    assert "missing required" in capsys.readouterr().err
+
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                "requirement",
+                "--title",
+                "Has priority",
+                "--attr",
+                "priority=p1",
+            ]
+        )
+        == 0
+    )
+
+    assert (
+        cli_main(
+            [
+                "artifacts",
+                "field-delete",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--field-key",
+                "priority",
+            ]
+        )
+        == 0
+    )
+    assert "Deleted field priority" in capsys.readouterr().out
+
+
+def test_cli_field_set_requires_key(tmp_path: Path, capsys: Any) -> None:
+    rc = cli_main(
+        [
+            "artifacts",
+            "field-set",
+            "--store",
+            str(tmp_path / "a.json"),
+            "--org-id",
+            "acme",
+        ]
+    )
+    assert rc == 2
+    assert "--field-key" in capsys.readouterr().err
+
+
+# --- API surface ------------------------------------------------------------
+
+
+def _api_client(
+    registry: OrgRegistry, artifact_store: ArtifactStore
+) -> TestClient:
+    return TestClient(
+        create_app(
+            api_token="admintoken",
+            org_registry=registry,
+            artifact_store=artifact_store,
+        )
+    )
+
+
+def test_api_field_crud_and_authz(tmp_path: Path) -> None:
+    registry = OrgRegistry(tmp_path / "orgs.json")
+    _, admin_key = registry.create_org("Acme", org_id="acme")
+    member_key = registry.issue_key("acme", label="ci")
+    store = FileArtifactStore(tmp_path / "artifacts.json")
+    client = _api_client(registry, store)
+    admin = {"Authorization": f"Bearer {admin_key}"}
+    member = {"Authorization": f"Bearer {member_key}"}
+
+    # Unauthenticated reads are rejected.
+    assert client.get("/v1/fields?org_id=acme").status_code == 401
+
+    # Member keys can read definitions.
+    listed = client.get("/v1/fields?org_id=acme", headers=member)
+    assert listed.status_code == 200
+    assert listed.json()["fields"] == []
+
+    # Member keys cannot write the org's validation contract.
+    denied = client.put(
+        "/v1/fields/priority?org_id=acme",
+        json={
+            "field_type": "select",
+            "options": ["p0", "p1"],
+            "required": True,
+        },
+        headers=member,
+    )
+    assert denied.status_code == 403
+
+    # Admin key upserts; org binding means org_id param is advisory.
+    upserted = client.put(
+        "/v1/fields/priority?org_id=acme&product=web",
+        json={
+            "field_type": "select",
+            "options": ["p0", "p1"],
+            "required": True,
+            "label": "Priority",
+        },
+        headers=admin,
+    )
+    assert upserted.status_code == 200
+    body = upserted.json()
+    assert body["key"] == "priority"
+    assert body["product"] == "web"
+    assert body["required"] is True
+
+    # Invalid definitions surface as 422, not 500.
+    bad = client.put(
+        "/v1/fields/bad?org_id=acme",
+        json={"field_type": "select", "options": []},
+        headers=admin,
+    )
+    assert bad.status_code == 422
+
+    # Artifact create enforces the contract for the scoped product.
+    rejected = client.post(
+        "/v1/artifacts",
+        json={
+            "kind": "requirement",
+            "title": "Web req",
+            "product": "web",
+        },
+        headers=admin,
+    )
+    assert rejected.status_code == 422
+    assert "missing required" in rejected.json()["detail"]
+
+    accepted = client.post(
+        "/v1/artifacts",
+        json={
+            "kind": "requirement",
+            "title": "Web req",
+            "product": "web",
+            "attrs": {"priority": "p0"},
+        },
+        headers=admin,
+    )
+    assert accepted.status_code == 201
+
+    # Wrong product is unaffected by the web-scoped required field.
+    mobile = client.post(
+        "/v1/artifacts",
+        json={
+            "kind": "requirement",
+            "title": "Mobile req",
+            "product": "mobile",
+        },
+        headers=admin,
+    )
+    assert mobile.status_code == 201
+
+    # Delete requires admin too.
+    assert (
+        client.delete(
+            "/v1/fields/priority?org_id=acme&product=web",
+            headers=member,
+        ).status_code
+        == 403
+    )
+    deleted = client.delete(
+        "/v1/fields/priority?org_id=acme&product=web", headers=admin
+    )
+    assert deleted.status_code == 204
+    assert (
+        client.delete(
+            "/v1/fields/priority?org_id=acme&product=web", headers=admin
+        ).status_code
+        == 404
+    )
+
+
+def test_api_field_defs_tenant_isolated(tmp_path: Path) -> None:
+    registry = OrgRegistry(tmp_path / "orgs.json")
+    _, acme_admin = registry.create_org("Acme", org_id="acme")
+    _, beta_admin = registry.create_org("Beta", org_id="beta")
+    store = FileArtifactStore(tmp_path / "artifacts.json")
+    client = _api_client(registry, store)
+
+    client.put(
+        "/v1/fields/secret?org_id=acme",
+        json={"field_type": "string"},
+        headers={"Authorization": f"Bearer {acme_admin}"},
+    )
+    # An org key bound to beta cannot see or manage acme's fields — the
+    # request resolves to beta's namespace, where the field doesn't exist.
+    beta = {"Authorization": f"Bearer {beta_admin}"}
+    assert client.get("/v1/fields?org_id=acme", headers=beta).json()[
+        "fields"
+    ] == []
+    assert (
+        client.delete("/v1/fields/secret?org_id=acme", headers=beta).status_code
+        == 404
+    )
+    # Deployment admin sees everything.
+    listed = client.get("/v1/fields?org_id=acme", headers=ADMIN)
+    assert [f["key"] for f in listed.json()["fields"]] == ["secret"]
+
+
+def test_api_fields_requires_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for var in (
+        "PMCURSOR_ARTIFACT_STORE",
+        "PMCURSOR_ARTIFACT_BACKEND",
+        "PMCURSOR_ORG_STORE",
+        "PMCURSOR_ORG_BACKEND",
+        "PMCURSOR_PG_DSN",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    client = TestClient(
+        create_app(
+            api_token="admintoken",
+            org_registry=OrgRegistry(tmp_path / "orgs.json"),
+            artifact_store=None,
+        )
+    )
+    assert client.get("/v1/fields", headers=ADMIN).status_code == 404
