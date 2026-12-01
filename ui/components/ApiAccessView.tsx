@@ -7,6 +7,7 @@ import {
   getWhoAmI,
   issueOrgKey,
   listOrgs,
+  removeOrgRoot,
   revokeOrgKey,
   setOrgGitHubOrgs,
   setOrgRoots,
@@ -79,6 +80,9 @@ export default function ApiAccessView({
   const [keyLabel, setKeyLabel] = useState("");
   const [keyRole, setKeyRole] = useState<"admin" | "member">("member");
   const [rootsText, setRootsText] = useState("");
+  const [confirmDisconnect, setConfirmDisconnect] = useState<string | null>(
+    null,
+  );
   const [githubOrgsText, setGithubOrgsText] = useState("");
   const latestRequest = useRef(0);
   const rootsDirty = useRef(false);
@@ -226,6 +230,13 @@ export default function ApiAccessView({
       const savedVersion = rootsVersion.current;
       await setOrgRoots({ org_id: selected, workspace_roots: roots });
       if (rootsVersion.current === savedVersion) rootsDirty.current = false;
+    });
+
+  const onDisconnectRoot = (root: string) =>
+    run(async () => {
+      if (!selected) return;
+      await removeOrgRoot({ org_id: selected, root });
+      setConfirmDisconnect(null);
     });
 
   const onSaveGitHubOrgs = () =>
@@ -384,6 +395,66 @@ export default function ApiAccessView({
                 />
 
                 <MemberTable org={currentOrg} />
+
+                {currentOrg.workspace_roots.length > 0 ? (
+                  <div className="ev-card">
+                    <div className="ev-head">
+                      <span>Connected repositories</span>
+                    </div>
+                    {currentOrg.workspace_roots.map((root) => (
+                      <div className="ev-card" key={root}>
+                        <div className="ev-head">
+                          <span className="mono">{root}</span>
+                          {admin ? (
+                            <button
+                              type="button"
+                              className="btn ghost"
+                              disabled={busy}
+                              onClick={() =>
+                                setConfirmDisconnect(
+                                  confirmDisconnect === root ? null : root,
+                                )
+                              }
+                            >
+                              Disconnect
+                            </button>
+                          ) : null}
+                        </div>
+                        {confirmDisconnect === root ? (
+                          <div className="ev-card" role="alert">
+                            <p className="empty-note">
+                              Disconnecting <span className="mono">{root}</span>{" "}
+                              revokes this org&apos;s access immediately:
+                              drift audits, PR checks, and citation
+                              verification against it stop working, its
+                              cached index is purged, and stored evidence
+                              links go stale on next freshness check.
+                              Artifact history is retained.
+                            </p>
+                            <div className="form-row">
+                              <button
+                                type="button"
+                                className="btn"
+                                disabled={busy}
+                                onClick={() => void onDisconnectRoot(root)}
+                              >
+                                Confirm disconnect
+                              </button>
+                              <button
+                                type="button"
+                                className="btn ghost"
+                                disabled={busy}
+                                onClick={() => setConfirmDisconnect(null)}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
 
                 {admin ? (
                   <>

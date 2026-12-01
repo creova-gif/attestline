@@ -77,6 +77,7 @@ from api import (
     OrgKeyIssueResponse,
     OrgListResponse,
     OrgQuotaRequest,
+    OrgRootRemoveRequest,
     OrgRootsRequest,
     OrgSSOMemberView,
     OrgView,
@@ -1693,6 +1694,37 @@ def create_app(
             detail = str(exc)
             status = 404 if "does not exist" in detail else 400
             raise HTTPException(status_code=status, detail=detail) from exc
+        return _org_view(updated)
+
+    @fastapi_app.post("/v1/orgs/{org_id}/roots/remove", response_model=OrgView)
+    def remove_org_root_endpoint(
+        org_id: str,
+        payload: OrgRootRemoveRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> OrgView:
+        # Disconnecting narrows access — it cannot grant another tenant's
+        # repos the way PUT /roots can, so org-admin keys are allowed here
+        # even though they cannot rewrite the full root list.
+        _require_org_admin(
+            org_id, api_token, authorization, x_pmcursor_token, org_registry
+        )
+        registry = _require_org_registry(org_registry)
+        try:
+            updated = registry.remove_workspace_root(org_id, payload.root)
+        except OrgRegistryError as exc:
+            detail = str(exc)
+            status = 404 if "does not exist" in detail else 400
+            raise HTTPException(status_code=status, detail=detail) from exc
+        # Purge the disconnected repo's cached index for this org scope so
+        # no stale RepoMap keeps serving reads after access is revoked.
+        cache.clear_root(org_id, Path(payload.root))
+        _audit(
+            "repo_disconnected",
+            org_id=org_id,
+            root=str(Path(payload.root).resolve()),
+            remaining_roots=updated.workspace_roots,
+        )
         return _org_view(updated)
 
     @fastapi_app.put("/v1/orgs/{org_id}/github-orgs", response_model=OrgView)

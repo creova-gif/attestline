@@ -228,6 +228,12 @@ class OrgRootsRequest(BaseModel):
     workspace_roots: list[str]
 
 
+class OrgRootRemoveRequest(BaseModel):
+    """Disconnect one workspace root — narrowing only, org-admin allowed."""
+
+    root: str = Field(min_length=1)
+
+
 class OrgGitHubOrgsRequest(BaseModel):
     github_orgs: list[str]
 

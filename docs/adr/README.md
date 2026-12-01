@@ -46,3 +46,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [039](039-custom-fields.md) | Custom fields — typed `(org, product, key)` definitions over artifact `attrs`; create-time required enforcement, product-scoped overrides, org-admin-gated writes |
 | [040](040-citation-repair-flow.md) | Citation repair — `/v1/fix-prd` dry-run/apply endpoint + Verify-section UI; traversal-guarded writes, audit-logged, verified tick only after re-audit |
 | [041](041-federation-endpoint.md) | Federation — `/v1/federate` endpoint + workspace screen; alias-validated, per-root tenancy boundary, alias-prefixed merged RepoMap + optional drift report |
+| [042](042-repo-disconnect.md) | Repo disconnect — `POST /v1/orgs/{id}/roots/remove` (org-admin, narrowing-only) + cache purge under the removed root + Connected repositories card in API access |

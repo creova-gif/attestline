@@ -331,6 +331,26 @@ class RepoIndexCache:
             for key in [k for k in self._entries if k[0] == scope]:
                 del self._entries[key]
 
+    def clear_root(self, scope: str, repo_root: Path) -> int:
+        """Drop cached indexes under ``repo_root`` for one ``scope``.
+
+        Used when a workspace root is disconnected — the tenant loses
+        access, so cached RepoMaps for repos beneath it must not keep
+        serving reads. ``repo_root`` may itself be the indexed repo or
+        an ancestor workspace root. Returns the number removed.
+        """
+        resolved = repo_root.resolve()
+        with self._lock:
+            doomed = [
+                key
+                for key in self._entries
+                if key[0] == scope
+                and (key[1] == resolved or key[1].is_relative_to(resolved))
+            ]
+            for key in doomed:
+                del self._entries[key]
+            return len(doomed)
+
     @staticmethod
     def _compute_fingerprint(repo_root: Path) -> RepoFingerprint:
         resolved_root = repo_root.resolve()

@@ -86,6 +86,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `GET` | `/v1/orgs/me` | Org key / SSO | The presenting org credential's own org view (read-only for `member`) | `OrgView` (JSON) |
 | `POST` | `/v1/orgs/{id}/keys` | Org admin | Issue a key for the org (`label`, `role` — org-admin keys only for their own org) | `OrgKeyIssueResponse` (JSON, sensitive) |
 | `POST` | `/v1/orgs/{id}/keys/{key_id}/revoke` | Org admin | Revoke a key on the org | `OrgView` (JSON) |
+| `POST` | `/v1/orgs/{id}/roots/remove` | Org admin or deployment admin | Disconnect one workspace root — narrowing only, so org-admin keys may call it (`PUT /roots` remains the sole grant path); purges the org's cached indexes under the root | `OrgView` (JSON) |
 | `PUT` | `/v1/orgs/{id}/roots` | Admin | Atomically replace the org's workspace-root list (the tenant boundary) | `OrgView` (JSON) |
 | `PUT` | `/v1/orgs/{id}/github-orgs` | Admin | Atomically replace the org's GitHub-org SSO allowlist | `OrgView` (JSON) |
 | `PUT` | `/v1/orgs/{id}/quota` | Admin | Set the org's monthly metered-request quota (`0` = unlimited) | `OrgView` (JSON) |
