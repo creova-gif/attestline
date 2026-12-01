@@ -9,6 +9,7 @@ import os
 import time
 import urllib.parse
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,7 +26,12 @@ from pmcursor.billing import (
     stripe_price_id,
     verify_stripe_signature,
 )
-from pmcursor.tenancy import OrgRegistry, OrgRegistryError, SQLiteOrgRegistry
+from pmcursor.tenancy import (
+    Org,
+    OrgRegistry,
+    OrgRegistryError,
+    SQLiteOrgRegistry,
+)
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -54,9 +60,12 @@ def test_plans_catalog_shape() -> None:
     assert [p.id for p in plans] == ["community", "team", "enterprise"]
     assert plans[0].billing_status == "active"
     assert plans[0].price_cents_monthly == 0
-    # Paid tiers are honestly marked planned — no invented prices.
-    assert all(p.billing_status == "planned" for p in plans[1:])
-    assert all(p.price_cents_monthly is None for p in plans[1:])
+    # Team is the self-serve paid tier at $29/mo.
+    assert plans[1].billing_status == "active"
+    assert plans[1].price_cents_monthly == 2900
+    # Enterprise stays honestly planned — custom pricing via sales.
+    assert plans[2].billing_status == "planned"
+    assert plans[2].price_cents_monthly is None
 
 
 def test_get_plan_unknown_raises() -> None:
@@ -120,6 +129,7 @@ def _stripe_env() -> dict[str, str]:
     return {
         "PMCURSOR_STRIPE_SECRET_KEY": "sk_test_x",
         "PMCURSOR_STRIPE_PRICE_COMMUNITY": "price_community",
+        "PMCURSOR_STRIPE_PRICE_TEAM": "price_team",
     }
 
 
@@ -149,10 +159,10 @@ def test_checkout_requires_stripe_config() -> None:
 
 
 def test_checkout_rejects_planned_plan() -> None:
-    env = _stripe_env() | {"PMCURSOR_STRIPE_PRICE_TEAM": "price_team"}
+    env = _stripe_env() | {"PMCURSOR_STRIPE_PRICE_ENTERPRISE": "price_ent"}
     with pytest.raises(BillingError, match="planned"):
         create_checkout_session(
-            "team",
+            "enterprise",
             "acme",
             success_url="https://app.example.com/ok",
             cancel_url="https://app.example.com/no",
@@ -272,7 +282,7 @@ def test_verify_stripe_signature_accepts_any_v1() -> None:
 
 def _checkout_event(
     org_id: str = "acme", plan_id: str = "team"
-) -> dict[str, object]:
+) -> dict[str, Any]:
     return {
         "type": "checkout.session.completed",
         "data": {
@@ -501,3 +511,507 @@ def test_cli_orgs_set_plan(
         )
         != 0
     )
+
+
+# --- subscription lifecycle webhooks ----------------------------------------
+
+
+def _subscription_event(
+    *,
+    event_type: str = "customer.subscription.updated",
+    org_id: str = "acme",
+    plan_id: str = "team",
+    status: str = "active",
+    customer: str = "cus_123",
+    subscription: str = "sub_123",
+    cancel_at_period_end: bool = False,
+) -> dict[str, Any]:
+    return {
+        "type": event_type,
+        "data": {
+            "object": {
+                "id": subscription,
+                "object": "subscription",
+                "status": status,
+                "customer": customer,
+                "cancel_at_period_end": cancel_at_period_end,
+                "metadata": {"org_id": org_id, "plan_id": plan_id},
+                "items": {
+                    "data": [{"price": {"id": "price_team"}}]
+                },
+            }
+        },
+    }
+
+
+def _billing_state(registry: OrgRegistry, org_id: str = "acme") -> Org:
+    org = registry.get_org(org_id)
+    assert org is not None
+    return org
+
+
+def test_subscription_created_activates_plan(tmp_path: Path) -> None:
+    from pmcursor.billing import handle_stripe_event
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    org_id = handle_stripe_event(
+        _subscription_event(event_type="customer.subscription.created"),
+        registry,
+    )
+    assert org_id == "acme"
+    org = _billing_state(registry)
+    assert org.plan == "team"
+    assert org.plan_status == "active"
+    assert org.stripe_customer_id == "cus_123"
+    assert org.stripe_subscription_id == "sub_123"
+    assert org.cancel_at_period_end is False
+
+
+def test_subscription_past_due_stays_entitled(tmp_path: Path) -> None:
+    from pmcursor.billing import handle_stripe_event
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    registry.set_plan("acme", "team")
+    handle_stripe_event(
+        _subscription_event(status="past_due"), registry
+    )
+    org = _billing_state(registry)
+    assert org.plan == "team"
+    assert org.plan_status == "past_due"
+
+
+def test_subscription_unpaid_downgrades_to_community(tmp_path: Path) -> None:
+    from pmcursor.billing import handle_stripe_event
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    registry.set_plan("acme", "team")
+    handle_stripe_event(
+        _subscription_event(status="unpaid"), registry
+    )
+    org = _billing_state(registry)
+    assert org.plan == "community"
+    assert org.plan_status == "unpaid"
+
+
+def test_subscription_deleted_downgrades_and_clears_cancel(tmp_path: Path) -> None:
+    from pmcursor.billing import handle_stripe_event
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    registry.set_plan("acme", "team")
+    handle_stripe_event(
+        _subscription_event(
+            event_type="customer.subscription.deleted",
+            status="canceled",
+        ),
+        registry,
+    )
+    org = _billing_state(registry)
+    assert org.plan == "community"
+    assert org.plan_status == "canceled"
+    assert org.cancel_at_period_end is False
+
+
+def test_subscription_cancel_at_period_end_flag(tmp_path: Path) -> None:
+    from pmcursor.billing import handle_stripe_event
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    handle_stripe_event(
+        _subscription_event(cancel_at_period_end=True), registry
+    )
+    org = _billing_state(registry)
+    assert org.plan == "team"  # still entitled until period end
+    assert org.cancel_at_period_end is True
+
+
+def test_subscription_event_without_org_metadata_is_ignored(
+    tmp_path: Path,
+) -> None:
+    from pmcursor.billing import handle_stripe_event
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    event = _subscription_event()
+    obj = event["data"]["object"]
+    obj["metadata"] = {}
+    assert handle_stripe_event(event, registry) is None
+    assert _org_plan(registry, "acme") == "community"
+
+
+def test_subscription_event_price_fallback(tmp_path: Path) -> None:
+    from pmcursor.billing import handle_stripe_event
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    event = _subscription_event()
+    obj = event["data"]["object"]
+    obj["metadata"] = {"org_id": "acme"}
+    # plan_id absent → resolved via price id → PMCURSOR_STRIPE_PRICE_TEAM.
+    old = os.environ.get("PMCURSOR_STRIPE_PRICE_TEAM")
+    os.environ["PMCURSOR_STRIPE_PRICE_TEAM"] = "price_team"
+    try:
+        handle_stripe_event(event, registry)
+    finally:
+        if old is None:
+            os.environ.pop("PMCURSOR_STRIPE_PRICE_TEAM", None)
+        else:
+            os.environ["PMCURSOR_STRIPE_PRICE_TEAM"] = old
+    assert _org_plan(registry, "acme") == "team"
+
+
+def test_handle_stripe_event_ignores_unrelated_types(tmp_path: Path) -> None:
+    from pmcursor.billing import handle_stripe_event
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    assert handle_stripe_event({"type": "invoice.paid"}, registry) is None
+    assert handle_stripe_event({}, registry) is None
+
+
+def test_checkout_completed_records_stripe_linkage(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    event = _checkout_event()
+    obj = event["data"]["object"]
+    obj["customer"] = "cus_9"
+    obj["subscription"] = "sub_9"
+    apply_checkout_completed(event, registry)
+    org = _billing_state(registry)
+    assert org.plan == "team"
+    assert org.stripe_customer_id == "cus_9"
+    assert org.stripe_subscription_id == "sub_9"
+    assert org.plan_status == ""  # awaiting subscription.* event
+
+
+# --- portal / cancel / resume -----------------------------------------------
+
+
+def test_portal_session_requires_customer() -> None:
+    from pmcursor.billing import create_portal_session
+
+    with pytest.raises(BillingError, match="no Stripe customer"):
+        create_portal_session(
+            "",
+            return_url="https://app.example.com/billing",
+            environ=_stripe_env(),
+        )
+
+
+def test_portal_session_returns_url() -> None:
+    from pmcursor.billing import create_portal_session
+
+    def http(
+        url: str, *, data: bytes, headers: dict[str, str], timeout: float
+    ) -> tuple[int, bytes]:
+        assert url.endswith("/billing_portal/sessions")
+        form = dict(
+            urllib.parse.unquote_plus(p).split("=", 1)
+            for p in data.decode().split("&")
+        )
+        assert form["customer"] == "cus_123"
+        assert form["return_url"] == "https://app.example.com/billing"
+        return 200, json.dumps(
+            {"url": "https://billing.stripe.com/session/xyz"}
+        ).encode()
+
+    url = create_portal_session(
+        "cus_123",
+        return_url="https://app.example.com/billing",
+        environ=_stripe_env(),
+        http=http,
+    )
+    assert url == "https://billing.stripe.com/session/xyz"
+
+
+def test_portal_session_rejects_non_https_return() -> None:
+    from pmcursor.billing import create_portal_session
+
+    with pytest.raises(BillingError, match="https"):
+        create_portal_session(
+            "cus_123",
+            return_url="http://app.example.com/billing",
+            environ=_stripe_env(),
+        )
+
+
+def test_set_cancel_at_period_end_posts_flag() -> None:
+    from pmcursor.billing import set_cancel_at_period_end
+
+    seen: dict[str, str] = {}
+
+    def http(
+        url: str, *, data: bytes, headers: dict[str, str], timeout: float
+    ) -> tuple[int, bytes]:
+        assert "/subscriptions/sub_123" in url
+        seen.update(
+            dict(
+                urllib.parse.unquote_plus(p).split("=", 1)
+                for p in data.decode().split("&")
+            )
+        )
+        return 200, json.dumps(
+            {"id": "sub_123", "cancel_at_period_end": True}
+        ).encode()
+
+    sub = set_cancel_at_period_end(
+        "sub_123", True, environ=_stripe_env(), http=http
+    )
+    assert seen["cancel_at_period_end"] == "true"
+    assert sub["cancel_at_period_end"] is True
+
+    seen.clear()
+
+    def http2(
+        url: str, *, data: bytes, headers: dict[str, str], timeout: float
+    ) -> tuple[int, bytes]:
+        seen.update(
+            dict(
+                urllib.parse.unquote_plus(p).split("=", 1)
+                for p in data.decode().split("&")
+            )
+        )
+        return 200, b'{"id": "sub_123", "cancel_at_period_end": false}'
+
+    set_cancel_at_period_end(
+        "sub_123", False, environ=_stripe_env(), http=http2
+    )
+    assert seen["cancel_at_period_end"] == "false"
+
+
+# --- effective quota ---------------------------------------------------------
+
+
+def test_effective_request_quota_override_wins(tmp_path: Path) -> None:
+    from pmcursor.billing import effective_request_quota
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    org = _billing_state(registry)
+    # Community plan quota applies when no explicit quota is set.
+    assert effective_request_quota(org) == 10_000
+    # Team plan raises the entitlement.
+    registry.set_plan("acme", "team")
+    org = _billing_state(registry)
+    assert effective_request_quota(org) == 100_000
+    # Explicit admin override beats the plan quota.
+    registry.set_monthly_quota("acme", 7)
+    org = _billing_state(registry)
+    assert effective_request_quota(org) == 7
+
+
+def test_effective_request_quota_enterprise_unlimited(tmp_path: Path) -> None:
+    from pmcursor.billing import effective_request_quota
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    registry.set_plan("acme", "enterprise")
+    assert effective_request_quota(_billing_state(registry)) == 0
+
+
+# --- API: portal / cancel / resume -------------------------------------------
+
+
+def _stripe_customer_org(tmp_path: Path) -> tuple[OrgRegistry, TestClient]:
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    registry.record_billing_state(
+        "acme",
+        plan="team",
+        plan_status="active",
+        stripe_customer_id="cus_123",
+        stripe_subscription_id="sub_123",
+    )
+    client = _client(tmp_path, registry)
+    return registry, client
+
+
+def test_portal_endpoint_unconfigured_503(tmp_path: Path) -> None:
+    _, client = _stripe_customer_org(tmp_path)
+    resp = client.post(
+        "/v1/billing/portal",
+        json={"return_url": "https://app.example.com/billing"},
+        headers=ADMIN,
+    )
+    assert resp.status_code == 503
+
+
+def test_portal_endpoint_requires_admin_and_customer(
+    tmp_path: Path,
+) -> None:
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    member_key = registry.issue_key("acme", label="ci")
+    client = _client(tmp_path, registry)
+    member = {"Authorization": f"Bearer {member_key}"}
+
+    old = os.environ.get("PMCURSOR_STRIPE_SECRET_KEY")
+    os.environ["PMCURSOR_STRIPE_SECRET_KEY"] = "sk_test_x"
+    try:
+        # Member key → 403 before any Stripe call.
+        resp = client.post(
+            "/v1/billing/portal",
+            json={
+                "return_url": "https://app.example.com/billing",
+                "org_id": "acme",
+            },
+            headers=member,
+        )
+        assert resp.status_code == 403
+        # Admin but org has no Stripe customer → 409.
+        resp = client.post(
+            "/v1/billing/portal",
+            json={
+                "return_url": "https://app.example.com/billing",
+                "org_id": "acme",
+            },
+            headers=ADMIN,
+        )
+        assert resp.status_code == 409
+        # Non-https return_url → 400.
+        resp = client.post(
+            "/v1/billing/portal",
+            json={
+                "return_url": "http://app.example.com/billing",
+                "org_id": "acme",
+            },
+            headers=ADMIN,
+        )
+        assert resp.status_code == 400
+    finally:
+        if old is None:
+            os.environ.pop("PMCURSOR_STRIPE_SECRET_KEY", None)
+        else:
+            os.environ["PMCURSOR_STRIPE_SECRET_KEY"] = old
+
+
+def test_portal_endpoint_success(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, client = _stripe_customer_org(tmp_path)
+    import api.server as server_mod
+
+    def fake_portal(
+        customer_id: str, *, return_url: str, **kwargs: object
+    ) -> str:
+        assert customer_id == "cus_123"
+        return "https://billing.stripe.com/session/xyz"
+
+    monkeypatch.setenv("PMCURSOR_STRIPE_SECRET_KEY", "sk_test_x")
+    monkeypatch.setattr(server_mod, "create_portal_session", fake_portal)
+    resp = client.post(
+        "/v1/billing/portal",
+        json={
+            "return_url": "https://app.example.com/billing",
+            "org_id": "acme",
+        },
+        headers=ADMIN,
+    )
+    assert resp.status_code == 200
+    assert resp.json()["portal_url"].startswith("https://billing.stripe.com")
+
+
+def test_cancel_and_resume_endpoints(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, client = _stripe_customer_org(tmp_path)
+    import api.server as server_mod
+
+    calls: list[tuple[str, bool]] = []
+
+    def fake_set_cancel(
+        subscription_id: str, cancel: bool, **kwargs: object
+    ) -> dict[str, object]:
+        calls.append((subscription_id, cancel))
+        return {"id": subscription_id, "cancel_at_period_end": cancel}
+
+    monkeypatch.setenv("PMCURSOR_STRIPE_SECRET_KEY", "sk_test_x")
+    monkeypatch.setattr(server_mod, "set_cancel_at_period_end", fake_set_cancel)
+    resp = client.post(
+        "/v1/billing/cancel", json={"org_id": "acme"}, headers=ADMIN
+    )
+    assert resp.status_code == 200
+    assert resp.json()["cancel_at_period_end"] is True
+    assert calls == [("sub_123", True)]
+
+    resp = client.post(
+        "/v1/billing/resume", json={"org_id": "acme"}, headers=ADMIN
+    )
+    assert resp.status_code == 200
+    assert resp.json()["cancel_at_period_end"] is False
+    assert calls[-1] == ("sub_123", False)
+
+
+def test_cancel_endpoint_requires_subscription(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+
+    old_key = os.environ.get("PMCURSOR_STRIPE_SECRET_KEY")
+    os.environ["PMCURSOR_STRIPE_SECRET_KEY"] = "sk_test_x"
+    try:
+        resp = client.post(
+            "/v1/billing/cancel", json={"org_id": "acme"}, headers=ADMIN
+        )
+        assert resp.status_code == 409
+    finally:
+        if old_key is None:
+            os.environ.pop("PMCURSOR_STRIPE_SECRET_KEY", None)
+        else:
+            os.environ["PMCURSOR_STRIPE_SECRET_KEY"] = old_key
+
+
+# --- plan-quota enforcement ---------------------------------------------------
+
+
+def test_plan_quota_enforced_when_billing_configured(tmp_path: Path) -> None:
+    """With Stripe configured and no explicit quota, the community plan's
+    10k monthly quota is the enforcement boundary."""
+    registry = _registry(tmp_path)
+    _, key = registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+
+    from pmcursor.tenancy import _usage_period
+
+    old = os.environ.get("PMCURSOR_STRIPE_SECRET_KEY")
+    os.environ["PMCURSOR_STRIPE_SECRET_KEY"] = "sk_test_x"
+    try:
+        # Park the org's counter at the community quota for this period —
+        # the next metered request assigns slot 10_001 and must 429.
+        org = _billing_state(registry)
+        registry._orgs["acme"] = org.model_copy(
+            update={
+                "usage_period": _usage_period(),
+                "usage_count": 10_000,
+            }
+        )
+        headers = {"Authorization": f"Bearer {key}"}
+        resp = client.get("/v1/billing/summary", headers=headers)
+        assert resp.status_code == 429
+        assert "quota" in resp.json()["detail"].lower()
+    finally:
+        if old is None:
+            os.environ.pop("PMCURSOR_STRIPE_SECRET_KEY", None)
+        else:
+            os.environ["PMCURSOR_STRIPE_SECRET_KEY"] = old
+
+
+def test_plan_quota_not_enforced_without_billing(tmp_path: Path) -> None:
+    """Self-hosted deployments without Stripe keep explicit-quota-only
+    enforcement — plan quotas don't apply."""
+    registry = _registry(tmp_path)
+    _, key = registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+
+    from pmcursor.tenancy import _usage_period
+
+    org = _billing_state(registry)
+    registry._orgs["acme"] = org.model_copy(
+        update={"usage_period": _usage_period(), "usage_count": 50_000}
+    )
+    headers = {"Authorization": f"Bearer {key}"}
+    resp = client.get("/v1/billing/summary", headers=headers)
+    assert resp.status_code == 200

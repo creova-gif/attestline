@@ -19,7 +19,7 @@ The site's job is to make a technical PM believe one thing: **every claim is cit
 | `8P-0` | Hero | Nav (Docs / Changelog / Compare / FAQ / GitHub). H1 `Spec. Verify. Ship.` Sub: "Index what your code declares. Audit every requirement against it. Cite evidence to the line." Live terminal card running a *real* `pmcursor drift` capture (labeled "actual output"). | Install command block |
 | `KU-0` | Features | 3 feature blocks: Contract indexing · Drift audit + citation check · Edge-case checklists. Plus the AI-honesty block: "Generated output is always labeled Generated — unverified." | See docs |
 | `15H-0` | How It Works | 4 steps mirroring README commands 1–4: `index` → `drift` → `fix-prd` → ship gate. Each step shows real flags (`--json`, `--sarif`). Diagram in instrumentation style, no illustration. | Run it locally |
-| `ZO-0` | Pricing | OSS free (MIT). **Team SaaS row marked "Planned — spec pricing $29–49/PM/mo, not yet available."** No fake checkout; no billing exists in repo (M-billing in flight). | Join waitlist (mailto/GitHub) |
+| `ZO-0` | Pricing | OSS free (MIT). Team $29/workspace/mo self-serve (Stripe Checkout + portal, cancel at period end); Enterprise custom. Community tier free. Billing shipped in M62 — page updated post-launch. | GitHub / workspace Billing view |
 | `OY-0` | Install & Footer | Command block: `pip install pmcursor` + `pmcursor index --repo . --json`. Trust signals: MIT, SARIF/Code Scanning, no telemetry in CLI. Footer: GitHub, docs, security policy. | Copy install |
 | `X0-0` | Docs | Left sidebar IA (§5), content pane, "On this page" rail. Light theme, `indigo-doc` citation links. | — |
 | `X1-0` | Changelog | Entries cite `[REQ-n]` + PR# — changelog *is* a verification artifact. Version badges mono. | — |

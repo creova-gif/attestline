@@ -4,6 +4,9 @@ All notable changes to PMCursor are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- M62: production billing flow — Team plan activated at $29/mo self-serve (Enterprise stays custom via sales); Stripe customer portal (`POST /v1/billing/portal`), period-end cancellation (`POST /v1/billing/cancel`) and resume (`POST /v1/billing/resume`); `customer.subscription.created/updated/deleted` webhooks mirror Stripe's authoritative status onto the org (`plan_status`, `cancel_at_period_end`, customer/subscription ids on all three org stores) and downgrade non-entitled statuses to `community`; plan quotas become real entitlements when billing is configured (explicit org quota still overrides); workspace gains a **Billing** view (plan cards, usage meter, upgrade → Stripe Checkout, manage → portal, cancel/resume with confirm). ADR-043.
+
 ## [0.5.0] - 2026-12-01
 
 [0.5.0]: https://github.com/creova-gif/pmcursor/compare/v0.4.0...v0.5.0

@@ -142,6 +142,7 @@ Configure provider-specific HMAC secrets as environment variables (via your secr
 | GitHub | `POST /v1/webhooks/github` | `PMCURSOR_WEBHOOK_SECRET` | `X-Hub-Signature-256` |
 | Linear | `POST /v1/webhooks/linear` | `PMCURSOR_LINEAR_WEBHOOK_SECRET` | `Linear-Signature` |
 | Jira | `POST /v1/webhooks/jira` | `PMCURSOR_JIRA_WEBHOOK_SECRET` | `X-Hub-Signature` |
+| Stripe | `POST /v1/billing/webhook` | `PMCURSOR_STRIPE_WEBHOOK_SECRET` | `Stripe-Signature` |
 
 - For **GitHub** and **Linear**, requests fail with HTTP `401` if the signature header does not match the configured secret.
 - For **Jira**, if `PMCURSOR_JIRA_WEBHOOK_SECRET` is set, requests are verified against `X-Hub-Signature`. If unset, the endpoint falls back to requiring `PMCURSOR_API_TOKEN` via `Authorization: Bearer <token>` or `X-PMCursor-Token`.
@@ -187,4 +188,64 @@ In a GitHub Actions workflow, upload `pmcursor-drift.sarif` with `github/codeql-
   uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: pmcursor-drift.sarif
+```
+
+---
+
+## 6. Billing (Stripe)
+
+Paid plans are sold through Stripe Checkout; the Community tier is free.
+Every billing write path fails closed — with no Stripe env configured,
+checkout/portal/cancel return `503` and webhooks return `503`, while
+reads (`/v1/billing/plans`, `/v1/billing/summary`) keep working.
+
+### Stripe setup
+
+1. In the Stripe Dashboard create one **Product** per sellable plan and a
+   recurring **Price** for Team — $29/month (`price_…`). Enterprise is
+   custom-priced via sales and has no self-serve checkout.
+2. Set environment variables:
+
+   | Variable | Value |
+   | --- | --- |
+   | `PMCURSOR_STRIPE_SECRET_KEY` | `sk_live_…` (or `sk_test_…`) |
+   | `PMCURSOR_STRIPE_WEBHOOK_SECRET` | `whsec_…` from step 3 |
+   | `PMCURSOR_STRIPE_PRICE_TEAM` | the Team price id (`price_…`) |
+
+3. Create a webhook endpoint pointing at
+   `https://<your-host>/v1/billing/webhook` subscribed to:
+   `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted`.
+   Copy its signing secret into `PMCURSOR_STRIPE_WEBHOOK_SECRET`.
+4. In Stripe → Settings → Billing → Customer portal, enable the portal
+   features you want subscribers to reach (payment methods, invoices,
+   cancel). `/v1/billing/portal` links straight into it.
+
+### How entitlement works
+
+- `checkout.session.completed` records the org's plan + Stripe
+  customer/subscription ids (from checkout metadata).
+- `customer.subscription.*` events are authoritative: `active`,
+  `trialing`, and `past_due` keep the paid plan; `unpaid`, `incomplete`,
+  `canceled`, and `deleted` downgrade the org to `community`. The raw
+  Stripe status and `cancel_at_period_end` are mirrored onto the org and
+  surfaced in `/v1/billing/summary` and the workspace Billing view.
+- Quota enforcement: an org's explicit `monthly_request_quota` > 0 wins;
+  otherwise the plan quota applies **only when Stripe is configured**
+  (community 10k, team 100k, enterprise unlimited requests/month).
+  Self-hosted deployments without `PMCURSOR_STRIPE_SECRET_KEY` keep
+  explicit-quota-only enforcement.
+- Cancellation is always at period end (`POST /v1/billing/cancel`);
+  `POST /v1/billing/resume` withdraws it. Benefits continue until Stripe
+  sends `customer.subscription.deleted`, which performs the downgrade.
+
+### Testing locally
+
+Use Stripe test mode + the Stripe CLI:
+
+```bash
+stripe listen --forward-to localhost:8000/v1/billing/webhook
+# copy the printed whsec_… into PMCURSOR_STRIPE_WEBHOOK_SECRET
+stripe trigger checkout.session.completed
+stripe trigger customer.subscription.updated
 ```

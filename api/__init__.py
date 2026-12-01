@@ -198,6 +198,8 @@ class OrgView(BaseModel):
     usage_count: int = 0
     monthly_request_quota: int = 0
     plan: str = "community"
+    plan_status: str = ""
+    cancel_at_period_end: bool = False
 
 
 class OrgListResponse(BaseModel):
@@ -462,6 +464,30 @@ class BillingCheckoutRequest(BaseModel):
 
 class BillingCheckoutResponse(BaseModel):
     checkout_url: str
+
+
+class BillingPortalRequest(BaseModel):
+    """Open the Stripe Billing Portal for an org's customer."""
+
+    return_url: str
+    org_id: str | None = None
+
+
+class BillingPortalResponse(BaseModel):
+    portal_url: str
+
+
+class BillingSubscriptionRequest(BaseModel):
+    """Cancel or resume an org's subscription at period end."""
+
+    org_id: str | None = None
+
+
+class BillingSubscriptionResponse(BaseModel):
+    """Acknowledgement — Stripe webhooks mirror the confirmed state."""
+
+    subscription_id: str
+    cancel_at_period_end: bool
 
 
 class BillingWebhookResponse(BaseModel):

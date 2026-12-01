@@ -302,6 +302,49 @@ export interface OrgView {
   usage_period: string;
   usage_count: number;
   monthly_request_quota: number;
+  plan: string;
+  plan_status: string;
+  cancel_at_period_end: boolean;
+}
+
+export interface BillingPlan {
+  id: string;
+  name: string;
+  description: string;
+  price_cents_monthly: number | null;
+  billing_status: "active" | "planned";
+  monthly_request_quota: number;
+  features: string[];
+}
+
+export interface BillingPlansResponse {
+  plans: BillingPlan[];
+}
+
+export interface BillingSummary {
+  org_id: string;
+  plan: BillingPlan;
+  usage_period: string;
+  usage_count: number;
+  monthly_request_quota: number;
+  plan_request_quota: number;
+  plan_status: string;
+  cancel_at_period_end: boolean;
+  has_stripe_customer: boolean;
+  has_stripe_subscription: boolean;
+}
+
+export interface BillingCheckoutResponse {
+  checkout_url: string;
+}
+
+export interface BillingPortalResponse {
+  portal_url: string;
+}
+
+export interface BillingSubscriptionResponse {
+  subscription_id: string;
+  cancel_at_period_end: boolean;
 }
 
 export interface OrgListResponse {

@@ -17,6 +17,7 @@ import type {
 import ApiAccessView from "@/components/ApiAccessView";
 import ArtifactsView from "@/components/ArtifactsView";
 import AuditLogView from "@/components/AuditLogView";
+import BillingView from "@/components/BillingView";
 import SignInView from "@/components/SignInView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
@@ -57,6 +58,7 @@ type View =
   | "audit-log"
   | "security"
   | "api-access"
+  | "billing"
   | "sign-in";
 
 function TurnstileMark() {
@@ -420,6 +422,13 @@ export default function Workspace() {
         <div className="nav-sec">Account</div>
         <button
           type="button"
+          className={`nav-item${view === "billing" ? " active" : ""}`}
+          onClick={() => setView("billing")}
+        >
+          Billing
+        </button>
+        <button
+          type="button"
           className={`nav-item${view === "sign-in" ? " active" : ""}`}
           onClick={() => setView("sign-in")}
         >
@@ -623,6 +632,9 @@ export default function Workspace() {
               active={view === "api-access"}
               onOpenSignIn={() => setView("sign-in")}
             />
+          </div>
+          <div style={{ display: view === "billing" ? "contents" : "none" }}>
+            <BillingView />
           </div>
           <div style={{ display: view === "sign-in" ? "contents" : "none" }}>
             <SignInView active={view === "sign-in"} />

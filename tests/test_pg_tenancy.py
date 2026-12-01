@@ -337,6 +337,33 @@ def test_pg_quota_and_metering(pg_store: PostgresOrgStore) -> None:
         pg_store.set_plan("quota-org", "Bad Plan")
     with pytest.raises(OrgRegistryError):
         pg_store.set_plan("ghost", "team")
+
+    # Billing webhook state round-trips through the Stripe linkage columns.
+    billed = pg_store.record_billing_state(
+        "quota-org",
+        plan="team",
+        plan_status="active",
+        stripe_customer_id="cus_pg",
+        stripe_subscription_id="sub_pg",
+        cancel_at_period_end=True,
+    )
+    assert billed.plan == "team"
+    assert billed.plan_status == "active"
+    assert billed.stripe_customer_id == "cus_pg"
+    assert billed.stripe_subscription_id == "sub_pg"
+    assert billed.cancel_at_period_end is True
+    reloaded = pg_store.get_org("quota-org")
+    assert reloaded is not None
+    assert reloaded.plan_status == "active"
+    assert reloaded.cancel_at_period_end is True
+    with pytest.raises(OrgRegistryError):
+        pg_store.record_billing_state(
+            "ghost",
+            plan="team",
+            plan_status="active",
+            stripe_customer_id="cus_x",
+            stripe_subscription_id="sub_x",
+        )
     pg_store.resolve_key(key, record_use=False)
     metered = pg_store.get_org("meter-org")
     assert metered is not None and metered.usage_count == 1
