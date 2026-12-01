@@ -32,6 +32,7 @@ from pmcursor.drift import (
 )
 from pmcursor.embeddings import default_embedder
 from pmcursor.eval_runner import run_eval_benchmark
+from pmcursor.experiments import compute_experiment
 from pmcursor.feature_flags import (
     audit_feature_flags_and_rollout,
     extract_feature_flags,
@@ -1696,6 +1697,48 @@ def main(argv: Sequence[str] | None = None) -> int:
                             + f"\t{r.verified_links}/{r.link_count} verified"
                         )
                         print(line)
+                return 0
+            if args.action == "experiment":
+                if not args.artifact_id:
+                    print(
+                        "Error: --artifact-id is required for experiment.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                eart = astore.get_artifact(org_id, args.artifact_id)
+                if eart is None:
+                    print(
+                        f"Error: artifact {args.artifact_id!r} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                emap: RepoMap | None = None
+                eroot: Path | None = None
+                if args.repo_root:
+                    eroot = Path(args.repo_root).resolve()
+                    if not eroot.is_dir():
+                        print(
+                            f"Error: repo root {args.repo_root!r} not found.",
+                            file=sys.stderr,
+                        )
+                        return 2
+                    emap = index_repository(eroot)
+                erep = compute_experiment(
+                    eart, repo_map=emap, repo_root=eroot
+                )
+                if args.json:
+                    print(json.dumps(erep.model_dump(mode="json"), indent=2))
+                else:
+                    print(
+                        f"{erep.artifact_id}\t{erep.status}\t"
+                        f"{erep.detail}"
+                    )
+                    for site in erep.flag_sites:
+                        print(f"  flag:{erep.flag_key}\t{site}")
+                    for m in erep.metrics_indexed:
+                        print(f"  metric:{m}\tindexed")
+                    for m in erep.metrics_missing:
+                        print(f"  metric:{m}\tnot-indexed")
                 return 0
             if args.action == "readiness":
                 if not args.artifact_id:

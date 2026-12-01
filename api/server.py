@@ -49,6 +49,7 @@ from api import (
     ChecklistRequest,
     DriftAuditRequest,
     EvidenceLinkView,
+    ExperimentReportResponse,
     FlagAuditRequest,
     GitHubManifestConversionRequest,
     GitHubWebhookPayload,
@@ -99,6 +100,7 @@ from pmcursor.audit_log import (
 from pmcursor.checklists import EdgeCaseChecklist, generate_edge_case_checklist
 from pmcursor.drift import check_spec_drift
 from pmcursor.embeddings import default_embedder
+from pmcursor.experiments import compute_experiment
 from pmcursor.feature_flags import (
     FlagAuditReport,
     audit_feature_flags_and_rollout,
@@ -1793,6 +1795,44 @@ def create_app(
             reverse=True,
         )
         return ArtifactScoresResponse(scores=scored)
+
+    @fastapi_app.get(
+        "/v1/artifacts/{artifact_id}/experiment",
+        response_model=ExperimentReportResponse,
+    )
+    def artifact_experiment_endpoint(
+        artifact_id: str,
+        repo_root: str | None = None,
+        org_id: str | None = None,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ExperimentReportResponse:
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        art = store.get_artifact(org, artifact_id)
+        if art is None:
+            raise HTTPException(status_code=404, detail="Artifact not found")
+        rmap: RepoMap | None = None
+        rpath: Path | None = None
+        if repo_root:
+            rpath = _resolve_allowed_repo_root(
+                repo_root, allowed_workspace_root, resolved, org_registry
+            )
+            rmap = cache.get_or_index(rpath, scope=org or "")
+        report = compute_experiment(art, repo_map=rmap, repo_root=rpath)
+        return ExperimentReportResponse(
+            artifact_id=report.artifact_id,
+            title=report.title,
+            kind=report.kind,
+            status=report.status,
+            flag_key=report.flag_key,
+            flag_sites=report.flag_sites,
+            metrics=report.metrics,
+            metrics_indexed=report.metrics_indexed,
+            metrics_missing=report.metrics_missing,
+            detail=report.detail,
+        )
 
     @fastapi_app.get(
         "/v1/artifacts/{artifact_id}/readiness",
