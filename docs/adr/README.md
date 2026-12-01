@@ -38,3 +38,4 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [031](031-decision-log.md) | Decision log — status lifecycle + supersession chains on `decision` artifacts; history preserved, `current` always trustworthy |
 | [032](032-keelway-handoff.md) | Keelway handoff — requirement artifacts become gated MCP tasks; Cedar/P-10 enforced gateway-side, trace-ID-correlated tape receipts |
 | [033](033-e2e-journey.md) | E2E journey — the full feedback→release chain as a deterministic CI test; the commercial-beta release gate |
+| [034](034-roadmap-view.md) | Roadmap view — horizon-grouped `roadmap_item` projection binding releases + resolved requirements, scored on read |

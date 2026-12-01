@@ -1076,6 +1076,45 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit the receipt as JSON",
     )
 
+    roadmap_parser = subparsers.add_parser(
+        "roadmap",
+        help="Show the org roadmap — horizon-grouped items with releases "
+        "and linked requirements.",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m pmcursor.cli roadmap --org-id acme\n"
+            "  python3 -m pmcursor.cli roadmap --org-id acme --product web --json"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    roadmap_parser.add_argument(
+        "--store",
+        default=None,
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
+        ".pmcursor/artifacts.json)",
+    )
+    roadmap_parser.add_argument(
+        "--backend",
+        choices=["file", "sqlite", "postgres"],
+        default=None,
+        help="Artifact store backend (default: env resolution)",
+    )
+    roadmap_parser.add_argument(
+        "--org-id",
+        default=None,
+        help="Owning organization id (default: PMCURSOR_ORG_ID or 'default')",
+    )
+    roadmap_parser.add_argument(
+        "--product",
+        default="",
+        help="Product/workspace slug filter",
+    )
+    roadmap_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the roadmap as JSON",
+    )
+
     audit_parser = subparsers.add_parser(
         "audit",
         help="Query the persisted audit log (PMCURSOR_AUDIT_LOG store).",

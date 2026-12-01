@@ -88,6 +88,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `PUT` | `/v1/orgs/{id}/github-orgs` | Admin | Atomically replace the org's GitHub-org SSO allowlist | `OrgView` (JSON) |
 | `PUT` | `/v1/orgs/{id}/quota` | Admin | Set the org's monthly metered-request quota (`0` = unlimited) | `OrgView` (JSON) |
 | `GET` | `/v1/prd/draft` | Token | Draft PRD markdown from the org artifact graph — per-kind sections with verified/inferred evidence citations; `product`/`org_id` filters, `use_llm` adds an LLM executive summary (deterministic fallback) | `PRDDraft` (JSON) |
+| `GET` | `/v1/roadmap` | Token | Roadmap view — `roadmap_item` artifacts grouped by horizon (`now`/`next`/`later`/`unscheduled`), each with bound `release` + resolved `requirement` targets, RICE score/missing factors, and verified-link counts; `product`/`org_id` filters | `RoadmapView` (JSON) |
 | `GET` | `/v1/artifacts` | Token | List the caller's org artifacts (`kind`, `product` filters; admin may pass `org_id`) — requires `PMCURSOR_ARTIFACT_STORE`/backend env or an org registry | `ArtifactListResponse` (JSON) |
 | `POST` | `/v1/artifacts` | Token | Create an artifact (`kind`, `title`, `body`, `product`, `attrs`, `links`; admin-only `org_id` field) | `ArtifactView` (JSON) |
 | `POST` | `/v1/artifacts/ingest` | Token | Batch-parse feedback (`format`: markdown/text/json/csv, `content`, `product`) into `source` artifacts; 422 on parse failure | `ArtifactIngestResponse` (JSON) |

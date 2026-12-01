@@ -69,6 +69,7 @@ from pmcursor.release_notes import (
     compute_scope_coverage,
     generate_release_notes_and_coverage,
 )
+from pmcursor.roadmap import compute_roadmap
 from pmcursor.sarif import drift_report_to_sarif
 from pmcursor.scoring import score_artifact
 from pmcursor.semantic_drift import (
@@ -2058,6 +2059,60 @@ def main(argv: Sequence[str] | None = None) -> int:
             if receipt.detail:
                 print(f"  {receipt.detail}")
         return 0 if receipt.status == "dispatched" else 1
+
+    if args.command == "roadmap":
+        art_backend = (
+            args.backend
+            or os.environ.get(ENV_ARTIFACT_BACKEND, "")
+            or os.environ.get(ENV_ORG_BACKEND, "")
+        ).strip().lower() or "file"
+        store_arg = (
+            args.store
+            if args.store is not None
+            else os.environ.get(ENV_ARTIFACT_STORE, "")
+        )
+        if not store_arg and art_backend == "postgres":
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
+                ENV_ORG_STORE, ""
+            )
+        store_path = (
+            store_arg
+            if art_backend == "postgres"
+            else Path(store_arg) if store_arg else None
+        )
+        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (
+            DEFAULT_ORG_ID
+        )
+        try:
+            astore = artifact_store_for_path(store_path, art_backend)
+        except ArtifactStoreError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        view = compute_roadmap(astore, org_id, product=args.product or "")
+        if args.json:
+            print(json.dumps(view.model_dump(mode="json"), indent=2))
+            return 0
+        print(f"{view.org_id}\titems={len(view.items)}\t{view.counts}")
+        for ritem in view.items:
+            rel = (
+                f" -> {ritem.release_title}"
+                if ritem.release_title
+                else ""
+            )
+            reqs = ", ".join(r.title for r in ritem.requirements)
+            score_txt = (
+                f"score={ritem.score}"
+                if ritem.score is not None
+                else "unscored"
+            )
+            print(
+                f"  [{ritem.horizon}] {ritem.artifact_id}\t{ritem.title}"
+                f"{rel}\t{score_txt}\tverified={ritem.verified_links}/"
+                f"{ritem.link_count}"
+            )
+            if reqs:
+                print(f"      reqs: {reqs}")
+        return 0
 
     return 2
 
