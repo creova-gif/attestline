@@ -97,6 +97,7 @@ from api import (
     SSOSessionResponse,
     SSOStatusResponse,
     SummarizeRequest,
+    TelemetryAuditRequest,
     TelemetryVerifyRequest,
     TicketAuditRequest,
     compute_pr_impact,
@@ -232,6 +233,10 @@ from pmcursor.sso import (
     verify_pre_session,
     verify_session,
     verify_state,
+)
+from pmcursor.telemetry_audit import (
+    TelemetryAuditReport,
+    audit_telemetry_alignment,
 )
 from pmcursor.telemetry_connectors import (
     ConnectorFetchError,
@@ -1563,6 +1568,21 @@ def create_app(
                 repo_map, [e.model_dump() for e in fetched.events]
             )
         return verify_telemetry_samples(repo_map, body.events or [])
+
+    @fastapi_app.post("/v1/telemetry/audit", response_model=TelemetryAuditReport)
+    def telemetry_audit_endpoint(
+        payload: TelemetryAuditRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> TelemetryAuditReport:
+        org_id = _require_auth(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        repo_path = _resolve_allowed_repo_root(
+            payload.repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        repo_map = cache.get_or_index(repo_path, scope=org_id or "")
+        return audit_telemetry_alignment(payload.prd_markdown, repo_map)
 
     @fastapi_app.get("/v1/github-app/manifest")
     def github_app_manifest_endpoint(

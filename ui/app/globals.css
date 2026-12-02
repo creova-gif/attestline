@@ -4363,3 +4363,74 @@ code.cite {
 .fa-foot .bad {
   color: var(--pmc-status-blocking);
 }
+
+/* Telemetry verification (Paper 2DM-0) */
+.tv-note {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pmc-text-muted);
+  margin: 0 0 8px;
+}
+
+.tv-props {
+  flex: 0 0 220px;
+  font-size: 10.5px;
+  color: var(--pmc-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fa-status.dim {
+  color: var(--pmc-text-muted);
+}
+
+.fa-foot .dim {
+  color: var(--pmc-text-muted);
+}
+
+.tv-cli {
+  margin-left: auto;
+  color: var(--pmc-text-muted);
+}
+
+.tv-samples {
+  margin-top: 16px;
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-lg);
+  background: var(--pmc-bg-surface);
+  overflow: hidden;
+}
+
+.tv-samples-toggle {
+  display: block;
+  width: 100%;
+  border: none;
+  background: var(--pmc-bg-raised);
+  color: var(--pmc-text-secondary);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+
+.tv-samples-toggle:hover {
+  color: var(--pmc-text-primary);
+}
+
+.tv-samples-body {
+  padding: 12px 16px 16px;
+}
+
+@media (max-width: 900px) {
+  .tv-props {
+    display: none;
+  }
+
+  .tv-cli {
+    display: none;
+  }
+}

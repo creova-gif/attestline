@@ -76,6 +76,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `POST` | `/v1/agent/run` | Token | Run an agentic workflow (`release-check` or `spec-review`) — ordered steps with per-step status plus a deterministic PM verdict | `AgentRunResult` (JSON) |
 | `POST` | `/v1/flags/audit` | Token | Audit PRD feature-flag declarations and rollout/rollback readiness | `FlagAuditReport` (JSON; `flags` carries per-call-site rows — `flag_key`, `provider`, `citation`, `declared_in_prd`) |
 | `POST` | `/v1/telemetry/verify` | Token | Verify observed runtime telemetry samples against indexed contracts (body: `events` XOR `source` + `limit`) | `TelemetryVerificationReport` (JSON) |
+| `POST` | `/v1/telemetry/audit` | Token | Static-index telemetry audit — PRD `` `telemetry:` `` declarations vs indexed emitters, per-event `aligned`/`mismatch`/`missing`/`undocumented` rows with citations | `TelemetryAuditReport` (JSON) |
 | `POST` | `/v1/index` | Token | Index a repository into a `RepoMap` (models, routes, telemetry, ADRs, indexed files) | `RepoMap` (JSON) |
 | `GET` | `/v1/repo/file` | Token | Read a UTF-8 text file inside an authorized repo root (`repo_root`, `path` query params); rejects traversal outside the root, >256KB files, and non-UTF-8 content | `{path, repo_root, content}` (JSON) |
 | `GET` | `/v1/github-app/manifest` | Token | Build a GitHub App creation manifest (`webhook_url` required) | manifest JSON |

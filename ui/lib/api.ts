@@ -30,6 +30,7 @@ import type {
   RepoFileResponse,
   RepoMap,
   ScopeCoverageDetail,
+  TelemetryAuditReport,
   TelemetryVerificationReport,
   TicketProvider,
   TicketSyncReport,
@@ -182,6 +183,13 @@ export function verifyTelemetry(args: {
   events: Record<string, unknown>[];
 }): Promise<TelemetryVerificationReport> {
   return postJson<TelemetryVerificationReport>("telemetry/verify", args);
+}
+
+export function runTelemetryAudit(args: {
+  prd_markdown: string;
+  repo_root: string;
+}): Promise<TelemetryAuditReport> {
+  return postJson<TelemetryAuditReport>("telemetry/audit", args);
 }
 
 export function summarizeDrift(args: {
