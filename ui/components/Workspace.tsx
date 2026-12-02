@@ -667,56 +667,53 @@ export default function Workspace() {
           }}
         >
           <div className="onboard" ref={onboardRef} tabIndex={-1}>
-            <h2 id="onboard-heading">Verify a spec in three steps</h2>
-            <p className="sub">
+            <p className="onb-eyebrow mono">FIRST RUN · SETUP</p>
+            <h2 id="onboard-heading" className="onb-title">
+              Verify your spec in <span className="signal">3 steps</span>
+            </h2>
+            <p className="onb-sub">
               PMCursor audits a spec against the contracts it finds in a
               repository — including whether its citations are real.
             </p>
 
-            <div className="onboard-step">
-              <span className="n">1</span>
-              <div>
-                <h3>Point at a repository</h3>
-                <p>
-                  Set <strong>Repo root</strong> in the rail — the API server
-                  indexes models, routes, telemetry, and ADRs from that path
-                  when an audit runs.
-                </p>
+            <div className="welcome-steps">
+              <div className="welcome-step">
+                <span className="welcome-num mono">01</span>
+                <span className="welcome-step-title">Connect repo</span>
+                <span className="welcome-step-sub">
+                  set Repo root in the rail
+                </span>
               </div>
-            </div>
-
-            <div className="onboard-step">
-              <span className="n">2</span>
-              <div>
-                <h3>Load a spec</h3>
-                <p>
-                  Edit the buffer in the Living PRD tab, or import a markdown
-                  file from disk — the buffer is sent to the API, not read
-                  from the repo.
-                </p>
-                <button
-                  type="button"
-                  className="btn ghost"
-                  onClick={() => fileRef.current?.click()}
-                >
-                  Import spec file…
-                </button>
+              <span className="welcome-arrow mono" aria-hidden="true">
+                →
+              </span>
+              <div className="welcome-step">
+                <span className="welcome-num mono">02</span>
+                <span className="welcome-step-title">Load a spec</span>
+                <span className="welcome-step-sub">
+                  Living PRD buffer or import .md
+                </span>
               </div>
-            </div>
-
-            <div className="onboard-step">
-              <span className="n">3</span>
-              <div>
-                <h3>Run the audit</h3>
-                <p>
-                  <strong>Run audit</strong> indexes the repo and reports
-                  drift, missing contracts, and fabricated citations. The
-                  VERIFY and RELEASE sections run the deeper checks.
-                </p>
+              <span className="welcome-arrow mono" aria-hidden="true">
+                →
+              </span>
+              <div className="welcome-step">
+                <span className="welcome-num mono">03</span>
+                <span className="welcome-step-title">Run the audit</span>
+                <span className="welcome-step-sub">
+                  drift report @ HEAD
+                </span>
               </div>
             </div>
 
             <div className="onboard-actions">
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => fileRef.current?.click()}
+              >
+                Import spec file…
+              </button>
               <button type="button" className="btn" onClick={dismissOnboard}>
                 Start verifying
               </button>

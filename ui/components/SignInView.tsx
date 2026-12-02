@@ -180,97 +180,218 @@ export default function SignInView({
   };
 
   return (
-    <section className="pane-spec" aria-labelledby="sign-in-heading">
-      <div className="pane-head">
-        <h2 id="sign-in-heading" className="sr-only">
-          Sign in
-        </h2>
-        <span className="tab on">Sign in</span>
-        <span className="meta-right">
-          {who ? `auth: ${who.auth}` : "loading…"}
-        </span>
-      </div>
+    <div className="signin">
+      <aside className="signin-brand" aria-hidden="true">
+        <div className="signin-brand-top">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/pmcursor-symbol.svg"
+            alt=""
+            width={20}
+            height={20}
+          />
+          <span className="signin-brand-name">pmcursor</span>
+          <span className="signin-brand-ver mono">CLI · API V1</span>
+        </div>
 
-      <div className="scroll">
-        {error ? (
-          <p className="error-banner" role="alert">
-            {error}
+        <div className="signin-brand-mid">
+          <p className="signin-eyebrow mono">Evidence-first delivery</p>
+          <h1 className="signin-display">
+            Spec.
+            <br />
+            <span className="signal">Verify.</span>
+            <br />
+            Ship.
+          </h1>
+          <p className="signin-lede">
+            PMCursor audits your spec against the repo — every claim cited to
+            file:line, every drift flagged before it ships.
           </p>
-        ) : null}
+        </div>
 
-        {who ? (
-          <div className="req">
-            <span className="rid">
-              {member ? (who.org_id ?? "org") : "deployment"}
-            </span>
+        <div className="signin-brand-bottom">
+          <div className="signin-audit mono">
+            <div className="signin-audit-head">
+              <span className="dot-r" />
+              <span className="dot-a" />
+              <span className="dot-g" />
+              <span className="signin-audit-tag">LOCAL AUDIT — NO ACCOUNT</span>
+            </div>
+            <div className="signin-audit-line">
+              <span className="signal">$</span> pmcursor index --repo .
+            </div>
+            <div className="signin-audit-sub">
+              contracts indexed · citations resolve against HEAD
+            </div>
+          </div>
+          <div className="signin-proof">
+            <div className="signin-proof-row">
+              <span className="signin-proof-mark ok">✓</span>
+              Citations verified against the repo index
+            </div>
+            <div className="signin-proof-row">
+              <span className="signin-proof-mark warn">Δ</span>
+              Drift surfaced before merge, not after release
+            </div>
+            <div className="signin-proof-row">
+              <span className="signin-proof-mark bad">×</span>
+              Fabricated evidence blocked at the PR gate
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div className="signin-main">
+        <div className="signin-card">
+          <div className="signin-card-head">
+            <h2 id="sign-in-heading">Sign in to PMCursor</h2>
             <p>
-              <span className="chip v">{who.auth}</span>{" "}
-              {who.role ? <span className="chip">{who.role}</span> : null}{" "}
-              {who.subject ? (
-                <span className="cite">{who.subject}</span>
-              ) : null}
+              Workspace evidence, org-scoped. Create a workspace or connect
+              with a key.
             </p>
-            <p className="field-note">
-              {member
-                ? who.auth === "sso"
-                  ? "Signed in with GitHub — a member-role session for this org. Sessions expire; sign in again to renew or switch orgs."
-                  : "Connected with an org API key — scoped to this org, stored in this browser only."
-                : "This session uses the deployment credential — org sign-in below scopes this browser to one organization."}
+          </div>
+
+          {error ? (
+            <p className="error-banner" role="alert">
+              {error}
             </p>
-            {member ? (
-              <div className="form-row">
-                {who.auth === "sso" && ssoAuthorizeUrl ? (
-                  <a
-                    className="btn ghost"
-                    href={ssoAuthorizeUrl}
-                    onClick={() => {
-                      try {
-                        window.sessionStorage.setItem(
-                          "pmcursor_sso_expect",
-                          "1",
-                        );
-                      } catch {
-                        // storage unavailable — callback will be ignored
-                      }
-                    }}
-                  >
-                    Switch organization
-                  </a>
-                ) : null}
-                <button
-                  type="button"
-                  className="btn ghost"
-                  disabled={busy}
-                  onClick={() => void signOut()}
-                >
-                  Sign out
-                </button>
+          ) : null}
+          {ssoNotice ? (
+            <p className="field-note" role="status">
+              {ssoNotice}
+            </p>
+          ) : null}
+          {signupNotice ? (
+            <p className="field-note" role="status">
+              {signupNotice}
+            </p>
+          ) : null}
+
+          {who ? (
+            <div className="signin-session">
+              <div className="signin-session-row">
+                <span className="rid">
+                  {member ? (who.org_id ?? "org") : "deployment"}
+                </span>
+                <span className={`chip ${member ? "v" : ""}`.trim()}>
+                  {who.auth}
+                </span>
+                {who.role ? <span className="chip">{who.role}</span> : null}
               </div>
-            ) : null}
-          </div>
-        ) : null}
+              <p className="field-note">
+                {member
+                  ? who.auth === "sso"
+                    ? "Signed in with GitHub — a member-role session for this org. Sessions expire; sign in again to renew or switch orgs."
+                    : "Connected with an org API key — scoped to this org, stored in this browser only."
+                  : "This session uses the deployment credential — org sign-in below scopes this browser to one organization."}
+              </p>
+              {member ? (
+                <div className="form-row">
+                  {who.auth === "sso" && ssoAuthorizeUrl ? (
+                    <a
+                      className="btn ghost"
+                      href={ssoAuthorizeUrl}
+                      onClick={() => {
+                        try {
+                          window.sessionStorage.setItem(
+                            "pmcursor_sso_expect",
+                            "1",
+                          );
+                        } catch {
+                          // storage unavailable — callback will be ignored
+                        }
+                      }}
+                    >
+                      Switch organization
+                    </a>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    disabled={busy}
+                    onClick={() => void signOut()}
+                  >
+                    Sign out
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
-        {keyStored && !member ? (
-          <div className="form-row">
-            <p className="field-note">
-              A stored credential is being sent but was not accepted — clear
-              it to sign in again.
-            </p>
-            <button
-              type="button"
-              className="btn ghost"
-              disabled={busy}
-              onClick={() => void signOut()}
+          {keyStored && !member ? (
+            <div className="form-row">
+              <p className="field-note">
+                A stored credential is being sent but was not accepted — clear
+                it to sign in again.
+              </p>
+              <button
+                type="button"
+                className="btn ghost"
+                disabled={busy}
+                onClick={() => void signOut()}
+              >
+                Disconnect
+              </button>
+            </div>
+          ) : null}
+
+          {ssoPreToken ? (
+            <div className="signin-field">
+              <label htmlFor="sso-org">Sign in — choose an organization</label>
+              <select
+                id="sso-org"
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.target.value) void onSelectSSOOrg(e.target.value);
+                }}
+              >
+                <option value="" disabled>
+                  Select org…
+                </option>
+                {ssoPreOrgs.map((orgId) => (
+                  <option key={orgId} value={orgId}>
+                    {orgId}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
+          {ssoAuthorizeUrl && !member ? (
+            <a
+              className="sso-btn"
+              href={ssoAuthorizeUrl}
+              onClick={() => {
+                // Mark this tab as expecting an SSO callback so a planted
+                // #sso_token fragment in a fresh tab is ignored.
+                try {
+                  window.sessionStorage.setItem("pmcursor_sso_expect", "1");
+                } catch {
+                  // storage unavailable — callback will be ignored; the
+                  // workspace shows a retry message for that case
+                }
+              }}
             >
-              Disconnect
-            </button>
-          </div>
-        ) : null}
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+                  fill="#F1F5EF"
+                />
+              </svg>
+              Continue with GitHub
+            </a>
+          ) : null}
 
-        <div className="form-row">
-          <label className="rail-field">
-            <span>Org key (pmk_…)</span>
+          <div className="signin-divider mono">
+            <span className="signin-divider-line" />
+            {ssoAuthorizeUrl ? "OR CONTINUE WITH KEY" : "CONTINUE WITH KEY"}
+            <span className="signin-divider-line" />
+          </div>
+
+          <div className="signin-field">
+            <label htmlFor="org-key">Org key (pmk_…)</label>
             <input
+              id="org-key"
               type="password"
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
@@ -281,101 +402,50 @@ export default function SignInView({
               }
               autoComplete="off"
             />
-          </label>
+          </div>
           <button
             type="button"
-            className="btn ghost"
+            className="btn"
             disabled={busy || !keyInput.trim()}
             onClick={() => void connectOrgKey()}
           >
             Connect
           </button>
-        </div>
-        <p className="field-note">
-          A connected key scopes this session to that org. Stored in this
-          browser only — never sent anywhere but the PMCursor API.
-        </p>
-
-        {!member ? (
-          <div className="form-row">
-            <label className="rail-field">
-              <span>New workspace</span>
-              <input
-                type="text"
-                value={workspaceName}
-                onChange={(e) => setWorkspaceName(e.target.value)}
-                placeholder="e.g. Acme Engineering"
-                autoComplete="organization"
-              />
-            </label>
-            <button
-              type="button"
-              className="btn"
-              disabled={busy || !workspaceName.trim()}
-              onClick={() => void createWorkspace()}
-            >
-              Create workspace
-            </button>
-          </div>
-        ) : null}
-        {signupNotice ? (
-          <p className="field-note" role="status">
-            {signupNotice}
+          <p className="field-note">
+            A connected key scopes this session to that org. Stored in this
+            browser only — never sent anywhere but the PMCursor API.
           </p>
-        ) : null}
 
-        {ssoAuthorizeUrl || ssoPreToken || ssoNotice ? (
-          <>
-            {ssoNotice ? (
-              <p className="field-note" role="status">
-                {ssoNotice}
-              </p>
-            ) : null}
-            {ssoPreToken ? (
-              <div className="form-row">
-                <label className="rail-field">
-                  <span>Sign in — choose an organization</span>
-                  <select
-                    defaultValue=""
-                    onChange={(e) => {
-                      if (e.target.value) void onSelectSSOOrg(e.target.value);
-                    }}
-                  >
-                    <option value="" disabled>
-                      Select org…
-                    </option>
-                    {ssoPreOrgs.map((orgId) => (
-                      <option key={orgId} value={orgId}>
-                        {orgId}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+          {!member ? (
+            <>
+              <div className="signin-divider mono">
+                <span className="signin-divider-line" />
+                NEW WORKSPACE
+                <span className="signin-divider-line" />
               </div>
-            ) : null}
-            {ssoAuthorizeUrl ? (
-              <p>
-                <a
-                  className="btn ghost"
-                  href={ssoAuthorizeUrl}
-                  onClick={() => {
-                    // Mark this tab as expecting an SSO callback so a planted
-                    // #sso_token fragment in a fresh tab is ignored.
-                    try {
-                      window.sessionStorage.setItem("pmcursor_sso_expect", "1");
-                    } catch {
-                      // storage unavailable — callback will be ignored; the
-                      // workspace shows a retry message for that case
-                    }
-                  }}
-                >
-                  Sign in with GitHub
-                </a>
-              </p>
-            ) : null}
-          </>
-        ) : null}
+              <div className="signin-field">
+                <label htmlFor="workspace-name">Workspace name</label>
+                <input
+                  id="workspace-name"
+                  type="text"
+                  value={workspaceName}
+                  onChange={(e) => setWorkspaceName(e.target.value)}
+                  placeholder="e.g. Acme Engineering"
+                  autoComplete="organization"
+                />
+              </div>
+              <button
+                type="button"
+                className="btn ghost"
+                disabled={busy || !workspaceName.trim()}
+                onClick={() => void createWorkspace()}
+              >
+                Create workspace
+              </button>
+            </>
+          ) : null}
+        </div>
       </div>
-    </section>
+    </div>
   );
 }
