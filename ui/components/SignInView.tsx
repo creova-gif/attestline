@@ -9,6 +9,7 @@ import {
   getWhoAmI,
   selectSSOOrg,
   setOrgKey,
+  signupWorkspace,
 } from "@/lib/api";
 import type { WhoAmI } from "@/lib/types";
 
@@ -29,6 +30,8 @@ export default function SignInView({
   const [ssoPreToken, setSsoPreToken] = useState("");
   const [ssoPreOrgs, setSsoPreOrgs] = useState<string[]>([]);
   const [ssoNotice, setSsoNotice] = useState<string | null>(null);
+  const [workspaceName, setWorkspaceName] = useState("");
+  const [signupNotice, setSignupNotice] = useState<string | null>(null);
   const latestRequest = useRef(0);
 
   const member = who?.auth === "org-key" || who?.auth === "sso";
@@ -122,6 +125,29 @@ export default function SignInView({
     setKeyStored(false);
     setWho(null);
     await load();
+  };
+
+  const createWorkspace = async () => {
+    const name = workspaceName.trim();
+    if (!name) return;
+    setBusy(true);
+    setError(null);
+    setSignupNotice(null);
+    try {
+      const created = await signupWorkspace({ name });
+      // The first admin key is returned exactly once — store it now.
+      setOrgKey(created.api_key);
+      setKeyStored(true);
+      setWorkspaceName("");
+      setSignupNotice(
+        `Workspace “${created.org.name}” created — your admin key is saved in this browser.`,
+      );
+      await load();
+    } catch (exc) {
+      setError(exc instanceof Error ? exc.message : String(exc));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const onSelectSSOOrg = async (orgId: string) => {
@@ -269,6 +295,34 @@ export default function SignInView({
           A connected key scopes this session to that org. Stored in this
           browser only — never sent anywhere but the PMCursor API.
         </p>
+
+        {!member ? (
+          <div className="form-row">
+            <label className="rail-field">
+              <span>New workspace</span>
+              <input
+                type="text"
+                value={workspaceName}
+                onChange={(e) => setWorkspaceName(e.target.value)}
+                placeholder="e.g. Acme Engineering"
+                autoComplete="organization"
+              />
+            </label>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || !workspaceName.trim()}
+              onClick={() => void createWorkspace()}
+            >
+              Create workspace
+            </button>
+          </div>
+        ) : null}
+        {signupNotice ? (
+          <p className="field-note" role="status">
+            {signupNotice}
+          </p>
+        ) : null}
 
         {ssoAuthorizeUrl || ssoPreToken || ssoNotice ? (
           <>

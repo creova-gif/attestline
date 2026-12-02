@@ -412,3 +412,20 @@ export interface ArtifactView {
 export interface ArtifactListResponse {
   artifacts: ArtifactView[];
 }
+
+export interface OnboardingStep {
+  key: string;
+  label: string;
+  done: boolean;
+  detail: string;
+  command: string;
+}
+
+export interface OnboardingStatus {
+  org_id: string;
+  steps: OnboardingStep[];
+  complete: number;
+  total: number;
+  next_step: string | null;
+  next_command: string;
+}

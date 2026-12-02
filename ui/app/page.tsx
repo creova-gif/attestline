@@ -38,12 +38,13 @@ export default function Page() {
     <main className="landing">
       <header className="landing-nav">
         <span className="brand">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="4" width="2.5" height="16" fill="#B9F76B" />
-            <rect x="8" y="7" width="13" height="2.5" fill="#F1F5EF" />
-            <rect x="8" y="14.5" width="13" height="2.5" fill="#F1F5EF" />
-          </svg>
-          pmcursor
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/pmcursor-lockup-horizontal.svg"
+            alt="PMCursor"
+            width={111}
+            height={18}
+          />
         </span>
         <Link className="btn" href="/workspace">
           Open workspace
@@ -103,7 +104,7 @@ export default function Page() {
           publish. Claude mode sends drift findings to Anthropic. Deterministic
           checks are labeled; LLM output is always marked ai-assisted.
         </p>
-        <p className="mono">pmcursor · ui 0.3.0 · api v1</p>
+        <p className="mono">pmcursor · ui 0.5.1 · api v1</p>
       </footer>
     </main>
   );

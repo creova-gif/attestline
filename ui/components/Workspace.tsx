@@ -22,6 +22,7 @@ import SignInView from "@/components/SignInView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
 import FederationView from "@/components/FederationView";
+import OnboardingView from "@/components/OnboardingView";
 import PublishView from "@/components/PublishView";
 import RepairView from "@/components/RepairView";
 import SecurityView from "@/components/SecurityView";
@@ -44,6 +45,7 @@ const DEFAULT_PRD = `# Order Service PRD
 
 type View =
   | "workspace"
+  | "onboarding"
   | "requirements"
   | "artifacts"
   | "readiness"
@@ -287,6 +289,13 @@ export default function Workspace() {
         </div>
 
         <div className="nav-sec">Workspace</div>
+        <button
+          type="button"
+          className={`nav-item${view === "onboarding" ? " active" : ""}`}
+          onClick={() => setView("onboarding")}
+        >
+          Onboarding
+        </button>
         <button
           type="button"
           className={`nav-item${view === "workspace" && specTab === "spec" ? " active" : ""}`}
@@ -549,6 +558,11 @@ export default function Workspace() {
           {/* All views stay mounted (display:contents/none) so per-view form
               state — publish drafts, ticket fields, diffs — survives
               navigation between surfaces. */}
+          <div
+            style={{ display: view === "onboarding" ? "contents" : "none" }}
+          >
+            <OnboardingView active={view === "onboarding"} />
+          </div>
           <div
             style={{ display: view === "workspace" ? "contents" : "none" }}
           >
