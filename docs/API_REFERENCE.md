@@ -80,6 +80,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `POST` | `/v1/github-app/manifest/conversions` | Token | Exchange an app-manifest `code` for app credentials | `GitHubAppCredentials` (JSON, sensitive) |
 | `POST` | `/v1/github-app/installations/{installation_id}/token` | Token | Mint an installation access token (requires `pmcursor[github-app]` + app env config) | `GitHubInstallationToken` (JSON) |
 | `GET` | `/v1/dashboard` | Token | Compute organization alignment summary (`repo_root`, `prd_path` query params) | `OrgDashboardSummary` (JSON) |
+| `GET` | `/v1/publish/providers` | Token | Report which publish providers have credentials configured | `PublishProvidersResponse` (JSON) |
 | `POST` | `/v1/publish` | Token | Publish a comment to a GitHub PR, Linear issue, or Jira issue | `PublishResult` (JSON) |
 | `POST` | `/v1/cache/clear` | Token | Clear all cached repository index entries | `application/json` |
 | `GET` | `/v1/orgs` | Admin | List all organizations (key material is never serialized — `key_id`/`label`/`role`/`revoked` only) | `OrgListResponse` (JSON) |

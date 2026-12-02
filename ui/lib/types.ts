@@ -254,6 +254,12 @@ export interface PublishResult {
   body_preview: string;
 }
 
+export interface PublishProvidersStatus {
+  github: boolean;
+  linear: boolean;
+  jira: boolean;
+}
+
 export interface AuditEvent {
   event: string;
   timestamp: string;

@@ -23,6 +23,7 @@ import type {
   OnboardingStatus,
   PMDriftSummary,
   PublishProvider,
+  PublishProvidersStatus,
   PublishResult,
   ReleaseNotesReport,
   RepoMap,
@@ -197,6 +198,10 @@ export function auditTicket(args: {
   repo_root: string;
 }): Promise<TicketSyncReport> {
   return postJson<TicketSyncReport>("tickets/audit", args);
+}
+
+export function getPublishProviders(): Promise<PublishProvidersStatus> {
+  return getJson<PublishProvidersStatus>("publish/providers");
 }
 
 export function publishRelease(args: {
