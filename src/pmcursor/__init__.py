@@ -115,7 +115,6 @@ from pmcursor.tickets import (
     audit_ticket_against_repo,
 )
 from pmcursor.workflows import (
-    WORKFLOW_NAMES,
     AgentRunResult,
     AgentStep,
     WorkflowName,
@@ -178,7 +177,6 @@ __all__ = [
     "TelemetryVerificationReport",
     "TicketProvider",
     "TicketSyncReport",
-    "WORKFLOW_NAMES",
     "WorkflowName",
     "audit_feature_flags_and_rollout",
     "audit_semantic_drift",
