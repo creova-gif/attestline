@@ -46,6 +46,7 @@ from api import (
     ArtifactUpdateRequest,
     ArtifactView,
     AuditLogResponse,
+    AuditRunsResponse,
     BillingCheckoutRequest,
     BillingCheckoutResponse,
     BillingPortalRequest,
@@ -210,6 +211,11 @@ from pmcursor.release_notes import (
     generate_release_notes_and_coverage,
 )
 from pmcursor.roadmap import RoadmapView, compute_roadmap
+from pmcursor.run_history import (
+    RunHistoryStore,
+    default_run_history_store,
+    record_from_drift_report,
+)
 from pmcursor.scoring import PriorityScore, score_artifact
 from pmcursor.semantic_drift import audit_semantic_drift
 from pmcursor.sso import (
@@ -841,12 +847,18 @@ def create_app(
     pr_failure_comments: bool | None = None,
     org_registry: OrgStore | None = None,
     audit_store: AuditStore | None = None,
+    run_history_store: RunHistoryStore | None = None,
     artifact_store: ArtifactStore | None = None,
     keelway_gateway: KeelwayGateway | None = None,
 ) -> FastAPI:
     """Create and configure the PMCursor FastAPI application."""
     resolved_audit_store = (
         audit_store if audit_store is not None else default_audit_store()
+    )
+    resolved_run_history_store = (
+        run_history_store
+        if run_history_store is not None
+        else default_run_history_store()
     )
     _configure_audit_log_handler(resolved_audit_store)
     fastapi_app = FastAPI(title="PMCursor API")
@@ -1217,12 +1229,27 @@ def create_app(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
         repo_map = cache.get_or_index(repo_path, scope=org_id or "")
-        return check_spec_drift(
+        report = check_spec_drift(
             body.prd_markdown,
             repo_map,
             prd_path=body.prd_path,
             repo_root=repo_path,
         )
+        # Persist a compact run summary for /v1/audit-runs. History is
+        # best-effort: a store failure must never fail the audit itself.
+        if resolved_run_history_store is not None:
+            try:
+                resolved_run_history_store.append(
+                    record_from_drift_report(
+                        report,
+                        org_id=org_id or "",
+                        repo_root=str(repo_path),
+                        prd_path=body.prd_path,
+                    )
+                )
+            except OSError:
+                logger.warning("run history append failed", exc_info=True)
+        return report
 
     @fastapi_app.post("/v1/fix-prd", response_model=FixPrdResult)
     def fix_prd_endpoint(
@@ -1590,6 +1617,24 @@ def create_app(
         # Reading the security log is itself an auditable event.
         _audit("audit_log_read", org_id=caller_org or "")
         return AuditLogResponse(configured=True, events=events)
+
+    @fastapi_app.get("/v1/audit-runs", response_model=AuditRunsResponse)
+    def audit_runs_endpoint(
+        limit: int = 100,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> AuditRunsResponse:
+        caller_org = _require_auth(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        if resolved_run_history_store is None:
+            return AuditRunsResponse(configured=False, runs=[])
+        # Tenant callers see only their own org's runs; admin/open mode sees all.
+        runs = resolved_run_history_store.query(
+            org_id=caller_org if caller_org is not None else None,
+            limit=max(1, min(limit, 500)),
+        )
+        return AuditRunsResponse(configured=True, runs=runs)
 
     @fastapi_app.get("/v1/dashboard", response_model=OrgDashboardSummary)
     def dashboard_endpoint(

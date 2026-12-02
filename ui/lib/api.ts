@@ -5,6 +5,7 @@ import type {
   ArtifactListResponse,
   ArtifactView,
   AuditLogResponse,
+  AuditRunsResponse,
   BillingCheckoutResponse,
   BillingPlansResponse,
   BillingPortalResponse,
@@ -234,6 +235,10 @@ export function getAuditLog(args: {
   if (args.since) params.set("since", args.since);
   if (args.limit) params.set("limit", String(args.limit));
   return getJson<AuditLogResponse>(`audit-log?${params.toString()}`);
+}
+
+export function getAuditRuns(limit = 100): Promise<AuditRunsResponse> {
+  return getJson<AuditRunsResponse>(`audit-runs?limit=${limit}`);
 }
 
 export function getWhoAmI(): Promise<WhoAmI> {

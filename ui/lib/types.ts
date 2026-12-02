@@ -283,6 +283,33 @@ export interface AuditLogResponse {
   events: AuditEvent[];
 }
 
+export type AuditRunStatus =
+  | "DONE"
+  | "DONE_WITH_CONCERNS"
+  | "BLOCKED"
+  | "NEEDS_CONTEXT";
+
+export interface AuditRunRecord {
+  timestamp: string;
+  org_id: string;
+  repo_root: string;
+  prd_path: string;
+  verifier: string;
+  status: AuditRunStatus;
+  score: number;
+  matched_contracts: number;
+  total_spec_contracts: number;
+  citations_checked: number;
+  fabricated_citations: number;
+  findings_total: number;
+  findings_critical: number;
+}
+
+export interface AuditRunsResponse {
+  configured: boolean;
+  runs: AuditRunRecord[];
+}
+
 export interface WhoAmI {
   authenticated: boolean;
   auth: "open" | "admin" | "org-key" | "sso";
