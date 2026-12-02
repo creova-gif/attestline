@@ -32,9 +32,9 @@ function KeyTable({
   return (
     <>
       {org.keys.map((key) => (
-        <div className="req" key={key.key_id}>
-          <span className="rid">{key.key_id}</span>
-          <p>
+        <div className="api-key" key={key.key_id}>
+          <span className="rid mono">{key.key_id}</span>
+          <span className="api-key-meta">
             <span className={`chip ${key.revoked ? "d" : "v"}`}>
               {key.revoked ? "revoked" : "active"}
             </span>{" "}
@@ -42,11 +42,11 @@ function KeyTable({
               {key.role}
             </span>{" "}
             {key.label ? <span className="cite">{key.label}</span> : null}
-          </p>
-          <p className="field-note">
+          </span>
+          <span className="api-key-usage field-note">
             issued {key.created_at}
             {key.last_used_at ? ` · last used ${key.last_used_at}` : ""}
-          </p>
+          </span>
           {admin && !key.revoked ? (
             <button
               type="button"
@@ -253,14 +253,14 @@ export default function ApiAccessView({
     });
 
   return (
-    <section className="pane-spec" aria-labelledby="api-access-heading">
+    <section className="pane-spec api-view" aria-labelledby="api-access-heading">
       <div className="pane-head">
         <h2 id="api-access-heading" className="sr-only">
           API access
         </h2>
         <span className="tab on">API access</span>
         <span className="meta-right">
-          {who ? `auth: ${who.auth}` : "loading…"}
+          API V1 · STABLE{who ? ` · ${who.auth}` : " · loading…"}
         </span>
       </div>
 
@@ -364,11 +364,13 @@ export default function ApiAccessView({
 
             {currentOrg ? (
               <>
-                <div className="score-strip">
-                  <span>
-                    {currentOrg.name} · {currentOrg.keys.length} keys ·{" "}
-                    {currentOrg.workspace_roots.length} roots ·{" "}
-                    {currentOrg.sso_members.length} sso members ·{" "}
+                <div className="dash-card">
+                  <span className="dash-eyebrow mono">
+                    API KEYS · {currentOrg.keys.length} active
+                  </span>
+                  <p className="field-note">
+                    {currentOrg.name} · {currentOrg.workspace_roots.length}{" "}
+                    roots · {currentOrg.sso_members.length} sso members ·{" "}
                     {currentOrg.usage_count} req
                     {currentOrg.monthly_request_quota > 0
                       ? `/${currentOrg.monthly_request_quota}`
@@ -376,11 +378,9 @@ export default function ApiAccessView({
                     {currentOrg.usage_period
                       ? ` (${currentOrg.usage_period})`
                       : ""}
-                  </span>
-                  <span className="mono">{currentOrg.org_id}</span>
-                </div>
-
-                <KeyTable
+                    <span className="mono"> · {currentOrg.org_id}</span>
+                  </p>
+                  <KeyTable
                   org={currentOrg}
                   admin={admin}
                   busy={busy}
@@ -393,14 +393,17 @@ export default function ApiAccessView({
                     })
                   }
                 />
+                </div>
 
-                <MemberTable org={currentOrg} />
+                <div className="dash-card">
+                  <span className="dash-eyebrow mono">MEMBERS</span>
+                  <MemberTable org={currentOrg} />
+                </div>
 
                 {currentOrg.workspace_roots.length > 0 ? (
-                  <div className="ev-card">
-                    <div className="ev-head">
-                      <span>Connected repositories</span>
-                    </div>
+                  <div className="dash-card">
+                    <span className="dash-eyebrow mono">REPOSITORIES</span>
+                    <div className="ev-card">
                     {currentOrg.workspace_roots.map((root) => (
                       <div className="ev-card" key={root}>
                         <div className="ev-head">
@@ -453,14 +456,17 @@ export default function ApiAccessView({
                         ) : null}
                       </div>
                     ))}
+                    </div>
                   </div>
                 ) : null}
 
                 {admin ? (
                   <>
-                    <div className="form-row">
-                      <label className="rail-field">
-                        <span>Issue key (label)</span>
+                    <div className="dash-card">
+                      <span className="dash-eyebrow mono">CREATE KEY</span>
+                      <div className="form-row">
+                        <label className="rail-field">
+                          <span>Key label</span>
                         <input
                           type="text"
                           value={keyLabel}
@@ -488,10 +494,15 @@ export default function ApiAccessView({
                       >
                         Issue key
                       </button>
+                      </div>
                     </div>
 
                     {deploymentAdmin ? (
                       <>
+                      <div className="dash-card">
+                        <span className="dash-eyebrow mono">
+                          WORKSPACE ROOTS
+                        </span>
                         <label className="rail-field">
                           <span>Workspace roots (one per line)</span>
                           <textarea
@@ -520,7 +531,10 @@ export default function ApiAccessView({
                         >
                           Save roots
                         </button>
+                      </div>
 
+                      <div className="dash-card">
+                        <span className="dash-eyebrow mono">GITHUB SSO</span>
                         <label className="rail-field">
                           <span>
                             GitHub SSO orgs (one slug per line)
@@ -550,6 +564,7 @@ export default function ApiAccessView({
                         >
                           Save GitHub orgs
                         </button>
+                      </div>
                       </>
                     ) : (
                       <p className="field-note">
@@ -558,6 +573,25 @@ export default function ApiAccessView({
                         change the tenant boundary.
                       </p>
                     )}
+
+                    <div className="dash-card">
+                      <span className="dash-eyebrow mono">REFERENCE</span>
+                      <p className="field-note">
+                        OpenAPI spec:{" "}
+                        <a
+                          className="dash-action"
+                          href="/api/pmcursor/v1/openapi.json"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          GET /v1/openapi.json ↗
+                        </a>
+                      </p>
+                      <p className="field-note">
+                        Self-hosted deployments expose the same REST surface
+                        locally via <span className="mono">pmcursor serve</span>.
+                      </p>
+                    </div>
                   </>
                 ) : null}
               </>
