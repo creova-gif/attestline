@@ -1988,3 +1988,46 @@ code.cite {
 .bill-plan .dash-action {
   margin-top: auto;
 }
+
+/* API access view — Paper "14 / API access" (64T-0) */
+.api-key {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.2fr) minmax(160px, 1.4fr) minmax(180px, 1.6fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--pmc-border-subtle, #f1f5ef14);
+}
+
+.api-key:last-child {
+  border-bottom: none;
+}
+
+.api-key .rid {
+  font-size: 12px;
+  color: var(--pmc-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.api-key-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.api-key-usage {
+  font-size: 11px;
+}
+
+@media (max-width: 860px) {
+  .api-key {
+    grid-template-columns: 1fr auto;
+  }
+  .api-key-usage {
+    grid-column: 1 / -1;
+  }
+}
