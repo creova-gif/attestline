@@ -1592,6 +1592,51 @@ def create_app(
     # so letting one mint or revoke keys would be privilege persistence.
     # Org keys get read-only access to their own org via /v1/orgs/me.
 
+    # Self-serve signup: unauthenticated org creation, throttled per client
+    # IP far below the global limiter so a scripted caller cannot mint
+    # unbounded orgs. Deployments that don't want open signup set
+    # PMCURSOR_SIGNUP_ENABLED=0.
+    signup_enabled = (
+        os.environ.get("PMCURSOR_SIGNUP_ENABLED", "1").strip().lower()
+        not in {"0", "false", "no"}
+    )
+    signup_limiter = _SlidingWindowRateLimiter(5, window_seconds=3600.0)
+
+    @fastapi_app.post(
+        "/v1/signup", response_model=OrgCreateResponse, status_code=201
+    )
+    def signup_endpoint(
+        payload: OrgCreateRequest,
+        request: WebhookRequest,
+    ) -> OrgCreateResponse:
+        if not signup_enabled:
+            raise HTTPException(status_code=404, detail="Signup is disabled")
+        registry = _require_org_registry(org_registry)
+        client_ip = _extract_client_ip(
+            request, trust_proxy=effective_trust_proxy
+        )
+        if not signup_limiter.allow(client_ip):
+            _audit("signup_rate_limited", org_id="", client_ip=client_ip)
+            raise HTTPException(
+                status_code=429,
+                detail="Too many signup attempts — try again later",
+                headers={"Retry-After": "3600"},
+            )
+        try:
+            org, api_key = registry.create_org(
+                payload.name, org_id=payload.org_id
+            )
+        except OrgRegistryError as exc:
+            detail = str(exc)
+            status = 409 if "already exists" in detail else 400
+            raise HTTPException(status_code=status, detail=detail) from exc
+        _audit(
+            "org_signup",
+            org_id=org.org_id,
+            client_ip=client_ip,
+        )
+        return OrgCreateResponse(org=_org_view(org), api_key=api_key)
+
     @fastapi_app.get("/v1/orgs", response_model=OrgListResponse)
     def list_orgs_endpoint(
         authorization: str = Header(default="", alias="Authorization"),

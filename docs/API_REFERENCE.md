@@ -83,6 +83,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 | `POST` | `/v1/cache/clear` | Token | Clear all cached repository index entries | `application/json` |
 | `GET` | `/v1/orgs` | Admin | List all organizations (key material is never serialized — `key_id`/`label`/`role`/`revoked` only) | `OrgListResponse` (JSON) |
 | `POST` | `/v1/orgs` | Admin | Create an org; returns the initial `admin`-role `pmk_` key exactly once | `OrgCreateResponse` (JSON, sensitive) |
+| `POST` | `/v1/signup` | None (public) | Self-serve org creation — same response as `POST /v1/orgs` but unauthenticated; throttled to 5/hour per client IP (429 + `Retry-After`), audit-logged as `org_signup`; requires an org registry and returns 404 when `PMCURSOR_SIGNUP_ENABLED=0` | `OrgCreateResponse` (JSON, sensitive) |
 | `GET` | `/v1/orgs/me` | Org key / SSO | The presenting org credential's own org view (read-only for `member`) | `OrgView` (JSON) |
 | `POST` | `/v1/orgs/{id}/keys` | Org admin | Issue a key for the org (`label`, `role` — org-admin keys only for their own org) | `OrgKeyIssueResponse` (JSON, sensitive) |
 | `POST` | `/v1/orgs/{id}/keys/{key_id}/revoke` | Org admin | Revoke a key on the org | `OrgView` (JSON) |

@@ -26,3 +26,4 @@ venv/
 .pmcursor/
 .coverage
 .coverage.*
+.vercel-tmp/

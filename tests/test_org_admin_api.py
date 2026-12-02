@@ -456,3 +456,46 @@ def test_sso_session_requests_meter_and_enforce(
     org = registry.get_org("acme")
     assert org is not None and org.usage_count == 3
 
+
+
+def test_public_signup_creates_org_and_key(tmp_path: Path) -> None:
+    client = _client(tmp_path, _registry(tmp_path))
+    resp = client.post("/v1/signup", json={"name": "New Workspace"})
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["org"]["org_id"] == "new-workspace"
+    assert body["api_key"].startswith("pmk_")
+
+    # The minted key authenticates as the new org's admin.
+    whoami = client.get(
+        "/v1/whoami",
+        headers={"Authorization": f"Bearer {body['api_key']}"},
+    )
+    assert whoami.status_code == 200
+    assert whoami.json()["org_id"] == "new-workspace"
+
+
+def test_public_signup_duplicate_and_invalid(tmp_path: Path) -> None:
+    client = _client(tmp_path, _registry(tmp_path))
+    assert client.post("/v1/signup", json={"name": "Acme"}).status_code == 201
+    dup = client.post("/v1/signup", json={"name": "Acme"})
+    assert dup.status_code == 409
+    bad = client.post("/v1/signup", json={"name": "!!!"})
+    assert bad.status_code == 400
+
+
+def test_public_signup_rate_limited_per_ip(tmp_path: Path) -> None:
+    client = _client(tmp_path, _registry(tmp_path))
+    for i in range(5):
+        resp = client.post("/v1/signup", json={"name": f"Org {i}"})
+        assert resp.status_code == 201
+    limited = client.post("/v1/signup", json={"name": "One Too Many"})
+    assert limited.status_code == 429
+
+
+def test_public_signup_disabled_by_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PMCURSOR_SIGNUP_ENABLED", "0")
+    client = _client(tmp_path, _registry(tmp_path))
+    assert client.post("/v1/signup", json={"name": "Nope"}).status_code == 404

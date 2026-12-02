@@ -18,6 +18,7 @@ import type {
   OrgKeyIssueResponse,
   OrgListResponse,
   OrgView,
+  OnboardingStatus,
   PMDriftSummary,
   PublishProvider,
   PublishResult,
@@ -237,6 +238,19 @@ export function createOrg(args: {
   org_id?: string;
 }): Promise<OrgCreateResponse> {
   return postJson<OrgCreateResponse>("orgs", args);
+}
+
+/** Self-serve signup — unauthenticated org creation. Returns the first
+ *  admin API key exactly once; the caller stores it immediately. */
+export function signupWorkspace(args: {
+  name: string;
+  org_id?: string;
+}): Promise<OrgCreateResponse> {
+  return postJson<OrgCreateResponse>("signup", args);
+}
+
+export function getOnboarding(): Promise<OnboardingStatus> {
+  return getJson<OnboardingStatus>("onboarding");
 }
 
 export function issueOrgKey(args: {

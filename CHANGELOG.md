@@ -4,6 +4,11 @@ All notable changes to PMCursor are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Self-serve signup: `POST /v1/signup` creates an org without admin credentials and returns the first `admin`-role `pmk_` key once — throttled to 5/hour per client IP, audit-logged (`org_signup`, `signup_rate_limited`), disable-able via `PMCURSOR_SIGNUP_ENABLED=0`. The workspace Sign-in view gains a "New workspace" form that stores the returned key immediately.
+- Workspace **Onboarding** view wired to `GET /v1/onboarding` — the nine-step evidence-chain checklist rendered as a progress bar + per-step cards with the exact `next_command` to run.
+- Brand assets from the Paper identity file shipped under `ui/public/brand/` (lockups, symbols, app icon); the landing header now uses the official horizontal lockup SVG.
+
 ## [0.5.1] - 2026-12-01
 
 [0.5.1]: https://github.com/creova-gif/pmcursor/compare/v0.5.0...v0.5.1
