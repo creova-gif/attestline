@@ -40,6 +40,7 @@ import AgentView from "@/components/AgentView";
 import TelemetryView from "@/components/TelemetryView";
 import VerificationHistoryView from "@/components/VerificationHistoryView";
 import EvidenceInspectorView from "@/components/EvidenceInspectorView";
+import ContractExplorerView from "@/components/ContractExplorerView";
 import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
@@ -63,6 +64,7 @@ type View =
   | "gate-checklist"
   | "scope-coverage"
   | "notes"
+  | "contracts"
   | "flags"
   | "telemetry"
   | "history"
@@ -286,6 +288,7 @@ export default function Workspace() {
     { label: "Evidence inspector", run: () => setView("evidence") },
     { label: "Edge cases", run: () => goSpec("checklist") },
     { label: "Artifacts", run: () => setView("artifacts") },
+    { label: "Contract explorer", run: () => setView("contracts") },
     { label: "Flag verification", run: () => setView("flags") },
     { label: "Telemetry verification", run: () => setView("telemetry") },
     { label: "Verification history", run: () => setView("history") },
@@ -442,6 +445,13 @@ export default function Workspace() {
         </button>
 
         <div className="nav-sec">Verify</div>
+        <button
+          type="button"
+          className={`nav-item${view === "contracts" ? " active" : ""}`}
+          onClick={() => setView("contracts")}
+        >
+          Contract explorer
+        </button>
         <button
           type="button"
           className={`nav-item${view === "flags" ? " active" : ""}`}
@@ -833,6 +843,9 @@ export default function Workspace() {
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
             />
+          </div>
+          <div style={{ display: view === "contracts" ? "contents" : "none" }}>
+            <ContractExplorerView repoRoot={repoRoot} repoMap={repoMap} />
           </div>
           <div style={{ display: view === "flags" ? "contents" : "none" }}>
             <FlagsView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
