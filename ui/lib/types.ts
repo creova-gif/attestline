@@ -310,6 +310,12 @@ export interface AuditRunsResponse {
   runs: AuditRunRecord[];
 }
 
+export interface RepoFileResponse {
+  path: string;
+  repo_root: string;
+  content: string;
+}
+
 export interface WhoAmI {
   authenticated: boolean;
   auth: "open" | "admin" | "org-key" | "sso";
