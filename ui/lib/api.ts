@@ -27,6 +27,7 @@ import type {
   PublishProvidersStatus,
   PublishResult,
   ReleaseNotesReport,
+  RepoFileResponse,
   RepoMap,
   ScopeCoverageDetail,
   TelemetryVerificationReport,
@@ -239,6 +240,14 @@ export function getAuditLog(args: {
 
 export function getAuditRuns(limit = 100): Promise<AuditRunsResponse> {
   return getJson<AuditRunsResponse>(`audit-runs?limit=${limit}`);
+}
+
+export function getRepoFile(args: {
+  repo_root: string;
+  path: string;
+}): Promise<RepoFileResponse> {
+  const params = new URLSearchParams(args);
+  return getJson<RepoFileResponse>(`repo/file?${params.toString()}`);
 }
 
 export function getWhoAmI(): Promise<WhoAmI> {

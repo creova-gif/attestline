@@ -380,3 +380,66 @@ def test_scope_coverage_returns_per_contract_items(tmp_path: Path) -> None:
     order = next(i for i in body["items"] if i["name"] == "Order")
     assert order["covered"] is True
     assert order["citation"].endswith(".py:3")
+
+
+def test_repo_file_returns_file_content(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+
+    response = client.get(
+        "/v1/repo/file",
+        params={"repo_root": str(repo_root), "path": "app/models.py"},
+        headers={"Authorization": "Bearer secret-token"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["path"] == "app/models.py"
+    assert "class Order" in body["content"]
+
+
+def test_repo_file_rejects_traversal(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+
+    response = client.get(
+        "/v1/repo/file",
+        params={"repo_root": str(repo_root), "path": "../outside.txt"},
+        headers={"Authorization": "Bearer secret-token"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_repo_file_missing_path_422_and_missing_file_404(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer secret-token"}
+
+    no_path = client.get(
+        "/v1/repo/file", params={"repo_root": str(repo_root)}, headers=headers
+    )
+    assert no_path.status_code == 422
+
+    missing = client.get(
+        "/v1/repo/file",
+        params={"repo_root": str(repo_root), "path": "app/nope.py"},
+        headers=headers,
+    )
+    assert missing.status_code == 404
+
+
+def test_repo_file_requires_auth(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+
+    response = client.get(
+        "/v1/repo/file",
+        params={"repo_root": str(repo_root), "path": "app/models.py"},
+    )
+
+    assert response.status_code == 401

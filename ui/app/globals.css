@@ -3630,3 +3630,164 @@ code.cite {
     padding-left: 14px;
   }
 }
+
+/* Evidence inspector (Paper OZ-0) */
+.evi-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.2fr);
+  gap: 16px;
+  padding: 16px;
+  align-items: start;
+}
+
+.evi-main {
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-lg);
+  background: var(--pmc-bg-surface);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.evi-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.evi-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pmc-text-primary);
+}
+
+.evi-message {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--pmc-text-primary);
+}
+
+.evi-remediation {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--pmc-text-secondary);
+}
+
+.evi-remediation .mono {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--pmc-azure);
+  margin-right: 6px;
+}
+
+.evi-provenance {
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-md);
+  background: var(--pmc-bg-raised);
+  padding: 10px 12px;
+  font-family: var(--pmc-font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--pmc-text-secondary);
+}
+
+.evi-provenance > div:first-child {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--pmc-text-muted);
+  margin-bottom: 4px;
+}
+
+.evi-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.evi-file {
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-lg);
+  background: var(--pmc-bg-surface);
+  overflow: hidden;
+  min-height: 200px;
+}
+
+.evi-file-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pmc-border-default);
+  background: var(--pmc-bg-raised);
+}
+
+.evi-file-path {
+  font-family: var(--pmc-font-mono);
+  font-size: 11px;
+  color: var(--pmc-azure);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.evi-file-meta {
+  font-family: var(--pmc-font-mono);
+  font-size: 9.5px;
+  color: var(--pmc-text-muted);
+  white-space: nowrap;
+}
+
+.evi-code {
+  max-height: 520px;
+  overflow: auto;
+  font-family: var(--pmc-font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.evi-code-line {
+  display: flex;
+  gap: 12px;
+  padding: 0 12px;
+  white-space: pre;
+}
+
+.evi-code-line:hover {
+  background: var(--pmc-bg-raised);
+}
+
+.evi-code-line.cited {
+  background: color-mix(in srgb, var(--pmc-status-verified) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--pmc-status-verified);
+}
+
+.evi-line-no {
+  flex: 0 0 44px;
+  text-align: right;
+  color: var(--pmc-text-muted);
+  user-select: none;
+}
+
+.evi-line-text {
+  flex: 1;
+  color: var(--pmc-text-primary);
+}
+
+.evi-cited-tag {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--pmc-status-verified);
+  align-self: center;
+}
+
+@media (max-width: 900px) {
+  .evi-grid {
+    grid-template-columns: 1fr;
+  }
+}

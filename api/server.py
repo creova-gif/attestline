@@ -266,6 +266,7 @@ else:
 MAX_REQUEST_BYTES = 2 * 1024 * 1024  # 2_097_152 bytes
 MAX_WEBHOOK_BYTES = MAX_REQUEST_BYTES
 
+MAX_REPO_FILE_BYTES = 256 * 1024
 logger = logging.getLogger(__name__)
 audit_logger = logging.getLogger("pmcursor.audit")
 
@@ -1217,6 +1218,43 @@ def create_app(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
         return cache.get_or_index(repo_path, scope=org_id or "")
+
+    @fastapi_app.get("/v1/repo/file")
+    def repo_file_endpoint(
+        repo_root: str = ".",
+        path: str = "",
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> dict[str, Any]:
+        """Read a text file inside an authorized repo root (evidence viewer)."""
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        repo_path = _resolve_allowed_repo_root(
+            repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        if not path:
+            raise HTTPException(status_code=422, detail="path is required")
+        target = (repo_path / path).resolve()
+        if not target.is_relative_to(repo_path) or target == repo_path:
+            raise HTTPException(
+                status_code=422, detail="path escapes the repository root"
+            )
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="file not found")
+        if target.stat().st_size > MAX_REPO_FILE_BYTES:
+            raise HTTPException(
+                status_code=413, detail="file exceeds the 256KB read limit"
+            )
+        try:
+            content = target.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(
+                status_code=415, detail="file is not valid UTF-8 text"
+            ) from exc
+        return {
+            "path": str(target.relative_to(repo_path)),
+            "repo_root": str(repo_path),
+            "content": content,
+        }
 
     @fastapi_app.post("/v1/drift/audit")
     def drift_audit(

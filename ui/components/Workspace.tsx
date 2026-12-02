@@ -39,6 +39,7 @@ import SummaryView from "@/components/SummaryView";
 import AgentView from "@/components/AgentView";
 import TelemetryView from "@/components/TelemetryView";
 import VerificationHistoryView from "@/components/VerificationHistoryView";
+import EvidenceInspectorView from "@/components/EvidenceInspectorView";
 import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
@@ -54,6 +55,7 @@ type View =
   | "dashboard"
   | "agent"
   | "workspace"
+  | "evidence"
   | "onboarding"
   | "requirements"
   | "artifacts"
@@ -281,6 +283,7 @@ export default function Workspace() {
     { label: "Living PRD", run: () => goSpec("spec") },
     { label: "Requirements", run: () => setView("requirements") },
     { label: "Drift findings", run: () => goSpec("findings") },
+    { label: "Evidence inspector", run: () => setView("evidence") },
     { label: "Edge cases", run: () => goSpec("checklist") },
     { label: "Artifacts", run: () => setView("artifacts") },
     { label: "Flag verification", run: () => setView("flags") },
@@ -412,6 +415,13 @@ export default function Workspace() {
           {findingCount > 0 ? (
             <span className="dot" aria-label={`${findingCount} open`} />
           ) : null}
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "evidence" ? " active" : ""}`}
+          onClick={() => setView("evidence")}
+        >
+          Evidence inspector
         </button>
         <button
           type="button"
@@ -787,6 +797,12 @@ export default function Workspace() {
                 pass no report until the audit matches the buffer. */}
             <RequirementsView
               prdMarkdown={prdMarkdown}
+              report={dirty ? null : report}
+            />
+          </div>
+          <div style={{ display: view === "evidence" ? "contents" : "none" }}>
+            <EvidenceInspectorView
+              repoRoot={repoRoot}
               report={dirty ? null : report}
             />
           </div>

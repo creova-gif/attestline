@@ -27,3 +27,4 @@ venv/
 .coverage
 .coverage.*
 .vercel-tmp/
+.vercel
