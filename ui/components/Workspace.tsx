@@ -31,6 +31,7 @@ import ScopeCoverageView from "@/components/ScopeCoverageView";
 import RepairView from "@/components/RepairView";
 import SecurityView from "@/components/SecurityView";
 import ReadinessView from "@/components/ReadinessView";
+import GateChecklistView from "@/components/GateChecklistView";
 import ReleaseNotesView from "@/components/ReleaseNotesView";
 import RequirementsView from "@/components/RequirementsView";
 import SpecPane, { type SpecTab } from "@/components/SpecPane";
@@ -56,6 +57,7 @@ type View =
   | "requirements"
   | "artifacts"
   | "readiness"
+  | "gate-checklist"
   | "scope-coverage"
   | "notes"
   | "flags"
@@ -286,6 +288,7 @@ export default function Workspace() {
     { label: "Ticket audit", run: () => setView("tickets") },
     { label: "PM summary", run: () => setView("summary") },
     { label: "Readiness", run: () => setView("readiness") },
+    { label: "Gate checklist", run: () => setView("gate-checklist") },
     { label: "Scope coverage", run: () => setView("scope-coverage") },
     { label: "Release notes", run: () => setView("notes") },
     { label: "Publish", run: () => setView("publish") },
@@ -476,6 +479,13 @@ export default function Workspace() {
           onClick={() => setView("readiness")}
         >
           Readiness
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "gate-checklist" ? " active" : ""}`}
+          onClick={() => setView("gate-checklist")}
+        >
+          Gate checklist
         </button>
         <button
           type="button"
@@ -779,6 +789,13 @@ export default function Workspace() {
               prdPath={prdPath}
               report={report}
               onOpenPublish={() => setView("publish")}
+            />
+          </div>
+          <div style={{ display: view === "gate-checklist" ? "contents" : "none" }}>
+            <GateChecklistView
+              repoRoot={repoRoot}
+              prdMarkdown={prdMarkdown}
+              report={dirty ? null : report}
             />
           </div>
           <div style={{ display: view === "scope-coverage" ? "contents" : "none" }}>
