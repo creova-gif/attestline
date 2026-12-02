@@ -745,7 +745,12 @@ export default function Workspace() {
             <ArtifactsView repoRoot={repoRoot} />
           </div>
           <div style={{ display: view === "readiness" ? "contents" : "none" }}>
-            <ReadinessView repoRoot={repoRoot} prdPath={prdPath} />
+            <ReadinessView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              report={report}
+              onOpenPublish={() => setView("publish")}
+            />
           </div>
           <div style={{ display: view === "notes" ? "contents" : "none" }}>
             <ReleaseNotesView

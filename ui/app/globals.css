@@ -2288,3 +2288,85 @@ code.cite {
 .find-sev.blocking { color: var(--pmc-status-blocking); }
 .find-sev.drift { color: var(--pmc-status-drift); }
 .find-sev.low { color: var(--pmc-text-muted); }
+
+/* Release readiness — Paper "14 / Release Readiness" (IY-0) */
+.ready-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ready-ship {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 28px;
+}
+
+.ready-ring {
+  width: 180px;
+  height: 180px;
+}
+
+.ready-ship-chip {
+  border: 1px solid var(--pmc-border-default);
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--pmc-text-muted);
+}
+
+.ready-ship-chip.bad {
+  border-color: rgba(255, 133, 133, 0.4);
+  color: var(--pmc-red-strong);
+}
+
+.ready-ship-chip.ok {
+  border-color: rgba(185, 247, 107, 0.4);
+  color: var(--pmc-signal);
+}
+
+.ready-gate {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--pmc-border-subtle, #f1f5ef0d);
+}
+
+.ready-gate:last-of-type {
+  border-bottom: none;
+}
+
+.ready-gate-mark {
+  flex-shrink: 0;
+  width: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--pmc-text-muted);
+  padding-top: 1px;
+}
+
+.ready-gate-mark.ok { color: var(--pmc-signal); }
+.ready-gate-mark.bad { color: var(--pmc-red-strong); }
+
+.ready-gate-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ready-gate-label {
+  font-size: 12px;
+  color: var(--pmc-text-secondary);
+}
+
+@media (max-width: 900px) {
+  .ready-grid {
+    grid-template-columns: 1fr;
+  }
+}
