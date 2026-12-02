@@ -13,6 +13,7 @@ import type {
   DriftReport,
   EdgeCaseChecklist,
   RepoMap,
+  WhoAmI,
 } from "@/lib/types";
 import ApiAccessView from "@/components/ApiAccessView";
 import ArtifactsView from "@/components/ArtifactsView";
@@ -23,6 +24,7 @@ import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
 import FederationView from "@/components/FederationView";
 import OnboardingView from "@/components/OnboardingView";
+import OrganizationsView from "@/components/OrganizationsView";
 import PublishView from "@/components/PublishView";
 import RepairView from "@/components/RepairView";
 import SecurityView from "@/components/SecurityView";
@@ -61,6 +63,7 @@ type View =
   | "security"
   | "api-access"
   | "billing"
+  | "organizations"
   | "sign-in";
 
 function TurnstileMark() {
@@ -96,10 +99,14 @@ export default function Workspace() {
   // Public deployments (PMCURSOR_UI_PUBLIC) send no deployment credential —
   // a 401 here means the browser must sign in before anything else works.
   const [authGate, setAuthGate] = useState(false);
+  const [who, setWho] = useState<WhoAmI | null>(null);
 
   useEffect(() => {
     getWhoAmI()
-      .then(() => setAuthGate(false))
+      .then((identity) => {
+        setWho(identity);
+        setAuthGate(false);
+      })
       .catch((exc) => {
         if (exc instanceof ApiError && exc.status === 401) {
           setAuthGate(true);
@@ -269,6 +276,9 @@ export default function Workspace() {
             onSignedIn={() => {
               setAuthGate(false);
               setView("sign-in");
+              void getWhoAmI()
+                .then(setWho)
+                .catch(() => setWho(null));
             }}
           />
         </div>
@@ -285,7 +295,12 @@ export default function Workspace() {
       <nav className="rail" aria-label="Workspace navigation">
         <div className="brand">
           <TurnstileMark />
-          pmcursor
+          <span className="brand-txt">
+            pmcursor
+            {who?.org_id ? (
+              <span className="brand-org mono">{who.org_id}</span>
+            ) : null}
+          </span>
         </div>
 
         <div className="nav-sec">Workspace</div>
@@ -429,6 +444,13 @@ export default function Workspace() {
         </button>
 
         <div className="nav-sec">Account</div>
+        <button
+          type="button"
+          className={`nav-item${view === "organizations" ? " active" : ""}`}
+          onClick={() => setView("organizations")}
+        >
+          Organizations
+        </button>
         <button
           type="button"
           className={`nav-item${view === "billing" ? " active" : ""}`}
@@ -645,6 +667,14 @@ export default function Workspace() {
             <ApiAccessView
               active={view === "api-access"}
               onOpenSignIn={() => setView("sign-in")}
+            />
+          </div>
+          <div
+            style={{ display: view === "organizations" ? "contents" : "none" }}
+          >
+            <OrganizationsView
+              active={view === "organizations"}
+              onNavigate={(v) => setView(v)}
             />
           </div>
           <div style={{ display: view === "billing" ? "contents" : "none" }}>
