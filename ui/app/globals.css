@@ -2370,3 +2370,145 @@ code.cite {
     grid-template-columns: 1fr;
   }
 }
+
+/* Release notes — Paper "14 / Release Notes" (R4-0) */
+.rn-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.rn-version {
+  width: 180px;
+}
+
+.rn-diff-label {
+  display: block;
+  font-family: var(--pmc-font-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pmc-text-muted);
+  margin-bottom: 6px;
+}
+
+.rn-diff {
+  margin-bottom: 16px;
+}
+
+.rn-export {
+  border-color: rgba(185, 247, 107, 0.4);
+  color: var(--pmc-signal);
+  font-size: 11px;
+  padding: 4px 12px;
+}
+
+.rn-doc {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rn-title {
+  font-family: var(--pmc-font-display, inherit);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pmc-text-primary);
+  margin: 0;
+}
+
+.rn-meta {
+  font-size: 10.5px;
+  color: var(--pmc-text-muted);
+  margin: 0;
+}
+
+.rn-chips {
+  display: flex;
+  gap: 8px;
+}
+
+.rn-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rn-line {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--pmc-text-secondary);
+}
+
+.rn-mark {
+  flex-shrink: 0;
+  width: 14px;
+  text-align: center;
+  font-size: 11px;
+  padding-top: 2px;
+}
+
+.rn-mark.ok { color: var(--pmc-signal); }
+.rn-mark.warn { color: var(--pmc-amber); }
+
+.rn-line-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.rn-cite {
+  color: var(--pmc-azure);
+  font-size: 11px;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
+.rn-generated {
+  background: rgba(196, 181, 253, 0.05);
+  border: 1px solid rgba(196, 181, 253, 0.28);
+  border-radius: 5px;
+  padding: 14px 16px;
+}
+
+.rn-generated-eyebrow {
+  font-size: 10px;
+  color: var(--pmc-lavender);
+  margin-bottom: 6px;
+}
+
+.rn-generated-body {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--pmc-text-secondary);
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.rn-generated-note {
+  font-size: 11px;
+  color: var(--pmc-text-muted);
+  margin: 8px 0 0;
+}
+
+.rn-citations {
+  border-top: 1px solid var(--pmc-border-subtle, #f1f5ef0d);
+  padding-top: 10px;
+}
+
+.rn-citations-label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--pmc-text-muted);
+  margin-bottom: 6px;
+}
+
+.rn-citation {
+  font-size: 10.5px;
+  color: var(--pmc-text-muted);
+  line-height: 1.8;
+}
