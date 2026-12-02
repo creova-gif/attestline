@@ -2127,3 +2127,116 @@ code.cite {
 .req.blocking .rid {
   color: var(--pmc-status-blocking);
 }
+
+/* Requirements — Paper "14 / Requirements" (R3-0) table treatment */
+.req-counts {
+  display: flex;
+  gap: 10px;
+}
+
+.req-count {
+  font-family: var(--pmc-font-mono);
+  font-size: 10.5px;
+}
+
+.req-count.verified { color: var(--pmc-signal); }
+.req-count.drift { color: var(--pmc-status-drift); }
+.req-count.blocking { color: var(--pmc-status-blocking); }
+
+.req-table {
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-md);
+  background: var(--pmc-bg-surface);
+  overflow: hidden;
+}
+
+.req-row {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) 130px 150px 90px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--pmc-border-subtle, #f1f5ef0d);
+  font-size: 12px;
+}
+
+.req-row:last-of-type {
+  border-bottom: none;
+}
+
+.req-head {
+  padding-block: 8px;
+  border-bottom-color: var(--pmc-border-default);
+}
+
+.req-head span {
+  font-family: var(--pmc-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pmc-text-muted);
+}
+
+.req-id {
+  color: var(--pmc-text-primary);
+  font-size: 11px;
+}
+
+.req-text {
+  color: var(--pmc-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.req-section {
+  color: var(--pmc-text-muted);
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.req-cite {
+  color: var(--pmc-azure);
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.req-more {
+  color: var(--pmc-text-muted);
+}
+
+.req-state-col {
+  text-align: right;
+}
+
+.req-state {
+  text-align: right;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--pmc-text-muted);
+}
+
+.req-state.verified { color: var(--pmc-signal); }
+.req-state.drift { color: var(--pmc-status-drift); }
+.req-state.blocking { color: var(--pmc-status-blocking); }
+
+.req-row.drift { background: rgba(255, 180, 84, 0.04); }
+.req-row.blocking { background: rgba(255, 107, 107, 0.05); }
+
+.req-foot {
+  padding: 8px 12px 10px;
+}
+
+@media (max-width: 900px) {
+  .req-row {
+    grid-template-columns: 70px minmax(0, 1fr) 80px;
+  }
+  .req-section,
+  .req-cite {
+    display: none;
+  }
+}

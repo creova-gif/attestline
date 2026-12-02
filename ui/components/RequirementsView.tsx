@@ -101,29 +101,13 @@ export default function RequirementsView({
   report: DriftReport | null;
 }) {
   const reqs = useMemo(() => parseRequirements(prdMarkdown), [prdMarkdown]);
-  const verified = report
-    ? reqs.filter((r) => reqStatus(r, report).chip === "v").length
-    : 0;
-  const drift = report
-    ? reqs.filter(
-        (r) =>
-          reqStatus(r, report).chip === "b" ||
-          reqStatus(r, report).chip === "d",
-      ).length
-    : 0;
-
-  const sections = useMemo(() => {
-    const order: string[] = [];
-    const map = new Map<string, Requirement[]>();
-    for (const r of reqs) {
-      if (!map.has(r.section)) {
-        map.set(r.section, []);
-        order.push(r.section);
-      }
-      map.get(r.section)!.push(r);
-    }
-    return order.map((s) => ({ name: s, items: map.get(s)! }));
-  }, [reqs]);
+  const statuses = useMemo(
+    () => reqs.map((r) => reqStatus(r, report)),
+    [reqs, report],
+  );
+  const verified = statuses.filter((s) => s.chip === "v").length;
+  const drift = statuses.filter((s) => s.chip === "d").length;
+  const blocking = statuses.filter((s) => s.chip === "b").length;
 
   return (
     <section className="pane-spec" aria-labelledby="reqs-heading">
@@ -132,8 +116,16 @@ export default function RequirementsView({
           Requirements
         </h2>
         <span className="tab on">Requirements</span>
-        <span className="meta-right">
-          {reqs.length} parsed from editor buffer
+        <span className="meta-right req-counts">
+          {report ? (
+            <>
+              <span className="req-count verified">{verified} verified</span>
+              <span className="req-count drift">{drift} drift</span>
+              <span className="req-count blocking">{blocking} blocking</span>
+            </>
+          ) : (
+            `${reqs.length} parsed from editor buffer`
+          )}
         </span>
       </div>
 
@@ -143,49 +135,69 @@ export default function RequirementsView({
           from the last drift audit — run an audit to verify them.
         </p>
 
-        {report ? (
-          <div className="score-strip">
-            <span>{reqs.length} requirements</span>
-            <span className="chip v">{verified} verified</span>
-            <span className="chip b">{drift} with findings</span>
-          </div>
-        ) : null}
-
         {reqs.length === 0 ? (
           <p className="empty-note">
             No bullet requirements found in the spec. Add `- ` items under
             headings in the Living PRD.
           </p>
         ) : (
-          sections.map((sec) => (
-            <div key={sec.name}>
-              <h3 className="section-title">{sec.name}</h3>
-              {sec.items.map((req) => {
-                const status = reqStatus(req, report);
-                const cardClass =
-                  status.chip === "b"
-                    ? "req blocking"
-                    : status.chip === "d"
-                      ? "req drift"
-                      : "req";
-                return (
-                  <div className={cardClass} key={req.id}>
-                    <span className="rid">
-                      {req.id} · {status.label}
-                    </span>
-                    <p>
-                      {req.text}{" "}
-                      {req.citations.map((c) => (
-                        <code className="cite" key={c}>
-                          {c}
-                        </code>
-                      ))}
-                    </p>
-                  </div>
-                );
-              })}
+          <div className="req-table" role="table" aria-label="Requirements">
+            <div className="req-row req-head" role="row">
+              <span role="columnheader">ID</span>
+              <span role="columnheader">Statement</span>
+              <span role="columnheader">Section</span>
+              <span role="columnheader">Citation</span>
+              <span role="columnheader" className="req-state-col">
+                State
+              </span>
             </div>
-          ))
+            {reqs.map((req, i) => {
+              const status = statuses[i];
+              const stateClass =
+                status.chip === "b"
+                  ? "blocking"
+                  : status.chip === "d"
+                    ? "drift"
+                    : status.chip === "v"
+                      ? "verified"
+                      : "";
+              return (
+                <div
+                  className={`req-row${stateClass ? ` ${stateClass}` : ""}`}
+                  role="row"
+                  key={req.id}
+                >
+                  <span className="req-id mono" role="cell">
+                    {req.id}
+                  </span>
+                  <span className="req-text" role="cell">
+                    {req.text}
+                  </span>
+                  <span className="req-section mono" role="cell">
+                    {req.section}
+                  </span>
+                  <span className="req-cite mono" role="cell">
+                    {req.citations.length > 0
+                      ? req.citations[0]
+                      : "—"}
+                    {req.citations.length > 1 ? (
+                      <span className="req-more"> +{req.citations.length - 1}</span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={`req-state mono ${stateClass}`}
+                    role="cell"
+                  >
+                    {status.label.toUpperCase()}
+                  </span>
+                </div>
+              );
+            })}
+            <p className="field-note req-foot">
+              showing {reqs.length} of {reqs.length}
+              {report ? " · statuses from last audit" : " · run an audit to verify"}
+            </p>
+          </div>
         )}
       </div>
     </section>
