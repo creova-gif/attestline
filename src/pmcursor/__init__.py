@@ -123,7 +123,6 @@ from pmcursor.workflows import (
 )
 
 __all__ = [
-    "WORKFLOW_NAMES",
     "ADRContract",
     "AgentRunResult",
     "AgentStep",
@@ -179,6 +178,7 @@ __all__ = [
     "TelemetryVerificationReport",
     "TicketProvider",
     "TicketSyncReport",
+    "WORKFLOW_NAMES",
     "WorkflowName",
     "audit_feature_flags_and_rollout",
     "audit_semantic_drift",
