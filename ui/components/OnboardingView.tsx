@@ -12,17 +12,15 @@ function StepRow({
   step: OnboardingStatus["steps"][number];
 }) {
   return (
-    <li className={`onboard-item${step.done ? " done" : ""}`}>
-      <span className="onboard-num" aria-hidden="true">
+    <li className={`onb-step${step.done ? " done" : ""}`}>
+      <span className="onb-num mono" aria-hidden="true">
         {step.done ? "✓" : String(index + 1).padStart(2, "0")}
       </span>
-      <div className="onboard-body">
-        <p className="onboard-label">{step.label}</p>
-        {step.detail ? (
-          <p className="onboard-detail mono">{step.detail}</p>
-        ) : null}
+      <div className="onb-body">
+        <p className="onb-label">{step.label}</p>
+        {step.detail ? <p className="onb-detail mono">{step.detail}</p> : null}
         {!step.done && step.command ? (
-          <p className="onboard-cmd mono">
+          <p className="onb-cmd mono">
             <span className="term-prompt">$</span> {step.command}
           </p>
         ) : null}
@@ -74,7 +72,7 @@ export default function OnboardingView({ active }: { active: boolean }) {
         </span>
       </div>
 
-      <div className="scroll">
+      <div className="scroll onb-scroll">
         {error ? (
           <p className="error-banner" role="alert">
             {error}
@@ -82,36 +80,49 @@ export default function OnboardingView({ active }: { active: boolean }) {
         ) : null}
 
         {status ? (
-          <>
-            <div className="req">
-              <span className="rid">{status.org_id}</span>
-              <p>
-                The evidence chain, end to end — each step is computed from
-                real artifacts in your org, nothing asserted that isn&apos;t
-                there.
+          <div className="onb-card">
+            <div className="onb-head">
+              <p className="onb-eyebrow mono">
+                GETTING STARTED · {status.org_id.toUpperCase()}
               </p>
-              <div
-                className="progress-track"
-                role="progressbar"
-                aria-valuenow={pct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <div className="progress-fill" style={{ width: `${pct}%` }} />
-              </div>
-              <p className="field-note">
-                {status.complete === status.total
-                  ? "All steps complete — your org's evidence chain is live."
-                  : `Next: ${status.next_step ?? "—"}`}
+              <h2 className="onb-title">
+                Your evidence chain,{" "}
+                <span className="signal">end to end.</span>
+              </h2>
+              <p className="onb-sub">
+                Every step is computed from real artifacts in your org —
+                nothing asserted that isn&apos;t there.
               </p>
             </div>
 
-            <ol className="onboard-list">
+            <div
+              className="onb-progress"
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Onboarding progress"
+            >
+              <div
+                className="onb-progress-fill"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <div className="onb-progress-meta mono">
+              <span>
+                {status.complete === status.total
+                  ? "All steps complete — your org's evidence chain is live."
+                  : `next — ${status.next_step ?? "—"}`}
+              </span>
+              <span className="signal">{pct}%</span>
+            </div>
+
+            <ol className="onb-list">
               {status.steps.map((step, i) => (
                 <StepRow key={step.key} index={i} step={step} />
               ))}
             </ol>
-          </>
+          </div>
         ) : (
           <p className="field-note">
             {loading ? "Loading onboarding status…" : "No data yet."}
