@@ -69,18 +69,19 @@ function PlanCard({
 }) {
   const purchasable = plan.billing_status === "active" && plan.id !== "community";
   return (
-    <div className="ev-card">
-      <div className="ev-head">
-        <span className="mono">{plan.name}</span>
-        <span className={`chip ${current ? "v" : ""}`}>
-          {current ? "current" : plan.billing_status}
+    <div className={`dash-card bill-plan${current ? " current" : ""}`}>
+      <div className="dash-card-head">
+        <span className="bill-plan-name">{plan.name}</span>
+        {current ? <span className="chip v">current</span> : null}
+      </div>
+      <div className="bill-plan-price mono">
+        {formatPrice(plan)}
+        <span className="bill-plan-quota">
+          {formatQuota(plan.monthly_request_quota)}
         </span>
       </div>
-      <p className="field-note">
-        {formatPrice(plan)} · {formatQuota(plan.monthly_request_quota)}
-      </p>
-      <p>{plan.description}</p>
-      <ul>
+      <p className="field-note">{plan.description}</p>
+      <ul className="bill-plan-features">
         {plan.features.map((feature) => (
           <li key={feature} className="field-note">
             {feature}
@@ -90,7 +91,7 @@ function PlanCard({
       {current ? null : purchasable ? (
         <button
           type="button"
-          className="btn"
+          className="dash-action primary"
           disabled={busy}
           onClick={() => onUpgrade(plan.id)}
         >
@@ -98,7 +99,7 @@ function PlanCard({
         </button>
       ) : plan.billing_status === "planned" ? (
         <a
-          className="btn ghost"
+          className="dash-action"
           href="https://github.com/creova-gif/pmcursor"
           target="_blank"
           rel="noreferrer"
@@ -238,126 +239,144 @@ export default function BillingView() {
         {!summary ? (
           <p className="empty-note">Loading billing…</p>
         ) : (
-          <>
-            <div className="score-strip">
-              <span className="chip v">{summary.plan.name}</span>{" "}
-              <span className={`chip ${statusTone(summary)}`}>
-                {statusLabel(summary)}
-              </span>{" "}
-              <span className="cite">
-                {formatPrice(summary.plan)} ·{" "}
-                {summary.usage_count.toLocaleString()} requests this period
-                {usagePct !== null ? ` (${usagePct}%)` : ""}
-              </span>
-            </div>
-            {usagePct !== null ? (
-              <div
-                className="score-strip"
-                role="progressbar"
-                aria-valuenow={usagePct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Monthly request quota usage"
-              >
+          <div className="dash-grid">
+            <div className="dash-col-main">
+              <div className="dash-card">
+                <div className="dash-card-head">
+                  <span className="dash-eyebrow mono">CURRENT PLAN</span>
+                  <span className={`chip ${statusTone(summary)}`}>
+                    {statusLabel(summary)}
+                  </span>
+                </div>
+                <div className="bill-current">
+                  <span className="bill-plan-name">{summary.plan.name}</span>
+                  <span className="bill-plan-price mono">
+                    {formatPrice(summary.plan)}
+                  </span>
+                </div>
+                <p className="field-note">{summary.plan.description}</p>
                 <div
-                  style={{
-                    width: `${usagePct}%`,
-                    height: 6,
-                    background: "var(--accent, #6c8cff)",
-                    borderRadius: 3,
-                  }}
-                />
+                  className="dash-bar"
+                  role="progressbar"
+                  aria-valuenow={usagePct ?? 0}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Monthly request quota usage"
+                >
+                  <div
+                    className="dash-bar-fill"
+                    style={{
+                      width: `${usagePct ?? 0}%`,
+                      background:
+                        usagePct !== null && usagePct >= 90
+                          ? "var(--pmc-red-strong)"
+                          : "var(--pmc-signal)",
+                    }}
+                  />
+                </div>
+                <div className="dash-legend">
+                  <span className="mono">requests this period</span>
+                  <span className="dash-legend-count mono">
+                    {summary.usage_count.toLocaleString()}
+                    {effectiveQuota > 0
+                      ? ` / ${effectiveQuota.toLocaleString()}`
+                      : ""}
+                    {usagePct !== null ? ` (${usagePct}%)` : ""}
+                  </span>
+                </div>
+                {summary.cancel_at_period_end ? (
+                  <p className="error-banner" role="status">
+                    Your subscription cancels at the end of the current
+                    billing period. Resume any time before then to keep{" "}
+                    {summary.plan.name}.
+                  </p>
+                ) : null}
+                {summary.plan_status === "past_due" ? (
+                  <p className="error-banner" role="alert">
+                    Your last payment failed — update your payment method in
+                    the billing portal to avoid losing {summary.plan.name}.
+                  </p>
+                ) : null}
               </div>
-            ) : null}
-            {summary.cancel_at_period_end ? (
-              <p className="error-banner" role="status">
-                Your subscription cancels at the end of the current
-                billing period. Resume any time before then to keep{" "}
-                {summary.plan.name}.
-              </p>
-            ) : null}
-            {summary.plan_status === "past_due" ? (
-              <p className="error-banner" role="alert">
-                Your last payment failed — update your payment method in
-                the billing portal to avoid losing {summary.plan.name}.
-              </p>
-            ) : null}
 
-            <h3 className="section-title">Plans</h3>
-            <div className="score-strip" style={{ display: "block" }}>
-              {plans.map((plan) => (
-                <PlanCard
-                  key={plan.id}
-                  plan={plan}
-                  current={summary.plan.id === plan.id}
-                  busy={busy !== null}
-                  onUpgrade={(id) => void checkout(id)}
-                />
-              ))}
-            </div>
-
-            {summary.has_stripe_customer ? (
-              <>
-                <h3 className="section-title">Manage</h3>
-                <div className="score-strip">
-                  <button
-                    type="button"
-                    className="btn ghost"
-                    disabled={busy !== null}
-                    onClick={() => void portal()}
-                  >
-                    Manage billing &amp; invoices
-                  </button>
-                  {summary.has_stripe_subscription &&
-                  !summary.cancel_at_period_end ? (
-                    confirmCancel ? (
-                      <>
-                        <span className="field-note">
-                          Cancel at period end? You keep{" "}
-                          {summary.plan.name} until then.
-                        </span>
-                        <button
-                          type="button"
-                          className="btn"
-                          disabled={busy !== null}
-                          onClick={() => void subscriptionAction("cancel")}
-                        >
-                          Confirm cancel
-                        </button>
-                        <button
-                          type="button"
-                          className="btn ghost"
-                          disabled={busy !== null}
-                          onClick={() => setConfirmCancel(false)}
-                        >
-                          Keep plan
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn ghost"
-                        disabled={busy !== null}
-                        onClick={() => setConfirmCancel(true)}
-                      >
-                        Cancel subscription
-                      </button>
-                    )
-                  ) : null}
-                  {summary.cancel_at_period_end ? (
+              {summary.has_stripe_customer ? (
+                <div className="dash-card">
+                  <span className="dash-eyebrow mono">MANAGE</span>
+                  <div className="form-row">
                     <button
                       type="button"
-                      className="btn"
+                      className="dash-action"
                       disabled={busy !== null}
-                      onClick={() => void subscriptionAction("resume")}
+                      onClick={() => void portal()}
                     >
-                      Resume subscription
+                      Manage billing &amp; invoices
                     </button>
-                  ) : null}
+                    {summary.has_stripe_subscription &&
+                    !summary.cancel_at_period_end ? (
+                      confirmCancel ? (
+                        <>
+                          <span className="field-note">
+                            Cancel at period end? You keep {summary.plan.name}{" "}
+                            until then.
+                          </span>
+                          <button
+                            type="button"
+                            className="dash-action primary"
+                            disabled={busy !== null}
+                            onClick={() => void subscriptionAction("cancel")}
+                          >
+                            Confirm cancel
+                          </button>
+                          <button
+                            type="button"
+                            className="dash-action"
+                            disabled={busy !== null}
+                            onClick={() => setConfirmCancel(false)}
+                          >
+                            Keep plan
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="dash-action"
+                          disabled={busy !== null}
+                          onClick={() => setConfirmCancel(true)}
+                        >
+                          Cancel subscription
+                        </button>
+                      )
+                    ) : null}
+                    {summary.cancel_at_period_end ? (
+                      <button
+                        type="button"
+                        className="dash-action primary"
+                        disabled={busy !== null}
+                        onClick={() => void subscriptionAction("resume")}
+                      >
+                        Resume subscription
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
-              </>
-            ) : null}
-          </>
+              ) : null}
+            </div>
+
+            <div className="dash-col-side">
+              <div className="dash-card">
+                <span className="dash-eyebrow mono">PLANS</span>
+                {plans.map((plan) => (
+                  <PlanCard
+                    key={plan.id}
+                    plan={plan}
+                    current={summary.plan.id === plan.id}
+                    busy={busy !== null}
+                    onUpgrade={(id) => void checkout(id)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </section>
