@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type {
   DriftFinding,
   DriftReport,
@@ -100,6 +100,27 @@ export default function SpecPane({
       )
     : [];
 
+  type FindingFilter = "all" | "blocking" | "drift" | "low";
+  const [findingFilter, setFindingFilter] = useState<FindingFilter>("all");
+
+  const filterMatch = (finding: DriftFinding): boolean => {
+    if (findingFilter === "all") return true;
+    if (findingFilter === "blocking") return finding.severity === "critical";
+    if (findingFilter === "drift")
+      return finding.severity === "high" || finding.severity === "medium";
+    return finding.severity === "low";
+  };
+
+  const visibleFindings = findings.filter(filterMatch);
+  const filterCounts: Record<FindingFilter, number> = {
+    all: findings.length,
+    blocking: findings.filter((f) => f.severity === "critical").length,
+    drift: findings.filter(
+      (f) => f.severity === "high" || f.severity === "medium",
+    ).length,
+    low: findings.filter((f) => f.severity === "low").length,
+  };
+
   return (
     <section className="pane-spec" aria-labelledby="prd-pane-heading">
       <div className="pane-head">
@@ -172,29 +193,68 @@ export default function SpecPane({
               No drift findings — spec and code agree.
             </p>
           ) : (
-            findings.map((finding, index) => (
-              <div
-                className={reqClass(finding.severity)}
-                key={`${finding.spec_reference}-${index}`}
-              >
-                <span className="rid">
-                  {finding.severity} · {finding.category.replace(/_/g, " ")} ·{" "}
-                  {finding.spec_reference}
-                </span>
-                <p>
-                  {finding.message}
-                  {finding.code_citation ? (
-                    <>
-                      {" "}
-                      <code className={citeClass(finding)}>
-                        {finding.code_citation}
-                      </code>
-                    </>
-                  ) : null}
-                </p>
-                <span className="remediation">{finding.remediation}</span>
+            <>
+              <div className="find-filter" role="tablist" aria-label="Filter findings">
+                {(
+                  [
+                    ["all", "ALL"],
+                    ["blocking", "BLOCKING"],
+                    ["drift", "DRIFT"],
+                    ["low", "LOW"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={findingFilter === key}
+                    className={`find-chip${findingFilter === key ? " on" : ""}`}
+                    onClick={() => setFindingFilter(key)}
+                  >
+                    {label} · {filterCounts[key]}
+                  </button>
+                ))}
+                <span className="find-sort">sort: severity ↓</span>
               </div>
-            ))
+              {visibleFindings.length === 0 ? (
+                <p className="empty-note">
+                  No {findingFilter} findings.
+                </p>
+              ) : (
+                visibleFindings.map((finding, index) => (
+                  <div
+                    className={reqClass(finding.severity)}
+                    key={`${finding.spec_reference}-${index}`}
+                  >
+                    <span className="rid">
+                      <span
+                        className={`find-sev ${finding.severity === "critical" ? "blocking" : finding.severity === "low" ? "low" : "drift"}`}
+                      >
+                        {finding.severity === "critical"
+                          ? "BLOCKING"
+                          : finding.severity === "low"
+                            ? "LOW"
+                            : "DRIFT"}
+                      </span>{" "}
+                      {finding.category.replace(/_/g, " ")} ·{" "}
+                      {finding.spec_reference}
+                    </span>
+                    <p>
+                      {finding.message}
+                      {finding.code_citation ? (
+                        <>
+                          {" "}
+                          <code className={citeClass(finding)}>
+                            {finding.code_citation}
+                          </code>
+                        </>
+                      ) : null}
+                    </p>
+                    <span className="remediation">{finding.remediation}</span>
+                  </div>
+                ))
+              )}
+            </>
           )
         ) : null}
 
