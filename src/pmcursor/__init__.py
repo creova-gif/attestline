@@ -75,8 +75,11 @@ from pmcursor.publisher import (
 from pmcursor.release_notes import (
     ReleaseNotesEntry,
     ReleaseNotesReport,
+    ScopeCoverageDetail,
+    ScopeCoverageItem,
     ScopeCoverageReport,
     compute_scope_coverage,
+    compute_scope_coverage_detail,
     generate_release_notes_and_coverage,
 )
 from pmcursor.sarif import drift_report_to_sarif
@@ -166,6 +169,8 @@ __all__ = [
     "RepoMap",
     "RouteContract",
     "SQLiteOrgRegistry",
+    "ScopeCoverageDetail",
+    "ScopeCoverageItem",
     "ScopeCoverageReport",
     "SemanticEvalResult",
     "SpecAlignmentScore",
@@ -184,6 +189,7 @@ __all__ = [
     "build_app_manifest",
     "check_spec_drift",
     "compute_scope_coverage",
+    "compute_scope_coverage_detail",
     "default_github_app",
     "default_llm_client",
     "default_org_registry",

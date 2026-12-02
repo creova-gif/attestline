@@ -110,6 +110,11 @@ class ReleaseNotesRequest(BaseModel):
     version: str = "Unreleased"
 
 
+class ScopeCoverageRequest(BaseModel):
+    prd_markdown: str
+    repo_root: str = "."
+
+
 class FlagAuditRequest(BaseModel):
     prd_markdown: str
     repo_root: str = "."

@@ -168,6 +168,17 @@ export interface ScopeCoverageReport {
   uncovered_adrs: string[];
 }
 
+export interface ScopeCoverageItem {
+  contract_kind: "model" | "route" | "telemetry" | "adr";
+  name: string;
+  citation: string;
+  covered: boolean;
+}
+
+export interface ScopeCoverageDetail extends ScopeCoverageReport {
+  items: ScopeCoverageItem[];
+}
+
 export interface ReleaseNotesEntry {
   contract_kind: "model" | "route" | "telemetry" | "adr";
   name: string;
