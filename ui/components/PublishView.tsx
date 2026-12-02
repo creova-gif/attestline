@@ -1,8 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { publishRelease } from "@/lib/api";
-import type { PublishProvider, PublishResult } from "@/lib/types";
+import { useCallback, useEffect, useState } from "react";
+import { getPublishProviders, publishRelease } from "@/lib/api";
+import type {
+  DriftReport,
+  PublishProvider,
+  PublishProvidersStatus,
+  PublishResult,
+} from "@/lib/types";
 
 const TARGET_HINT: Record<PublishProvider, string> = {
   github: "owner/repo#pr_number",
@@ -10,36 +15,179 @@ const TARGET_HINT: Record<PublishProvider, string> = {
   jira: "issue key, e.g. PROJ-456",
 };
 
-export default function PublishView() {
-  const [provider, setProvider] = useState<PublishProvider>("github");
-  const [target, setTarget] = useState("");
+const PROVIDER_LABEL: Record<PublishProvider, string> = {
+  github: "GitHub",
+  linear: "Linear",
+  jira: "Jira",
+};
+
+interface DestinationCardProps {
+  provider: PublishProvider;
+  configured: boolean | null;
+  target: string;
+  onTarget: (value: string) => void;
+  jiraBaseUrl: string;
+  onJiraBaseUrl: (value: string) => void;
+  body: string;
+  result: PublishResult | null;
+  busy: boolean;
+  error: string | null;
+  onRun: (dryRun: boolean) => void;
+}
+
+function DestinationCard({
+  provider,
+  configured,
+  target,
+  onTarget,
+  jiraBaseUrl,
+  onJiraBaseUrl,
+  body,
+  result,
+  busy,
+  error,
+  onRun,
+}: DestinationCardProps) {
+  const preview = body.trim() === "" ? "(empty comment body)" : body;
+  return (
+    <div className={`pub-card${provider === "github" ? " pub-card-wide" : ""}`}>
+      <div className="pub-card-head">
+        <span className="pub-provider">{PROVIDER_LABEL[provider]}</span>
+        <span className="pub-target-hint mono">{TARGET_HINT[provider]}</span>
+        <span className="pub-card-spacer" />
+        {configured === null ? (
+          <span className="chip u">status…</span>
+        ) : configured ? (
+          <span className="chip v">✓ connected</span>
+        ) : (
+          <span className="chip">not configured</span>
+        )}
+      </div>
+
+      <label className="rail-field">
+        Target
+        <input
+          type="text"
+          value={target}
+          onChange={(e) => onTarget(e.target.value)}
+          placeholder={TARGET_HINT[provider]}
+        />
+      </label>
+      {provider === "jira" ? (
+        <label className="rail-field">
+          Jira base URL
+          <input
+            type="text"
+            value={jiraBaseUrl}
+            onChange={(e) => onJiraBaseUrl(e.target.value)}
+            placeholder="https://org.atlassian.net"
+          />
+        </label>
+      ) : null}
+
+      <div className="pub-preview">
+        <span className="pub-preview-label">COMMENT PREVIEW</span>
+        <p className="pub-preview-body">{preview}</p>
+      </div>
+
+      {error ? (
+        <p className="error-banner" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {result ? (
+        <div className="score-strip">
+          <span className={`chip ${result.dry_run ? "u" : "v"}`}>
+            {result.dry_run ? "dry run — not posted" : "posted"}
+          </span>
+          <span className="mono">HTTP {result.status_code}</span>
+          {result.url ? <span className="mono pub-url">{result.url}</span> : null}
+        </div>
+      ) : null}
+
+      <div className="pub-card-foot">
+        <span className="pub-foot-note">
+          {busy ? "Publishing…" : "Will post comment · dry-run available"}
+        </span>
+        <span className="pub-card-spacer" />
+        <button
+          type="button"
+          className="btn ghost"
+          disabled={busy || target.trim() === "" || (provider === "jira" && jiraBaseUrl.trim() === "")}
+          onClick={() => onRun(true)}
+        >
+          Dry run
+        </button>
+        <button
+          type="button"
+          className="btn"
+          disabled={
+            busy ||
+            body.trim() === "" ||
+            target.trim() === "" ||
+            (provider === "jira" && jiraBaseUrl.trim() === "")
+          }
+          onClick={() => onRun(false)}
+        >
+          Publish
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function PublishView({ report }: { report?: DriftReport | null }) {
+  const [providers, setProviders] = useState<PublishProvidersStatus | null>(null);
+  const [targets, setTargets] = useState<Record<PublishProvider, string>>({
+    github: "",
+    linear: "",
+    jira: "",
+  });
   const [jiraBaseUrl, setJiraBaseUrl] = useState("");
   const [body, setBody] = useState("");
-  const [dryRun, setDryRun] = useState(true);
-  const [result, setResult] = useState<PublishResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [results, setResults] = useState<Partial<Record<PublishProvider, PublishResult>>>({});
+  const [errors, setErrors] = useState<Partial<Record<PublishProvider, string>>>({});
+  const [busyProvider, setBusyProvider] = useState<PublishProvider | null>(null);
 
-  const run = useCallback(async () => {
-    setBusy(true);
-    setError(null);
-    setResult(null);
-    try {
-      setResult(
-        await publishRelease({
+  useEffect(() => {
+    getPublishProviders()
+      .then(setProviders)
+      .catch(() => setProviders(null));
+  }, []);
+
+  const openFindings = report?.findings?.length ?? null;
+
+  const run = useCallback(
+    async (provider: PublishProvider, dryRun: boolean) => {
+      setBusyProvider(provider);
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[provider];
+        return next;
+      });
+      try {
+        const result = await publishRelease({
           provider,
-          target: target.trim(),
+          target: targets[provider].trim(),
           body,
-          jira_base_url: jiraBaseUrl.trim() || undefined,
+          jira_base_url: provider === "jira" ? jiraBaseUrl.trim() || undefined : undefined,
           dry_run: dryRun,
-        }),
-      );
-    } catch (exc) {
-      setError(exc instanceof Error ? exc.message : String(exc));
-    } finally {
-      setBusy(false);
-    }
-  }, [provider, target, body, jiraBaseUrl, dryRun]);
+        });
+        setResults((prev) => ({ ...prev, [provider]: result }));
+      } catch (exc) {
+        setErrors((prev) => ({
+          ...prev,
+          [provider]: exc instanceof Error ? exc.message : String(exc),
+        }));
+      } finally {
+        setBusyProvider(null);
+      }
+    },
+    [targets, body, jiraBaseUrl],
+  );
+
+  const lastResult =
+    results.github ?? results.linear ?? results.jira ?? null;
 
   return (
     <section className="pane-spec" aria-labelledby="publish-heading">
@@ -51,99 +199,92 @@ export default function PublishView() {
         <span className="meta-right">post findings to a provider</span>
       </div>
 
-      <div className="scroll">
-        {error ? (
-          <p className="error-banner" role="alert">
-            {error}
+      <div className="scroll pub-scroll">
+        <div className="pub-head">
+          <h3 className="pub-title">Publish findings to…</h3>
+          <p className="pub-sub">
+            {openFindings === null
+              ? "Post the comment below to a destination. Live publishes call the provider API from the PMCursor server using its configured tokens."
+              : `${openFindings} open finding${openFindings === 1 ? "" : "s"} in the latest audit. Post the comment below to a destination — live publishes call the provider API using the server's configured tokens.`}
           </p>
-        ) : null}
-
-        <div className="form-row">
-          <label className="rail-field">
-            Provider
-            <select
-              value={provider}
-              onChange={(e) => { setProvider(e.target.value as PublishProvider); setResult(null); }}
-            >
-              <option value="github">github</option>
-              <option value="linear">linear</option>
-              <option value="jira">jira</option>
-            </select>
-          </label>
-          <label className="rail-field">
-            Target
-            <input
-              type="text"
-              value={target}
-              onChange={(e) => { setTarget(e.target.value); setResult(null); }}
-              placeholder={TARGET_HINT[provider]}
-            />
-          </label>
-          {provider === "jira" ? (
-            <label className="rail-field">
-              Jira base URL
-              <input
-                type="text"
-                value={jiraBaseUrl}
-                onChange={(e) => { setJiraBaseUrl(e.target.value); setResult(null); }}
-                placeholder="https://org.atlassian.net"
-              />
-            </label>
-          ) : null}
         </div>
 
-        <label className="rail-field">
+        <label className="rail-field pub-body-field">
           Comment body
           <textarea
             className="prd-source"
             rows={8}
             value={body}
-            onChange={(e) => { setBody(e.target.value); setResult(null); }}
+            onChange={(e) => setBody(e.target.value)}
             placeholder="Markdown comment to post — e.g. the generated ticket comment or release notes"
           />
         </label>
 
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={dryRun}
-            onChange={(e) => { setDryRun(e.target.checked); setResult(null); }}
+        <div className="pub-grid">
+          <DestinationCard
+            provider="github"
+            configured={providers?.github ?? null}
+            target={targets.github}
+            onTarget={(v) => setTargets((t) => ({ ...t, github: v }))}
+            jiraBaseUrl={jiraBaseUrl}
+            onJiraBaseUrl={setJiraBaseUrl}
+            body={body}
+            result={results.github ?? null}
+            busy={busyProvider === "github"}
+            error={errors.github ?? null}
+            onRun={(dry) => void run("github", dry)}
           />
-          Dry run — preview only, nothing is posted
-        </label>
-        {!dryRun ? (
-          <p className="field-note">
-            Live publish calls the provider API from the PMCursor server using
-            its configured tokens. Uncomment only when the preview looks right.
-          </p>
-        ) : null}
+          <div className="pub-col">
+            <DestinationCard
+              provider="linear"
+              configured={providers?.linear ?? null}
+              target={targets.linear}
+              onTarget={(v) => setTargets((t) => ({ ...t, linear: v }))}
+              jiraBaseUrl={jiraBaseUrl}
+              onJiraBaseUrl={setJiraBaseUrl}
+              body={body}
+              result={results.linear ?? null}
+              busy={busyProvider === "linear"}
+              error={errors.linear ?? null}
+              onRun={(dry) => void run("linear", dry)}
+            />
+            <DestinationCard
+              provider="jira"
+              configured={providers?.jira ?? null}
+              target={targets.jira}
+              onTarget={(v) => setTargets((t) => ({ ...t, jira: v }))}
+              jiraBaseUrl={jiraBaseUrl}
+              onJiraBaseUrl={setJiraBaseUrl}
+              body={body}
+              result={results.jira ?? null}
+              busy={busyProvider === "jira"}
+              error={errors.jira ?? null}
+              onRun={(dry) => void run("jira", dry)}
+            />
+          </div>
+        </div>
 
-        {result ? (
-          <>
-            <div className="score-strip">
-              <span className={`chip ${result.dry_run ? "u" : "v"}`}>
-                {result.dry_run ? "dry run — not posted" : "posted"}
+        {lastResult ? (
+          <div className="pub-dryrun">
+            <div className="pub-dryrun-head">
+              <span className="pub-preview-label">LAST RESULT</span>
+              <span className="mono">
+                {lastResult.provider} · {lastResult.target_id}
               </span>
-              <span className="chip">{result.provider}</span>
-              <span className="mono">{result.target_id}</span>
-              <span className="mono">HTTP {result.status_code}</span>
             </div>
-            {result.url ? (
-              <p className="field-note mono">{result.url}</p>
-            ) : null}
-            <h3 className="section-title">Payload preview</h3>
-            <pre className="mono-block">{result.body_preview}</pre>
-          </>
+            <p className="mono pub-dryrun-body">
+              {lastResult.dry_run
+                ? "would post comment"
+                : `posted — HTTP ${lastResult.status_code}`}{" "}
+              · {lastResult.body_preview}
+            </p>
+          </div>
         ) : null}
 
-        <button
-          type="button"
-          className="btn ghost"
-          disabled={busy || (!dryRun && (target.trim() === "" || body === ""))}
-          onClick={() => void run()}
-        >
-          {busy ? "Publishing…" : dryRun ? "Preview publish" : "Publish"}
-        </button>
+        <p className="field-note">
+          Live publish calls the provider API from the PMCursor server using its
+          configured tokens. Dry run previews the payload without posting.
+        </p>
       </div>
     </section>
   );

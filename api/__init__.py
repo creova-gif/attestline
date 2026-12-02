@@ -167,6 +167,14 @@ class PublishCommentRequest(BaseModel):
     dry_run: bool = True
 
 
+class PublishProvidersResponse(BaseModel):
+    """Which publish providers have credentials configured on the server."""
+
+    github: bool
+    linear: bool
+    jira: bool
+
+
 class AuditLogResponse(BaseModel):
     """Audit events for /v1/audit-log; configured=false means no store is set."""
 

@@ -87,6 +87,7 @@ from api import (
     OrgSSOMemberView,
     OrgView,
     PublishCommentRequest,
+    PublishProvidersResponse,
     ReadinessReportResponse,
     ReleaseNotesRequest,
     SemanticAuditRequest,
@@ -2747,6 +2748,21 @@ def create_app(
             token=mint_session(sso_config, login, payload.org_id),
             org_id=payload.org_id,
             login=login,
+        )
+
+    @fastapi_app.get("/v1/publish/providers", response_model=PublishProvidersResponse)
+    def publish_providers_endpoint(
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> PublishProvidersResponse:
+        _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        return PublishProvidersResponse(
+            github=_resolve_publish_token("GITHUB_TOKEN", "PMCURSOR_GITHUB_TOKEN")
+            is not None,
+            linear=_resolve_publish_token("LINEAR_API_KEY", "PMCURSOR_LINEAR_API_KEY")
+            is not None,
+            jira=_resolve_publish_token("JIRA_API_TOKEN", "PMCURSOR_JIRA_API_TOKEN")
+            is not None,
         )
 
     @fastapi_app.post("/v1/publish", response_model=PublishResult)

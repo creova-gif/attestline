@@ -806,7 +806,7 @@ export default function Workspace() {
             />
           </div>
           <div style={{ display: view === "publish" ? "contents" : "none" }}>
-            <PublishView />
+            <PublishView report={dirty ? null : report} />
           </div>
           <div style={{ display: view === "audit-log" ? "contents" : "none" }}>
             <AuditLogView />

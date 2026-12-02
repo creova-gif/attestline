@@ -551,6 +551,36 @@ def test_publish_endpoint_auth_validation_and_dry_run() -> None:
     assert jira_data["dry_run"] is True
 
 
+def test_publish_providers_endpoint_reports_configured_tokens(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app = create_app(api_token="publish-secret")
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer publish-secret"}
+
+    unauth_resp = client.get("/v1/publish/providers")
+    assert unauth_resp.status_code == 401
+
+    for env_name in (
+        "GITHUB_TOKEN",
+        "PMCURSOR_GITHUB_TOKEN",
+        "LINEAR_API_KEY",
+        "PMCURSOR_LINEAR_API_KEY",
+        "JIRA_API_TOKEN",
+        "PMCURSOR_JIRA_API_TOKEN",
+    ):
+        monkeypatch.delenv(env_name, raising=False)
+
+    resp = client.get("/v1/publish/providers", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json() == {"github": False, "linear": False, "jira": False}
+
+    monkeypatch.setenv("PMCURSOR_GITHUB_TOKEN", "gh-tok")
+    monkeypatch.setenv("LINEAR_API_KEY", "lin-key")
+    resp = client.get("/v1/publish/providers", headers=headers)
+    assert resp.json() == {"github": True, "linear": True, "jira": False}
+
+
 def test_metrics_tracks_rate_limited_and_duplicate_webhooks(tmp_path: Path) -> None:
     repo = _create_sample_repo(tmp_path)
     gh_secret = "gh-secret"
