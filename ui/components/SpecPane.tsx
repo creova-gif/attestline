@@ -265,34 +265,52 @@ export default function SpecPane({
             </p>
           ) : (
             <>
-              <p className="gen-note">
-                ◈ Generated — unverified
-                <span className="gen-note-sub">
-                  This is model output, not indexed evidence.
+              <div className="ec-banner">
+                Suggested from spec intent — each item must be confirmed
+                against the index before it counts as coverage.{" "}
+                <span className="ec-banner-lavender">
+                  Model output, not indexed evidence.
                 </span>
-              </p>
-              <div className="score-strip">
-                <span>{checklist.total_items} items</span>
-                <span>{checklist.p0_count} P0</span>
               </div>
-              {checklist.items.map((item) => (
-                <div
-                  className="check"
-                  key={`${item.contract_name}-${item.citation}`}
-                >
-                  <div>
-                    <span className={`badge pri-${item.priority.toLowerCase()}`}>
-                      {item.priority}
-                    </span>{" "}
-                    <strong>{item.contract_name}</strong>{" "}
-                    <code className="cite">{item.citation}</code>
-                    <p>{item.scenario}</p>
-                    <p className="remediation">
-                      Expected: {item.expected_behavior}
-                    </p>
+              <div className="ec-head mono">
+                <span>◈ GENERATED — UNVERIFIED</span>
+                <span>
+                  {checklist.total_items} items · {checklist.p0_count} P0
+                </span>
+              </div>
+              <div className="ec-list">
+                {checklist.items.map((item) => (
+                  <div
+                    className="ec-row"
+                    key={`${item.contract_name}-${item.citation}-${item.scenario}`}
+                  >
+                    <span className="ec-box mono" aria-hidden="true">
+                      ☐
+                    </span>
+                    <span className="ec-body">
+                      <span className="ec-scenario">{item.scenario}</span>
+                      <span className="ec-expected">
+                        Expected: {item.expected_behavior}
+                      </span>
+                    </span>
+                    <code className="ec-cite mono">
+                      {item.citation || "—"}
+                    </code>
+                    <span className="ec-status mono">
+                      <span className={`badge pri-${item.priority.toLowerCase()}`}>
+                        {item.priority}
+                      </span>{" "}
+                      PENDING
+                    </span>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+              <div className="ec-foot">
+                <span>
+                  {checklist.total_items} pending verification — confirmed
+                  items feed release readiness
+                </span>
+              </div>
             </>
           )
         ) : null}

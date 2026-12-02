@@ -2512,3 +2512,96 @@ code.cite {
   color: var(--pmc-text-muted);
   line-height: 1.8;
 }
+
+/* Edge cases — Paper "14 / Edge Cases" (V8-0) */
+.ec-banner {
+  border-bottom: 1px solid rgba(241, 245, 239, 0.06);
+  padding: 14px 20px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--pmc-text-secondary);
+}
+
+.ec-banner-lavender {
+  color: var(--pmc-lavender);
+}
+
+.ec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px 0;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--pmc-lavender);
+}
+
+.ec-head span:last-child {
+  color: var(--pmc-text-muted);
+}
+
+.ec-list {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 20px;
+}
+
+.ec-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 4px;
+  border-bottom: 1px solid rgba(241, 245, 239, 0.05);
+}
+
+.ec-box {
+  color: var(--pmc-steel);
+  font-size: 12.5px;
+  flex-shrink: 0;
+}
+
+.ec-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ec-scenario {
+  font-size: 12.5px;
+  color: var(--pmc-text-primary);
+}
+
+.ec-expected {
+  font-size: 11px;
+  color: var(--pmc-text-muted);
+}
+
+.ec-cite {
+  color: var(--pmc-azure);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.ec-status {
+  flex-shrink: 0;
+  width: 110px;
+  text-align: right;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--pmc-text-muted);
+}
+
+.ec-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 20px;
+  padding: 14px 16px;
+  background: var(--pmc-slate, #161b22);
+  border: 1px solid rgba(241, 245, 239, 0.08);
+  border-radius: 5px;
+  font-size: 12.5px;
+  color: var(--pmc-text-secondary);
+}
