@@ -263,6 +263,51 @@ export default function Workspace() {
     setSpecTab(tab);
   };
 
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+
+  const paletteCommands = [
+    { label: "Dashboard", run: () => setView("dashboard") },
+    { label: "Onboarding", run: () => setView("onboarding") },
+    { label: "Living PRD", run: () => goSpec("spec") },
+    { label: "Requirements", run: () => setView("requirements") },
+    { label: "Drift findings", run: () => goSpec("findings") },
+    { label: "Edge cases", run: () => goSpec("checklist") },
+    { label: "Artifacts", run: () => setView("artifacts") },
+    { label: "Flag verification", run: () => setView("flags") },
+    { label: "Telemetry verification", run: () => setView("telemetry") },
+    { label: "Citation repair", run: () => setView("repair") },
+    { label: "Federation", run: () => setView("federation") },
+    { label: "Ticket audit", run: () => setView("tickets") },
+    { label: "PM summary", run: () => setView("summary") },
+    { label: "Readiness", run: () => setView("readiness") },
+    { label: "Release notes", run: () => setView("notes") },
+    { label: "Publish", run: () => setView("publish") },
+    { label: "Organizations", run: () => setView("organizations") },
+    { label: "Billing", run: () => setView("billing") },
+    { label: "Audit log", run: () => setView("audit-log") },
+    { label: "API access", run: () => setView("api-access") },
+    { label: "Security", run: () => setView("security") },
+    { label: "Sign in", run: () => setView("sign-in") },
+  ];
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      } else if (event.key === "Escape") {
+        setPaletteOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const paletteResults = paletteCommands.filter((command) =>
+    command.label.toLowerCase().includes(paletteQuery.trim().toLowerCase()),
+  );
+
   const fileRef = useRef<HTMLInputElement>(null);
 
   const dirty = report !== null && prdMarkdown !== auditedPrd;
@@ -332,6 +377,13 @@ export default function Workspace() {
         </button>
         <button
           type="button"
+          className={`nav-item${view === "requirements" ? " active" : ""}`}
+          onClick={() => setView("requirements")}
+        >
+          Requirements
+        </button>
+        <button
+          type="button"
           className={`nav-item${view === "workspace" && specTab === "findings" ? " active" : ""}`}
           onClick={() => goSpec("findings")}
         >
@@ -349,13 +401,6 @@ export default function Workspace() {
           {checklist ? (
             <span className="count">{checklist.total_items}</span>
           ) : null}
-        </button>
-        <button
-          type="button"
-          className={`nav-item${view === "requirements" ? " active" : ""}`}
-          onClick={() => setView("requirements")}
-        >
-          Requirements
         </button>
         <button
           type="button"
@@ -432,30 +477,7 @@ export default function Workspace() {
           Publish
         </button>
 
-        <div className="nav-sec">Admin</div>
-        <button
-          type="button"
-          className={`nav-item${view === "audit-log" ? " active" : ""}`}
-          onClick={() => setView("audit-log")}
-        >
-          Audit log
-        </button>
-        <button
-          type="button"
-          className={`nav-item${view === "security" ? " active" : ""}`}
-          onClick={() => setView("security")}
-        >
-          Security
-        </button>
-        <button
-          type="button"
-          className={`nav-item${view === "api-access" ? " active" : ""}`}
-          onClick={() => setView("api-access")}
-        >
-          API access
-        </button>
-
-        <div className="nav-sec">Account</div>
+        <div className="nav-sec">Organization</div>
         <button
           type="button"
           className={`nav-item${view === "organizations" ? " active" : ""}`}
@@ -472,13 +494,38 @@ export default function Workspace() {
         </button>
         <button
           type="button"
+          className={`nav-item${view === "audit-log" ? " active" : ""}`}
+          onClick={() => setView("audit-log")}
+        >
+          Audit log
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "api-access" ? " active" : ""}`}
+          onClick={() => setView("api-access")}
+        >
+          API access
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "security" ? " active" : ""}`}
+          onClick={() => setView("security")}
+        >
+          Security
+        </button>
+        <button
+          type="button"
           className={`nav-item${view === "sign-in" ? " active" : ""}`}
           onClick={() => setView("sign-in")}
         >
           Sign in
         </button>
 
-        <div className="nav-sec">Repository</div>
+        <div className="nav-sec">Repositories</div>
+        <div className="rail-meta">
+          {repoLabel(repoRoot)}
+          {who?.org_id ? ` · ${who.org_id}` : ""}
+        </div>
         <label className="rail-field">
           Repo root
           <input
@@ -532,8 +579,69 @@ export default function Workspace() {
           Setup guide
         </button>
 
+        <button
+          type="button"
+          className="nav-item cmdk-trigger"
+          onClick={() => setPaletteOpen(true)}
+        >
+          Search / commands
+          <span className="count">⌘K</span>
+        </button>
+
         <div className="rail-footer">pmcursor · ui 0.3.0 · api v1</div>
       </nav>
+
+      {paletteOpen ? (
+        <div
+          className="cmdk-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setPaletteOpen(false);
+          }}
+        >
+          <div className="cmdk-card">
+            <input
+              className="cmdk-input"
+              type="text"
+              placeholder="Search / commands"
+              value={paletteQuery}
+              onChange={(event) => setPaletteQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && paletteResults[0]) {
+                  paletteResults[0].run();
+                  setPaletteOpen(false);
+                  setPaletteQuery("");
+                }
+              }}
+              autoFocus
+            />
+            <div className="cmdk-list" role="listbox">
+              {paletteResults.length === 0 ? (
+                <p className="empty-note">No matching commands.</p>
+              ) : (
+                paletteResults.slice(0, 12).map((command) => (
+                  <button
+                    key={command.label}
+                    type="button"
+                    role="option"
+                    aria-selected="false"
+                    className="cmdk-item"
+                    onClick={() => {
+                      command.run();
+                      setPaletteOpen(false);
+                      setPaletteQuery("");
+                    }}
+                  >
+                    {command.label}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="main">
         <header className="topbar">
