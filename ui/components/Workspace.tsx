@@ -851,7 +851,7 @@ export default function Workspace() {
             <FlagsView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
           </div>
           <div style={{ display: view === "telemetry" ? "contents" : "none" }}>
-            <TelemetryView repoRoot={repoRoot} />
+            <TelemetryView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
           </div>
           <div style={{ display: view === "history" ? "contents" : "none" }}>
             <VerificationHistoryView />

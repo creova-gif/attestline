@@ -128,6 +128,11 @@ class TelemetryVerifyRequest(BaseModel):
     limit: int = 500
 
 
+class TelemetryAuditRequest(BaseModel):
+    prd_markdown: str
+    repo_root: str = "."
+
+
 class GitHubManifestConversionRequest(BaseModel):
     code: str
 

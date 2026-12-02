@@ -237,6 +237,33 @@ export interface TelemetryVerificationReport {
   markdown: string;
 }
 
+export type TelemetryAuditStatus =
+  | "aligned"
+  | "mismatch"
+  | "missing"
+  | "undocumented";
+
+export interface TelemetryAuditRow {
+  event_name: string;
+  properties: string[];
+  citation: string;
+  source_kind: string | null;
+  status: TelemetryAuditStatus;
+  spec_declared: boolean;
+  missing_properties: string[];
+}
+
+export interface TelemetryAuditReport {
+  total_spec_events: number;
+  total_code_events: number;
+  aligned_events: number;
+  mismatched_events: number;
+  missing_events: number;
+  undocumented_events: number;
+  rows: TelemetryAuditRow[];
+  markdown: string;
+}
+
 export type LLMMethod = "claude" | "deterministic";
 
 export type ShipRecommendation = "ship" | "ship_with_notes" | "hold";
