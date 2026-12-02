@@ -19,6 +19,7 @@ import ApiAccessView from "@/components/ApiAccessView";
 import ArtifactsView from "@/components/ArtifactsView";
 import AuditLogView from "@/components/AuditLogView";
 import BillingView from "@/components/BillingView";
+import DashboardView from "@/components/DashboardView";
 import SignInView from "@/components/SignInView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
@@ -46,6 +47,7 @@ const DEFAULT_PRD = `# Order Service PRD
 `;
 
 type View =
+  | "dashboard"
   | "workspace"
   | "onboarding"
   | "requirements"
@@ -92,7 +94,7 @@ export default function Workspace() {
   const [busy, setBusy] = useState<"audit" | "checklist" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [specTab, setSpecTab] = useState<SpecTab>("spec");
-  const [view, setView] = useState<View>("workspace");
+  const [view, setView] = useState<View>("dashboard");
   const [auditedPrd, setAuditedPrd] = useState<string | null>(null);
   const [showOnboard, setShowOnboard] = useState(false);
   const [importNote, setImportNote] = useState<string | null>(null);
@@ -304,6 +306,16 @@ export default function Workspace() {
         </div>
 
         <div className="nav-sec">Workspace</div>
+        <button
+          type="button"
+          className={`nav-item${view === "dashboard" ? " active" : ""}`}
+          onClick={() => setView("dashboard")}
+        >
+          Dashboard
+          {report && report.findings.length > 0 ? (
+            <span className="count">{report.findings.length}</span>
+          ) : null}
+        </button>
         <button
           type="button"
           className={`nav-item${view === "onboarding" ? " active" : ""}`}
@@ -584,6 +596,19 @@ export default function Workspace() {
             style={{ display: view === "onboarding" ? "contents" : "none" }}
           >
             <OnboardingView active={view === "onboarding"} />
+          </div>
+          <div
+            style={{ display: view === "dashboard" ? "contents" : "none" }}
+          >
+            <DashboardView
+              report={dirty ? null : report}
+              auditBusy={busy === "audit"}
+              onRunAudit={() => void runAudit()}
+              onOpenFindings={() => goSpec("findings")}
+              onOpenSpec={() => goSpec("spec")}
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+            />
           </div>
           <div
             style={{ display: view === "workspace" ? "contents" : "none" }}
