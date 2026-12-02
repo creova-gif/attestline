@@ -1447,45 +1447,207 @@ code.cite {
 
 /* ---------- audit log ---------- */
 
+.audit-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.audit-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.audit-filter-label {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--pmc-text-muted);
+}
+
+.audit-filter input,
+.audit-filter select {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  background: var(--pmc-bg-raised);
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-sm);
+  color: var(--pmc-text-primary);
+}
+
+.audit-filter input {
+  width: 190px;
+}
+
+.audit-apply {
+  height: 30px;
+}
+
+.audit-filter-spacer {
+  flex: 1;
+}
+
+.audit-count {
+  font-size: 10px;
+  color: var(--pmc-text-muted);
+}
+
+.audit-table {
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-md);
+  overflow: hidden;
+}
+
+.audit-head,
+.audit-line {
+  display: grid;
+  grid-template-columns: 92px 172px 120px minmax(180px, 1fr) 150px 90px;
+  align-items: center;
+  gap: 10px;
+}
+
+.audit-head {
+  padding: 8px 12px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--pmc-text-muted);
+  background: var(--pmc-bg-raised);
+  border-bottom: 1px solid var(--pmc-border-default);
+}
+
+.audit-head span:not(:last-child) {
+  text-transform: uppercase;
+}
+
+.audit-ip-head {
+  text-align: right;
+}
+
 .audit-row {
-  border-left-color: var(--pmc-border-default);
+  border-bottom: 1px solid var(--pmc-border-default);
+}
+
+.audit-row:last-child {
+  border-bottom: 0;
 }
 
 .audit-row summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: 92px 172px 120px minmax(180px, 1fr) 150px 90px;
   align-items: center;
   gap: 10px;
+  padding: 7px 12px;
   cursor: pointer;
   list-style: none;
-  flex-wrap: wrap;
 }
 
 .audit-row summary::-webkit-details-marker {
   display: none;
 }
 
-.audit-row summary > .mono {
-  color: var(--pmc-text-muted);
-  font-size: 11px;
+.audit-row summary:hover {
+  background: var(--pmc-bg-raised);
 }
 
 .audit-row[open] summary {
-  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--pmc-border-default);
 }
 
-.audit-field {
-  display: grid;
-  grid-template-columns: 160px 1fr;
-  gap: 4px 12px;
+.audit-sev {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
-.audit-field dt {
+.audit-sev.alert { color: var(--pmc-red-strong); }
+.audit-sev.warn { color: var(--pmc-amber); }
+.audit-sev.ok { color: var(--pmc-signal); }
+.audit-sev.info { color: var(--pmc-text-muted); }
+
+.audit-ts {
+  font-size: 10.5px;
   color: var(--pmc-text-muted);
 }
 
-.audit-field dd {
-  margin: 0;
+.audit-actor {
+  font-size: 11px;
   color: var(--pmc-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-event {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.audit-event .mono {
+  font-size: 11px;
+  color: var(--pmc-text-primary);
+  white-space: nowrap;
+}
+
+.audit-detail {
+  font-size: 10.5px;
+  color: var(--pmc-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-scope {
+  font-size: 10px;
+  color: var(--pmc-azure);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-ip {
+  font-size: 10px;
+  color: var(--pmc-text-muted);
+  text-align: right;
+}
+
+.audit-payload {
+  padding: 10px 12px;
+  background: var(--pmc-bg-surface);
+}
+
+.audit-payload-json {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--pmc-text-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .audit-head,
+  .audit-line,
+  .audit-row summary {
+    grid-template-columns: 92px 150px 100px minmax(140px, 1fr) 110px;
+  }
+
+  .audit-scope-head,
+  .audit-scope,
+  .audit-ip-head,
+  .audit-ip {
+    display: none;
+  }
+}
+
+.cite.dim {
+  color: var(--pmc-text-muted);
+  border-color: var(--pmc-border-default);
+  background: transparent;
 }
 
 .cite.dim {
