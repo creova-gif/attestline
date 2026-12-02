@@ -33,6 +33,23 @@ class ScopeCoverageReport(BaseModel):
     uncovered_adrs: list[str] = Field(default_factory=list)
 
 
+class ScopeCoverageItem(BaseModel):
+    """One repository contract and whether the PRD covers it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    contract_kind: Literal["model", "route", "telemetry", "adr"]
+    name: str
+    citation: str
+    covered: bool
+
+
+class ScopeCoverageDetail(ScopeCoverageReport):
+    """ScopeCoverageReport plus a per-contract coverage listing."""
+
+    items: list[ScopeCoverageItem] = Field(default_factory=list)
+
+
 class ReleaseNotesEntry(BaseModel):
     """A single code contract touched by a diff."""
 
@@ -138,6 +155,127 @@ def compute_scope_coverage(
         uncovered_routes=uncovered_routes,
         uncovered_telemetry=uncovered_telemetry,
         uncovered_adrs=uncovered_adrs,
+    )
+
+
+def compute_scope_coverage_detail(
+    prd_markdown: str, repo_map: RepoMap
+) -> ScopeCoverageDetail:
+    """Like compute_scope_coverage but also lists every contract's status."""
+    prd_lower = prd_markdown.lower()
+    items: list[ScopeCoverageItem] = []
+    uncovered_models: list[str] = []
+    uncovered_routes: list[str] = []
+    uncovered_telemetry: list[str] = []
+    uncovered_adrs: list[str] = []
+    covered = 0
+
+    for model in repo_map.models:
+        ok = _is_model_covered(model, prd_markdown)
+        covered += int(ok)
+        if ok:
+            items.append(
+                ScopeCoverageItem(
+                    contract_kind="model",
+                    name=model.name,
+                    citation=model.citation,
+                    covered=True,
+                )
+            )
+        else:
+            uncovered_models.append(f"{model.name} ({model.citation})")
+            items.append(
+                ScopeCoverageItem(
+                    contract_kind="model",
+                    name=model.name,
+                    citation=model.citation,
+                    covered=False,
+                )
+            )
+
+    for route in repo_map.routes:
+        ok = _is_route_covered(route, prd_lower)
+        covered += int(ok)
+        name = f"{route.method} {route.path}"
+        if ok:
+            items.append(
+                ScopeCoverageItem(
+                    contract_kind="route",
+                    name=name,
+                    citation=route.citation,
+                    covered=True,
+                )
+            )
+        else:
+            uncovered_routes.append(f"{name} ({route.citation})")
+            items.append(
+                ScopeCoverageItem(
+                    contract_kind="route",
+                    name=name,
+                    citation=route.citation,
+                    covered=False,
+                )
+            )
+
+    for tel in repo_map.telemetry:
+        ok = _is_telemetry_covered(tel, prd_lower)
+        covered += int(ok)
+        if ok:
+            items.append(
+                ScopeCoverageItem(
+                    contract_kind="telemetry",
+                    name=tel.event_name,
+                    citation=tel.citation,
+                    covered=True,
+                )
+            )
+        else:
+            uncovered_telemetry.append(f"{tel.event_name} ({tel.citation})")
+            items.append(
+                ScopeCoverageItem(
+                    contract_kind="telemetry",
+                    name=tel.event_name,
+                    citation=tel.citation,
+                    covered=False,
+                )
+            )
+
+    for adr in repo_map.adrs:
+        ok = _is_adr_covered(adr, prd_lower)
+        covered += int(ok)
+        name = adr.title or adr.adr_id
+        if ok:
+            items.append(
+                ScopeCoverageItem(
+                    contract_kind="adr",
+                    name=name,
+                    citation=adr.citation,
+                    covered=True,
+                )
+            )
+        else:
+            uncovered_adrs.append(f"{adr.adr_id} ({adr.citation})")
+            items.append(
+                ScopeCoverageItem(
+                    contract_kind="adr",
+                    name=name,
+                    citation=adr.citation,
+                    covered=False,
+                )
+            )
+
+    total = len(items)
+    coverage_percent = round((covered / total) * 100.0, 1) if total > 0 else 100.0
+
+    return ScopeCoverageDetail(
+        total_repo_contracts=total,
+        covered_contracts=covered,
+        coverage_percent=coverage_percent,
+        uncovered_models=uncovered_models,
+        uncovered_routes=uncovered_routes,
+        uncovered_telemetry=uncovered_telemetry,
+        uncovered_adrs=uncovered_adrs,
+        items=items,
     )
 
 

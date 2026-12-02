@@ -27,6 +27,7 @@ import type {
   PublishResult,
   ReleaseNotesReport,
   RepoMap,
+  ScopeCoverageDetail,
   TelemetryVerificationReport,
   TicketProvider,
   TicketSyncReport,
@@ -202,6 +203,13 @@ export function auditTicket(args: {
 
 export function getPublishProviders(): Promise<PublishProvidersStatus> {
   return getJson<PublishProvidersStatus>("publish/providers");
+}
+
+export function getScopeCoverage(args: {
+  prd_markdown: string;
+  repo_root: string;
+}): Promise<ScopeCoverageDetail> {
+  return postJson<ScopeCoverageDetail>("scope-coverage", args);
 }
 
 export function publishRelease(args: {

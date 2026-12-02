@@ -90,6 +90,7 @@ from api import (
     PublishProvidersResponse,
     ReadinessReportResponse,
     ReleaseNotesRequest,
+    ScopeCoverageRequest,
     SemanticAuditRequest,
     SSOSelectRequest,
     SSOSessionResponse,
@@ -203,7 +204,9 @@ from pmcursor.publisher import (
 from pmcursor.readiness import compute_readiness
 from pmcursor.release_notes import (
     ReleaseNotesReport,
+    ScopeCoverageDetail,
     compute_scope_coverage,
+    compute_scope_coverage_detail,
     generate_release_notes_and_coverage,
 )
 from pmcursor.roadmap import RoadmapView, compute_roadmap
@@ -1413,6 +1416,19 @@ def create_app(
             version=body.version,
             repo_root=repo_path,
         )
+
+    @fastapi_app.post("/v1/scope-coverage", response_model=ScopeCoverageDetail)
+    def scope_coverage_endpoint(
+        body: ScopeCoverageRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ScopeCoverageDetail:
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        repo_path = _resolve_allowed_repo_root(
+            body.repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        repo_map = cache.get_or_index(repo_path, scope=org_id or "")
+        return compute_scope_coverage_detail(body.prd_markdown, repo_map)
 
     @fastapi_app.post("/v1/agent/run", response_model=AgentRunResult)
     def agent_run_endpoint(

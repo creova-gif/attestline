@@ -2918,3 +2918,143 @@ code.cite {
     grid-template-columns: 1fr;
   }
 }
+
+/* Scope Coverage — Paper 2DO-0 contract matrix */
+.scope-head-card {
+  background: var(--pmc-surface-raised, #20252d);
+  border: 1px solid var(--pmc-border-subtle, rgba(241, 245, 239, 0.07));
+  border-radius: 10px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scope-head-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.scope-title {
+  margin: 0;
+  font-family: var(--pmc-font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pmc-text-primary);
+}
+
+.scope-spacer {
+  flex: 1;
+}
+
+.scope-legend {
+  font-size: 9.5px;
+  color: var(--pmc-text-muted);
+}
+
+.scope-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--pmc-surface-base, #0b0e12);
+  overflow: hidden;
+}
+
+.scope-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+}
+
+.scope-bar-fill.ok {
+  background: var(--pmc-signal, #b9f76b);
+}
+
+.scope-bar-fill.warn {
+  background: var(--pmc-amber, #ffb454);
+}
+
+.scope-pct {
+  margin: 0;
+  font-size: 11px;
+  color: var(--pmc-text-muted);
+}
+
+.scope-actions {
+  display: flex;
+}
+
+.scope-group {
+  background: var(--pmc-surface-raised, #20252d);
+  border: 1px solid var(--pmc-border-subtle, rgba(241, 245, 239, 0.07));
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.scope-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--pmc-border-subtle, rgba(241, 245, 239, 0.05));
+}
+
+.scope-group-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--pmc-text-muted);
+}
+
+.scope-group-count {
+  font-size: 9.5px;
+  color: var(--pmc-text-muted);
+}
+
+.scope-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--pmc-border-subtle, rgba(241, 245, 239, 0.04));
+}
+
+.scope-row:last-child {
+  border-bottom: none;
+}
+
+.scope-row.uncovered {
+  background: rgba(255, 180, 84, 0.04);
+}
+
+.scope-mark {
+  flex-shrink: 0;
+  width: 16px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--pmc-amber, #ffb454);
+}
+
+.scope-mark.covered {
+  color: var(--pmc-signal, #b9f76b);
+}
+
+.scope-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--pmc-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scope-cite {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--pmc-azure, #8ad8f0);
+}
+
+.scope-foot {
+  margin-top: 4px;
+}

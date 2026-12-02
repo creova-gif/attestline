@@ -27,6 +27,7 @@ import FederationView from "@/components/FederationView";
 import OnboardingView from "@/components/OnboardingView";
 import OrganizationsView from "@/components/OrganizationsView";
 import PublishView from "@/components/PublishView";
+import ScopeCoverageView from "@/components/ScopeCoverageView";
 import RepairView from "@/components/RepairView";
 import SecurityView from "@/components/SecurityView";
 import ReadinessView from "@/components/ReadinessView";
@@ -55,6 +56,7 @@ type View =
   | "requirements"
   | "artifacts"
   | "readiness"
+  | "scope-coverage"
   | "notes"
   | "flags"
   | "telemetry"
@@ -284,6 +286,7 @@ export default function Workspace() {
     { label: "Ticket audit", run: () => setView("tickets") },
     { label: "PM summary", run: () => setView("summary") },
     { label: "Readiness", run: () => setView("readiness") },
+    { label: "Scope coverage", run: () => setView("scope-coverage") },
     { label: "Release notes", run: () => setView("notes") },
     { label: "Publish", run: () => setView("publish") },
     { label: "Organizations", run: () => setView("organizations") },
@@ -473,6 +476,13 @@ export default function Workspace() {
           onClick={() => setView("readiness")}
         >
           Readiness
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "scope-coverage" ? " active" : ""}`}
+          onClick={() => setView("scope-coverage")}
+        >
+          Scope coverage
         </button>
         <button
           type="button"
@@ -770,6 +780,9 @@ export default function Workspace() {
               report={report}
               onOpenPublish={() => setView("publish")}
             />
+          </div>
+          <div style={{ display: view === "scope-coverage" ? "contents" : "none" }}>
+            <ScopeCoverageView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
           </div>
           <div style={{ display: view === "notes" ? "contents" : "none" }}>
             <ReleaseNotesView
