@@ -2240,3 +2240,51 @@ code.cite {
     display: none;
   }
 }
+
+/* Drift findings filter bar — Paper "14 / Drift Findings" (GC-0) */
+.find-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 4px 0 12px;
+}
+
+.find-chip {
+  border: 1px solid var(--pmc-border-default);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--pmc-text-muted);
+  font-family: var(--pmc-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+.find-chip:hover {
+  color: var(--pmc-text-secondary);
+  border-color: var(--pmc-border-strong, #f1f5ef29);
+}
+
+.find-chip.on {
+  color: var(--pmc-text-primary);
+  border-color: var(--pmc-signal);
+  background: rgba(185, 247, 107, 0.08);
+}
+
+.find-sort {
+  margin-left: auto;
+  font-family: var(--pmc-font-mono);
+  font-size: 10px;
+  color: var(--pmc-text-muted);
+}
+
+.find-sev {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.find-sev.blocking { color: var(--pmc-status-blocking); }
+.find-sev.drift { color: var(--pmc-status-drift); }
+.find-sev.low { color: var(--pmc-text-muted); }
