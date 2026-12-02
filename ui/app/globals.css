@@ -3220,3 +3220,201 @@ code.cite {
 .scope-foot {
   margin-top: 4px;
 }
+
+/* ---------- release gate checklist (Paper 1ZS-0) ---------- */
+
+.gate-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.gate-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--pmc-text-muted);
+}
+
+.gate-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.gate-list {
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-md);
+  overflow: hidden;
+}
+
+.gate-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pmc-border-default);
+  color: var(--pmc-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gate-row:last-child {
+  border-bottom: 0;
+}
+
+.gate-row:hover {
+  background: var(--pmc-bg-raised);
+}
+
+.gate-row.active {
+  background: var(--pmc-bg-raised);
+  box-shadow: inset 2px 0 0 var(--pmc-signal);
+}
+
+.gate-icon {
+  flex-shrink: 0;
+  width: 18px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.gate-icon.v { color: var(--pmc-signal); }
+.gate-icon.d { color: var(--pmc-amber); }
+.gate-icon.b { color: var(--pmc-red-strong); }
+.gate-icon.u { color: var(--pmc-text-muted); }
+
+.gate-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.gate-name {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.gate-detail {
+  font-size: 11px;
+  color: var(--pmc-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gate-metric {
+  flex-shrink: 0;
+  font-size: 10px;
+}
+
+.gate-chevron {
+  flex-shrink: 0;
+  color: var(--pmc-text-muted);
+  font-size: 14px;
+}
+
+.gate-evidence {
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-md);
+  padding: 14px 16px;
+  background: var(--pmc-bg-surface);
+}
+
+.gate-evidence-head {
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--pmc-text-muted);
+  margin-bottom: 10px;
+}
+
+.gate-evidence-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.gate-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gate-step {
+  display: flex;
+  gap: 10px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--pmc-text-muted);
+}
+
+.gate-step-num {
+  color: var(--pmc-azure);
+  flex-shrink: 0;
+}
+
+.gate-verdict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  padding: 14px 18px;
+  border-radius: var(--pmc-radius-md);
+  border: 1px solid var(--pmc-border-default);
+}
+
+.gate-verdict.clear {
+  border-left: 3px solid var(--pmc-signal);
+}
+
+.gate-verdict.blocked {
+  border-left: 3px solid var(--pmc-red-strong);
+}
+
+.gate-verdict-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gate-verdict-sub {
+  font-size: 11px;
+  color: var(--pmc-text-muted);
+  margin-top: 2px;
+}
+
+.gate-verdict-note {
+  font-size: 10.5px;
+  color: var(--pmc-text-muted);
+  text-align: right;
+  max-width: 320px;
+}
+
+@media (max-width: 1100px) {
+  .gate-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gate-verdict {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .gate-verdict-note {
+    text-align: left;
+  }
+}
