@@ -38,6 +38,7 @@ import SpecPane, { type SpecTab } from "@/components/SpecPane";
 import SummaryView from "@/components/SummaryView";
 import AgentView from "@/components/AgentView";
 import TelemetryView from "@/components/TelemetryView";
+import VerificationHistoryView from "@/components/VerificationHistoryView";
 import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
@@ -62,6 +63,7 @@ type View =
   | "notes"
   | "flags"
   | "telemetry"
+  | "history"
   | "repair"
   | "federation"
   | "tickets"
@@ -283,6 +285,7 @@ export default function Workspace() {
     { label: "Artifacts", run: () => setView("artifacts") },
     { label: "Flag verification", run: () => setView("flags") },
     { label: "Telemetry verification", run: () => setView("telemetry") },
+    { label: "Verification history", run: () => setView("history") },
     { label: "Citation repair", run: () => setView("repair") },
     { label: "Federation", run: () => setView("federation") },
     { label: "Ticket audit", run: () => setView("tickets") },
@@ -442,6 +445,13 @@ export default function Workspace() {
           onClick={() => setView("telemetry")}
         >
           Telemetry verification
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "history" ? " active" : ""}`}
+          onClick={() => setView("history")}
+        >
+          Verification history
         </button>
         <button
           type="button"
@@ -813,6 +823,9 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "telemetry" ? "contents" : "none" }}>
             <TelemetryView repoRoot={repoRoot} />
+          </div>
+          <div style={{ display: view === "history" ? "contents" : "none" }}>
+            <VerificationHistoryView />
           </div>
           <div style={{ display: view === "repair" ? "contents" : "none" }}>
             <RepairView

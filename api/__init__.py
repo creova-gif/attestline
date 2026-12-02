@@ -18,6 +18,7 @@ from pmcursor.models import (
     PRImpactReport,
     RepoMap,
 )
+from pmcursor.run_history import AuditRunRecord
 from pmcursor.tickets import TicketProvider
 
 _HUNK_HEADER_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
@@ -185,6 +186,13 @@ class AuditLogResponse(BaseModel):
 
     configured: bool
     events: list[AuditEvent]
+
+
+class AuditRunsResponse(BaseModel):
+    """Persisted drift-audit runs for /v1/audit-runs."""
+
+    configured: bool
+    runs: list[AuditRunRecord]
 
 
 class OrgApiKeyView(BaseModel):
