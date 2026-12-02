@@ -68,12 +68,20 @@ def _payload_for_endpoint(endpoint: str, repo_root: Path) -> dict[str, Any]:
             "repo_root": str(repo_root),
             "prd_path": "PRD.md",
         }
+    if endpoint == "/v1/agent/run":
+        return {
+            "workflow": "release-check",
+            "prd_markdown": _sample_prd(),
+            "repo_root": str(repo_root),
+            "prd_path": "PRD.md",
+            "offline": True,
+        }
     raise ValueError(f"Unsupported endpoint: {endpoint}")
 
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas", "/v1/semantic-audit"],
+    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas", "/v1/semantic-audit", "/v1/agent/run"],
 )
 def test_endpoint_requires_api_token_returns_401(tmp_path: Path, endpoint: str) -> None:
     repo_root = _create_sample_repo(tmp_path)
@@ -94,7 +102,7 @@ def test_endpoint_requires_api_token_returns_401(tmp_path: Path, endpoint: str) 
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas", "/v1/semantic-audit"],
+    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas", "/v1/semantic-audit", "/v1/agent/run"],
 )
 def test_endpoint_escaping_workspace_returns_403(tmp_path: Path, endpoint: str) -> None:
     workspace = tmp_path / "workspace"
@@ -111,7 +119,7 @@ def test_endpoint_escaping_workspace_returns_403(tmp_path: Path, endpoint: str) 
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas", "/v1/semantic-audit"],
+    ["/v1/tickets/audit", "/v1/checklist", "/v1/canvas", "/v1/semantic-audit", "/v1/agent/run"],
 )
 def test_endpoint_missing_repo_root_returns_404(tmp_path: Path, endpoint: str) -> None:
     app = create_app()
@@ -256,3 +264,68 @@ def test_cli_checklist_missing_repo_or_prd_returns_2(tmp_path: Path) -> None:
         )
         == 2
     )
+
+
+def test_agent_run_release_check_returns_200(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+
+    response = client.post(
+        "/v1/agent/run",
+        json=_payload_for_endpoint("/v1/agent/run", repo_root),
+        headers={"Authorization": "Bearer secret-token"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["workflow"] == "release-check"
+    step_ids = [step["id"] for step in body["steps"]]
+    assert step_ids == [
+        "drift-audit",
+        "edge-cases",
+        "scope-coverage",
+        "pm-summary",
+    ]
+    assert all(step["status"] == "done" for step in body["steps"])
+    assert body["ship_recommendation"] in {"ship", "ship_with_notes", "hold"}
+    assert body["artifacts"]["findings_count"] >= 0
+
+
+def test_agent_run_spec_review_returns_200(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+
+    payload = _payload_for_endpoint("/v1/agent/run", repo_root)
+    payload["workflow"] = "spec-review"
+
+    response = client.post(
+        "/v1/agent/run",
+        json=payload,
+        headers={"Authorization": "Bearer secret-token"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["workflow"] == "spec-review"
+    step_ids = [step["id"] for step in body["steps"]]
+    assert step_ids == ["drift-audit", "fix-prd", "pm-summary"]
+    assert all(step["status"] == "done" for step in body["steps"])
+
+
+def test_agent_run_rejects_unknown_workflow(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+
+    payload = _payload_for_endpoint("/v1/agent/run", repo_root)
+    payload["workflow"] = "not-a-workflow"
+
+    response = client.post(
+        "/v1/agent/run",
+        json=payload,
+        headers={"Authorization": "Bearer secret-token"},
+    )
+
+    assert response.status_code == 422

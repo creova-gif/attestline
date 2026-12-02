@@ -1,4 +1,6 @@
 import type {
+  AgentRunResult,
+  AgentWorkflowName,
   ArtifactKind,
   ArtifactListResponse,
   ArtifactView,
@@ -408,4 +410,14 @@ export function removeArtifactLink(
   return delJson(
     `artifacts/${encodeURIComponent(artifactId)}/links/${kind}/${encodeURIComponent(ref)}`,
   );
+}
+
+export function runAgentWorkflow(args: {
+  workflow: AgentWorkflowName;
+  prd_markdown: string;
+  repo_root: string;
+  prd_path: string;
+  offline?: boolean;
+}): Promise<AgentRunResult> {
+  return postJson<AgentRunResult>("agent/run", args);
 }

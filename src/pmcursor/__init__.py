@@ -114,9 +114,17 @@ from pmcursor.tickets import (
     TicketSyncReport,
     audit_ticket_against_repo,
 )
+from pmcursor.workflows import (
+    AgentRunResult,
+    AgentStep,
+    WorkflowName,
+    run_workflow,
+)
 
 __all__ = [
     "ADRContract",
+    "AgentRunResult",
+    "AgentStep",
     "AnthropicLLMClient",
     "BigQueryConnector",
     "ConnectorFetchError",
@@ -169,6 +177,7 @@ __all__ = [
     "TelemetryVerificationReport",
     "TicketProvider",
     "TicketSyncReport",
+    "WorkflowName",
     "audit_feature_flags_and_rollout",
     "audit_semantic_drift",
     "audit_ticket_against_repo",
@@ -199,6 +208,7 @@ __all__ = [
     "run_eval_benchmark",
     "run_mcp_server",
     "run_semantic_eval_benchmark",
+    "run_workflow",
     "summarize_drift_report",
     "validate_plugin_manifests",
     "verify_telemetry_samples",

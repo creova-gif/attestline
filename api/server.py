@@ -35,6 +35,7 @@ from fastapi.responses import (
 from pydantic import ValidationError
 
 from api import (
+    AgentRunRequest,
     ArtifactCreateRequest,
     ArtifactFreshnessResponse,
     ArtifactIngestRequest,
@@ -242,6 +243,7 @@ from pmcursor.tenancy import (
     seconds_until_next_usage_period,
 )
 from pmcursor.tickets import TicketSyncReport, audit_ticket_against_repo
+from pmcursor.workflows import AgentRunResult, run_workflow
 from web.canvas import render_split_pane_canvas
 
 if TYPE_CHECKING:
@@ -1410,6 +1412,35 @@ def create_app(
             version=body.version,
             repo_root=repo_path,
         )
+
+    @fastapi_app.post("/v1/agent/run", response_model=AgentRunResult)
+    def agent_run_endpoint(
+        body: AgentRunRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> AgentRunResult:
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        repo_path = _resolve_allowed_repo_root(
+            body.repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        repo_map = cache.get_or_index(repo_path, scope=org_id or "")
+        client = None if body.offline else effective_llm_client
+        result = run_workflow(
+            body.workflow,
+            repo_map=repo_map,
+            prd_markdown=body.prd_markdown,
+            prd_path=body.prd_path,
+            repo_root=repo_path,
+            llm_client=client,
+        )
+        _audit(
+            "agent_workflow_run",
+            org_id=org_id,
+            workflow=body.workflow,
+            steps=len(result.steps),
+            verdict=result.ship_recommendation,
+        )
+        return result
 
     @fastapi_app.post("/v1/flags/audit", response_model=FlagAuditReport)
     def flags_audit_endpoint(

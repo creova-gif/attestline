@@ -429,3 +429,25 @@ export interface OnboardingStatus {
   next_step: string | null;
   next_command: string;
 }
+
+export type AgentWorkflowName = "release-check" | "spec-review";
+
+export interface AgentStep {
+  id: string;
+  label: string;
+  status: "done" | "failed" | "skipped";
+  summary: string;
+  detail: string | null;
+}
+
+export interface AgentRunResult {
+  workflow: AgentWorkflowName;
+  steps: AgentStep[];
+  verdict: string | null;
+  headline: string | null;
+  narrative_markdown: string | null;
+  ship_recommendation: string | null;
+  top_risks: string[];
+  suggested_spec_edits: string[];
+  artifacts: Record<string, unknown>;
+}

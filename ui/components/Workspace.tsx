@@ -34,6 +34,7 @@ import ReleaseNotesView from "@/components/ReleaseNotesView";
 import RequirementsView from "@/components/RequirementsView";
 import SpecPane, { type SpecTab } from "@/components/SpecPane";
 import SummaryView from "@/components/SummaryView";
+import AgentView from "@/components/AgentView";
 import TelemetryView from "@/components/TelemetryView";
 import TicketsView from "@/components/TicketsView";
 
@@ -48,6 +49,7 @@ const DEFAULT_PRD = `# Order Service PRD
 
 type View =
   | "dashboard"
+  | "agent"
   | "workspace"
   | "onboarding"
   | "requirements"
@@ -268,6 +270,7 @@ export default function Workspace() {
 
   const paletteCommands = [
     { label: "Dashboard", run: () => setView("dashboard") },
+    { label: "PM agent", run: () => setView("agent") },
     { label: "Onboarding", run: () => setView("onboarding") },
     { label: "Living PRD", run: () => goSpec("spec") },
     { label: "Requirements", run: () => setView("requirements") },
@@ -349,6 +352,15 @@ export default function Workspace() {
             ) : null}
           </span>
         </div>
+
+        <div className="nav-sec">Agent</div>
+        <button
+          type="button"
+          className={`nav-item${view === "agent" ? " active" : ""}`}
+          onClick={() => setView("agent")}
+        >
+          PM agent
+        </button>
 
         <div className="nav-sec">Workspace</div>
         <button
@@ -700,6 +712,13 @@ export default function Workspace() {
           {/* All views stay mounted (display:contents/none) so per-view form
               state — publish drafts, ticket fields, diffs — survives
               navigation between surfaces. */}
+          <div style={{ display: view === "agent" ? "contents" : "none" }}>
+            <AgentView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+            />
+          </div>
           <div
             style={{ display: view === "onboarding" ? "contents" : "none" }}
           >
