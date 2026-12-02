@@ -126,6 +126,16 @@ class GitHubManifestConversionRequest(BaseModel):
     code: str
 
 
+class AgentRunRequest(BaseModel):
+    """Agentic workflow run — named pipeline over the indexed RepoMap."""
+
+    workflow: Literal["release-check", "spec-review"]
+    prd_markdown: str
+    repo_root: str = "."
+    prd_path: str = "PRD.md"
+    offline: bool = False
+
+
 class OrgDashboardSummary(BaseModel):
     model_config = ConfigDict(frozen=True)
 

@@ -8,6 +8,7 @@ All notable changes to PMCursor are documented in this file.
 - Self-serve signup: `POST /v1/signup` creates an org without admin credentials and returns the first `admin`-role `pmk_` key once — throttled to 5/hour per client IP, audit-logged (`org_signup`, `signup_rate_limited`), disable-able via `PMCURSOR_SIGNUP_ENABLED=0`. The workspace Sign-in view gains a "New workspace" form that stores the returned key immediately.
 - Workspace **Onboarding** view wired to `GET /v1/onboarding` — the nine-step evidence-chain checklist rendered as a progress bar + per-step cards with the exact `next_command` to run.
 - Brand assets from the Paper identity file shipped under `ui/public/brand/` (lockups, symbols, app icon); the landing header now uses the official horizontal lockup SVG.
+- Agentic PM workflows: `POST /v1/agent/run` executes named multi-step pipelines over the indexed RepoMap — `release-check` (drift audit → edge-case checklist → scope coverage → PM verdict) and `spec-review` (drift audit → repairable citation/type scan → PM verdict). Every step reports done/failed/skipped so callers can render agent progress; ship recommendation, risks, and suggested edits stay deterministic, LLM narration only when `ANTHROPIC_API_KEY` is configured (`offline: true` forces deterministic). Audit-logged as `agent_workflow_run`. The workspace gains a **PM agent** view (new AGENT rail section + ⌘K entry) with workflow cards, a step list, and a verdict panel.
 
 ## [0.5.1] - 2026-12-01
 
