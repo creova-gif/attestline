@@ -198,11 +198,19 @@ export interface ReleaseNotesReport {
   markdown: string;
 }
 
+export interface FlagAuditRow {
+  flag_key: string;
+  provider: "launchdarkly" | "statsig" | "unleash" | "generic";
+  citation: string;
+  declared_in_prd: boolean;
+}
+
 export interface FlagAuditReport {
   total_repo_flags: number;
   referenced_flags: string[];
   missing_prd_flags: string[];
   undocumented_repo_flags: string[];
+  flags: FlagAuditRow[];
   rollback_ready: boolean;
   markdown: string;
 }

@@ -114,3 +114,23 @@ def test_audit_feature_flags_missing_undocumented_and_rollback(tmp_path: Path) -
     report_no_rollback = audit_feature_flags_and_rollout(prd_without_rollback, tmp_path)
     assert report_no_rollback.rollback_ready is False
     assert "Rollback ready:** No" in report_no_rollback.markdown
+
+
+def test_audit_report_includes_per_flag_rows(tmp_path: Path) -> None:
+    app_file = tmp_path / "app.py"
+    app_file.write_text(
+        'if client.bool_variation("checkout-v2", user, False):\n    pass\n',
+        encoding="utf-8",
+    )
+
+    report = audit_feature_flags_and_rollout("# PRD\nflag: checkout-v2\n", tmp_path)
+
+    assert len(report.flags) == 1
+    row = report.flags[0]
+    assert row.flag_key == "checkout-v2"
+    assert row.provider == "launchdarkly"
+    assert row.citation == "app.py:1"
+    assert row.declared_in_prd is True
+
+    undocumented = audit_feature_flags_and_rollout("# PRD\n", tmp_path)
+    assert undocumented.flags[0].declared_in_prd is False

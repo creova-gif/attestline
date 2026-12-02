@@ -80,6 +80,17 @@ class FeatureFlagContract(BaseModel):
         return f"{self.file_path}:{self.line}"
 
 
+class FlagAuditRow(BaseModel):
+    """One repo flag call site with its spec-declaration status."""
+
+    model_config = ConfigDict(frozen=True)
+
+    flag_key: str
+    provider: FeatureFlagProvider
+    citation: str
+    declared_in_prd: bool
+
+
 class FlagAuditReport(BaseModel):
     """Verification report comparing PRD flag & rollback specs against repo code."""
 
@@ -89,6 +100,7 @@ class FlagAuditReport(BaseModel):
     referenced_flags: list[str]
     missing_prd_flags: list[str]
     undocumented_repo_flags: list[str]
+    flags: list[FlagAuditRow] = Field(default_factory=list)
     rollback_ready: bool
     markdown: str
 
@@ -229,11 +241,23 @@ def audit_feature_flags_and_rollout(
         rollback_ready=rollback_ready,
     )
 
+    flags = [
+        FlagAuditRow(
+            flag_key=flag.flag_key,
+            provider=flag.provider,
+            citation=flag.citation,
+            declared_in_prd=flag.flag_key in referenced_set,
+        )
+        for flag in repo_flags
+    ]
+    flags.sort(key=lambda row: (row.flag_key, row.citation))
+
     return FlagAuditReport(
         total_repo_flags=len(repo_flags),
         referenced_flags=referenced_flags,
         missing_prd_flags=missing_prd_flags,
         undocumented_repo_flags=undocumented_repo_flags,
+        flags=flags,
         rollback_ready=rollback_ready,
         markdown=markdown,
     )
