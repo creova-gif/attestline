@@ -205,6 +205,12 @@ export default function SpecPane({
             </p>
           ) : (
             <>
+              <p className="gen-note">
+                ◈ Generated — unverified
+                <span className="gen-note-sub">
+                  This is model output, not indexed evidence.
+                </span>
+              </p>
               <div className="score-strip">
                 <span>{checklist.total_items} items</span>
                 <span>{checklist.p0_count} P0</span>

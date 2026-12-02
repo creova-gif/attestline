@@ -2102,3 +2102,28 @@ code.cite {
   color: var(--pmc-text-primary);
   outline: none;
 }
+
+/* Living PRD — Paper "14 / Living PRD" (L-0) detail pass */
+.gen-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 10px;
+  font-family: var(--pmc-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--pmc-status-ai-generated, #8ad8f0);
+}
+
+.gen-note-sub {
+  color: var(--pmc-text-muted);
+  font-size: 10px;
+}
+
+.req.drift .rid {
+  color: var(--pmc-status-drift);
+}
+
+.req.blocking .rid {
+  color: var(--pmc-status-blocking);
+}
