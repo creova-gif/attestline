@@ -7427,3 +7427,135 @@ code.cite {
   font-size: 10.5px;
   color: var(--pmc-ink-faint, #738399);
 }
+
+/* Notifications (3G1-0) */
+.ntf-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 28px 24px 64px;
+}
+
+.ntf-col {
+  width: 620px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ntf-section {
+  font-family: var(--pmc-font-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--pmc-ink-faint, #738399);
+  padding: 10px 2px 2px;
+}
+
+.ntf-card {
+  display: flex;
+  gap: 12px;
+  background: var(--pmc-panel, #20252d);
+  border: 1px solid var(--pmc-line, #f1f5ef14);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.ntf-card.ntf-block {
+  border-color: #ff858540;
+}
+
+.ntf-card.ntf-warn {
+  border-color: #ffb45435;
+}
+
+.ntf-card.ntf-ok {
+  border-color: #b9f76b30;
+}
+
+.ntf-mark {
+  font-size: 14px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.ntf-block .ntf-mark {
+  color: var(--pmc-red-strong, #ff8585);
+}
+
+.ntf-warn .ntf-mark {
+  color: var(--pmc-amber, #ffb454);
+}
+
+.ntf-ok .ntf-mark {
+  color: var(--pmc-signal, #b9f76b);
+}
+
+.ntf-info .ntf-mark {
+  color: var(--pmc-azure, #8ad8f0);
+}
+
+.ntf-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ntf-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ntf-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pmc-ink, #f1f5ef);
+}
+
+.ntf-when {
+  font-size: 10.5px;
+  color: var(--pmc-ink-faint, #738399);
+  white-space: nowrap;
+}
+
+.ntf-detail {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--pmc-ink-dim, #93a1b5);
+  margin: 0;
+}
+
+.ntf-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.ntf-dismiss {
+  color: var(--pmc-ink-faint, #738399);
+}
+
+.ntf-prefs {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px dashed var(--pmc-line, #f1f5ef24);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ntf-prefs-text {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--pmc-ink-faint, #738399);
+  flex: 1;
+  min-width: 200px;
+}
