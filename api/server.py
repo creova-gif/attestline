@@ -87,6 +87,7 @@ from api import (
     OrgRootsRequest,
     OrgSSOMemberView,
     OrgView,
+    ProgressVerifyRequest,
     PublishCommentRequest,
     PublishProvidersResponse,
     ReadinessReportResponse,
@@ -259,6 +260,7 @@ from pmcursor.tenancy import (
     seconds_until_next_usage_period,
 )
 from pmcursor.tickets import TicketSyncReport, audit_ticket_against_repo
+from pmcursor.verification import ProgressReport, verify_progress
 from pmcursor.workflows import AgentRunResult, run_workflow
 from web.canvas import render_split_pane_canvas
 
@@ -1326,6 +1328,33 @@ def create_app(
             except OSError:
                 logger.warning("run history append failed", exc_info=True)
         return report
+
+    @fastapi_app.post("/v1/verify/progress", response_model=ProgressReport)
+    def verify_progress_endpoint(
+        body: ProgressVerifyRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ProgressReport:
+        """Reported vs demonstrable progress: completion claims in the spec
+        and requirement/roadmap artifacts, each checked against the index."""
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        repo_path = _resolve_allowed_repo_root(
+            body.repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        repo_map = cache.get_or_index(repo_path, scope=org_id or "")
+        artifacts: list[Artifact] = []
+        if org_id:
+            try:
+                artifacts = artifact_store.list_artifacts(org_id)
+            except ArtifactStoreError:
+                logger.warning("artifact store unavailable for progress verify")
+        return verify_progress(
+            body.prd_markdown,
+            repo_map,
+            artifacts=artifacts,
+            repo_root=str(repo_path),
+            prd_path=body.prd_path,
+        )
 
     @fastapi_app.post("/v1/fix-prd", response_model=FixPrdResult)
     def fix_prd_endpoint(

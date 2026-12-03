@@ -64,6 +64,7 @@ import PreferencesView from "@/components/PreferencesView";
 import { applyLivePrefs, loadPrefs } from "@/lib/prefs";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
+import VerificationView from "@/components/VerificationView";
 import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
@@ -90,6 +91,7 @@ export type View =
   | "notes"
   | "contracts"
   | "contract-compare"
+  | "progress-verify"
   | "flags"
   | "telemetry"
   | "history"
@@ -405,6 +407,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Index status", run: () => setView("repo-index") },
     { group: "navigate", icon: "→", label: "Contract explorer", run: () => setView("contracts") },
     { group: "navigate", icon: "→", label: "Contract compare", run: () => setView("contract-compare") },
+    { group: "navigate", icon: "✓", label: "Progress verification", run: () => setView("progress-verify") },
     { group: "navigate", icon: "→", label: "Flag verification", run: () => setView("flags") },
     { group: "navigate", icon: "→", label: "Telemetry verification", run: () => setView("telemetry") },
     { group: "navigate", icon: "→", label: "Verification history", run: () => setView("history") },
@@ -692,6 +695,13 @@ export default function Workspace() {
           onClick={() => setView("contract-compare")}
         >
           Contract compare
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "progress-verify" ? " active" : ""}`}
+          onClick={() => setView("progress-verify")}
+        >
+          Progress verification
         </button>
         <button
           type="button"
@@ -1439,6 +1449,17 @@ export default function Workspace() {
               prdPath={prdPath}
               repoRoot={repoRoot}
               active={view === "contract-compare"}
+            />
+          </div>
+          <div
+            style={{
+              display: view === "progress-verify" ? "contents" : "none",
+            }}
+          >
+            <VerificationView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
             />
           </div>
           <div style={{ display: view === "flags" ? "contents" : "none" }}>
