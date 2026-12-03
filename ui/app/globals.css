@@ -7559,3 +7559,51 @@ code.cite {
   flex: 1;
   min-width: 200px;
 }
+
+/* Repo dashboard (Paper 3G2-0) */
+.rd-wrap { padding: 16px 20px 32px; display: flex; flex-direction: column; gap: 16px; }
+.rd-statusbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.rd-status-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rd-repo { font-size: 12px; font-weight: 600; }
+.rd-indexed { font-size: 11px; color: var(--muted); }
+.rd-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.rd-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.rd-stat:hover { border-color: var(--accent); }
+.rd-stat-label { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.rd-stat-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rd-stat-sub { font-size: 11px; color: var(--muted); }
+.rd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.rd-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rd-card { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.rd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rd-card-title { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+.rd-card-note { font-size: 10px; color: var(--muted); font-family: var(--font-mono, monospace); }
+.rd-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-soft, var(--line)); }
+.rd-row:last-child { border-bottom: none; }
+.rd-row-name { font-size: 12px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-dir { font-size: 11px; }
+.rd-row-sub { font-size: 10px; color: var(--muted); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-row-count { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rd-finding { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.rd-finding:hover { border-color: var(--accent); }
+.rd-mark { font-size: 13px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+.rd-block { color: var(--danger, #e5484d); }
+.rd-drift { color: var(--warn, #f5a524); }
+.rd-low { color: var(--muted); }
+.rd-finding-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-finding-title { font-size: 11px; font-weight: 600; }
+.rd-finding-msg { font-size: 11px; color: var(--muted); }
+.rd-finding-cite { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+.rd-spec-row { display: flex; flex-direction: column; gap: 2px; }
+.rd-spec-name { font-size: 12px; font-weight: 600; }
+.rd-spec-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.rd-chip { font-size: 10px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.rd-chip-ok { color: var(--ok, #46a758); border-color: var(--ok, #46a758); }
+.rd-chip-drift { color: var(--warn, #f5a524); border-color: var(--warn, #f5a524); }
+.rd-chip-block { color: var(--danger, #e5484d); border-color: var(--danger, #e5484d); }
+.rd-score-row { display: flex; align-items: baseline; gap: 8px; }
+.rd-score { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rd-score.ok { color: var(--ok, #46a758); }
+.rd-score.warn { color: var(--warn, #f5a524); }
+.rd-score.bad { color: var(--danger, #e5484d); }
+@media (max-width: 1100px) { .rd-stats { grid-template-columns: repeat(2, 1fr); } .rd-grid { grid-template-columns: 1fr; } }
