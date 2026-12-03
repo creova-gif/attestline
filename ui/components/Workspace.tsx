@@ -47,6 +47,7 @@ import GitHubAppView from "@/components/GitHubAppView";
 import DisconnectView from "@/components/DisconnectView";
 import OrgSecurityView from "@/components/OrgSecurityView";
 import WelcomeView from "@/components/WelcomeView";
+import RepoIndexView from "@/components/RepoIndexView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -91,6 +92,7 @@ type View =
   | "disconnect"
   | "org-security"
   | "welcome"
+  | "repo-index"
   | "api-access"
   | "billing"
   | "organizations"
@@ -347,6 +349,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Evidence inspector", run: () => setView("evidence") },
     { group: "navigate", icon: "→", label: "Edge cases", run: () => goSpec("checklist") },
     { group: "navigate", icon: "→", label: "Artifacts", run: () => setView("artifacts") },
+    { group: "navigate", icon: "→", label: "Index status", run: () => setView("repo-index") },
     { group: "navigate", icon: "→", label: "Contract explorer", run: () => setView("contracts") },
     { group: "navigate", icon: "→", label: "Contract compare", run: () => setView("contract-compare") },
     { group: "navigate", icon: "→", label: "Flag verification", run: () => setView("flags") },
@@ -756,6 +759,13 @@ export default function Workspace() {
         </button>
 
         <div className="nav-sec">Repositories</div>
+        <button
+          type="button"
+          className={`nav-item${view === "repo-index" ? " active" : ""}`}
+          onClick={() => setView("repo-index")}
+        >
+          Index status
+        </button>
         <div className="rail-meta">
           {repoLabel(repoRoot)}
           {who?.org_id ? ` · ${who.org_id}` : ""}
@@ -1017,6 +1027,16 @@ export default function Workspace() {
               repoRoot={repoRoot}
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div
+            style={{ display: view === "repo-index" ? "contents" : "none" }}
+          >
+            <RepoIndexView
+              active={view === "repo-index"}
+              repoRoot={repoRoot}
+              repoMap={repoMap}
+              onRepoMap={setRepoMap}
             />
           </div>
           <div
