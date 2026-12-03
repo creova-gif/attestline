@@ -196,6 +196,7 @@ from pmcursor.models import (
     SemanticDriftReport,
 )
 from pmcursor.onboarding import OnboardingStatus, compute_onboarding
+from pmcursor.plugin_validator import inspect_plugins
 from pmcursor.prd import PRDDraft, draft_prd
 from pmcursor.publisher import (
     PublishResult,
@@ -1260,6 +1261,19 @@ def create_app(
             "repo_root": str(repo_path),
             "content": content,
         }
+
+    @fastapi_app.get("/v1/plugin/inspect")
+    def plugin_inspect_endpoint(
+        repo_root: str = ".",
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> dict[str, Any]:
+        """Inspect .cursor-plugin/.claude-plugin manifests and components."""
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        repo_path = _resolve_allowed_repo_root(
+            repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        return inspect_plugins(repo_path).model_dump()
 
     @fastapi_app.post("/v1/drift/audit")
     def drift_audit(

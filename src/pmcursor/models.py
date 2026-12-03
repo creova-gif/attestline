@@ -183,6 +183,45 @@ class PluginValidationResult(BaseModel):
     checked_components: list[str] = Field(default_factory=list)
 
 
+class PluginComponent(BaseModel):
+    """A single plugin component (skill, agent, or rule) discovered on disk."""
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: str
+    name: str
+    description: str
+    path: str
+
+
+class PluginTargetInspection(BaseModel):
+    """Inspection result for one plugin target (.cursor-plugin / .claude-plugin)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    target: str
+    manifest_path: str
+    exists: bool
+    name: str | None = None
+    version: str | None = None
+    description: str | None = None
+    error: str | None = None
+
+
+class PluginInspection(BaseModel):
+    """Full plugin inspection: per-target manifests, components, validation."""
+
+    model_config = ConfigDict(frozen=True)
+
+    targets: list[PluginTargetInspection] = Field(default_factory=list)
+    valid: bool = False
+    plugin_name: str = "unknown"
+    version: str = "0.0.0"
+    errors: list[str] = Field(default_factory=list)
+    checked_components: list[str] = Field(default_factory=list)
+    components: list[PluginComponent] = Field(default_factory=list)
+
+
 class SemanticEvalResult(BaseModel):
     """Deterministic benchmark of semantic claim extraction and citation verification."""
 

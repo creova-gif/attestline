@@ -5,7 +5,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-from pmcursor.models import PluginValidationResult
+from pmcursor.models import (
+    PluginComponent,
+    PluginInspection,
+    PluginTargetInspection,
+    PluginValidationResult,
+)
 
 KEBAB_NAME_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")
 SEMVER_RE = re.compile(
@@ -148,4 +153,132 @@ def validate_plugin_manifests(repo_root: Path) -> PluginValidationResult:
         version=version or "0.0.0",
         errors=errors,
         checked_components=checked_components,
+    )
+
+
+_FRONTMATTER_KV_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$")
+
+
+def _frontmatter_fields(path: Path) -> dict[str, str]:
+    """Extract simple `key: value` pairs from a file's YAML frontmatter block."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return {}
+    if not text.startswith("---\n"):
+        return {}
+    end_idx = text.find("\n---", 4)
+    if end_idx == -1:
+        return {}
+    fields: dict[str, str] = {}
+    for raw in text[4:end_idx].splitlines():
+        match = _FRONTMATTER_KV_RE.match(raw.strip())
+        if match:
+            value = match.group(2).strip().strip('"').strip("'")
+            fields[match.group(1)] = value
+    return fields
+
+
+def _manifest_target(
+    resolved: Path, manifest_path: Path, target: str
+) -> PluginTargetInspection:
+    rel = manifest_path.relative_to(resolved).as_posix()
+    if not manifest_path.is_file():
+        return PluginTargetInspection(
+            target=target, manifest_path=rel, exists=False
+        )
+    try:
+        data: dict[str, Any] = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return PluginTargetInspection(
+            target=target,
+            manifest_path=rel,
+            exists=True,
+            error=f"Failed to parse {rel}: {exc}",
+        )
+    return PluginTargetInspection(
+        target=target,
+        manifest_path=rel,
+        exists=True,
+        name=data.get("name") if isinstance(data.get("name"), str) else None,
+        version=data.get("version")
+        if isinstance(data.get("version"), str)
+        else None,
+        description=data.get("description")
+        if isinstance(data.get("description"), str)
+        else None,
+    )
+
+
+def _component_kind_dir(manifest_data: dict[str, Any]) -> dict[str, tuple[str, str]]:
+    """Map component kind -> (declared dir, glob pattern) from a manifest."""
+    mapping: dict[str, tuple[str, str]] = {}
+    for key, pattern in (("skills", "**/SKILL.md"), ("agents", "*.md"), ("rules", "*.mdc")):
+        raw = manifest_data.get(key)
+        if isinstance(raw, str):
+            mapping[key] = (raw, pattern)
+    return mapping
+
+
+def inspect_plugins(repo_root: Path) -> PluginInspection:
+    """Inspect plugin manifests and enumerate declared components on disk."""
+    resolved = repo_root.resolve()
+    targets_spec = (
+        ("cursor", resolved / ".cursor-plugin" / "plugin.json"),
+        ("claude", resolved / ".claude-plugin" / "plugin.json"),
+    )
+    targets = [
+        _manifest_target(resolved, path, target) for target, path in targets_spec
+    ]
+
+    components: list[PluginComponent] = []
+    seen_paths: set[str] = set()
+    for target, manifest_path in targets_spec:
+        if not manifest_path.is_file():
+            continue
+        try:
+            data: dict[str, Any] = json.loads(
+                manifest_path.read_text(encoding="utf-8")
+            )
+        except (OSError, json.JSONDecodeError):
+            continue
+        for comp_key, (raw_dir, pattern) in _component_kind_dir(data).items():
+            if _validate_relative_path(raw_dir, comp_key):
+                continue
+            comp_dir = (resolved / raw_dir).resolve()
+            if not comp_dir.is_relative_to(resolved) or not comp_dir.is_dir():
+                continue
+            matched = (
+                sorted(comp_dir.rglob(pattern))
+                if "**" in pattern
+                else sorted(comp_dir.glob(pattern))
+            )
+            kind = {"skills": "skill", "agents": "agent", "rules": "rule"}[
+                comp_key
+            ]
+            for file_path in matched:
+                rel = file_path.relative_to(resolved).as_posix()
+                if rel in seen_paths:
+                    continue
+                seen_paths.add(rel)
+                fields = _frontmatter_fields(file_path)
+                name = fields.get("name") or file_path.stem
+                components.append(
+                    PluginComponent(
+                        kind=kind,
+                        name=name,
+                        description=fields.get("description", ""),
+                        path=rel,
+                    )
+                )
+
+    validation = validate_plugin_manifests(resolved)
+    return PluginInspection(
+        targets=targets,
+        valid=validation.valid,
+        plugin_name=validation.plugin_name,
+        version=validation.version,
+        errors=list(validation.errors),
+        checked_components=list(validation.checked_components),
+        components=components,
     )

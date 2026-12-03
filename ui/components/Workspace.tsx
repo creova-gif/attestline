@@ -52,6 +52,7 @@ import GlobalSearchView from "@/components/GlobalSearchView";
 import NotificationsView from "@/components/NotificationsView";
 import RepoDashboardView from "@/components/RepoDashboardView";
 import AdrExplorerView from "@/components/AdrExplorerView";
+import PluginInstallView from "@/components/PluginInstallView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -101,6 +102,7 @@ export type View =
   | "notifications"
   | "repo-dashboard"
   | "adrs"
+  | "plugins"
   | "api-access"
   | "billing"
   | "organizations"
@@ -359,6 +361,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Evidence inspector", run: () => setView("evidence") },
     { group: "navigate", icon: "→", label: "Edge cases", run: () => goSpec("checklist") },
     { group: "navigate", icon: "→", label: "Artifacts", run: () => setView("artifacts") },
+    { group: "navigate", icon: "→", label: "Plugins", run: () => setView("plugins") },
     { group: "navigate", icon: "→", label: "ADRs", run: () => setView("adrs") },
     { group: "navigate", icon: "→", label: "Repo dashboard", run: () => setView("repo-dashboard") },
     { group: "navigate", icon: "→", label: "Index status", run: () => setView("repo-index") },
@@ -794,6 +797,15 @@ export default function Workspace() {
           Sign in
         </button>
 
+        <div className="nav-sec">Setup</div>
+        <button
+          type="button"
+          className={`nav-item${view === "plugins" ? " active" : ""}`}
+          onClick={() => setView("plugins")}
+        >
+          Plugins
+        </button>
+
         <div className="nav-sec">Repositories</div>
         <button
           type="button"
@@ -1071,6 +1083,9 @@ export default function Workspace() {
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
             />
+          </div>
+          <div style={{ display: view === "plugins" ? "contents" : "none" }}>
+            <PluginInstallView repoRoot={repoRoot} />
           </div>
           <div style={{ display: view === "adrs" ? "contents" : "none" }}>
             <AdrExplorerView
