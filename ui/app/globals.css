@@ -7723,3 +7723,209 @@ code.cite {
 .pref-toggle-hint { font-size: 10.5px; color: var(--pmc-text-muted); }
 .pref-clear { align-self: flex-start; }
 @media (max-width: 1100px) { .pref-grid { grid-template-columns: 1fr; } }
+
+/* Members & roles (Paper 5E2-0) */
+.roles-view {
+  padding: 24px 28px 40px;
+  max-width: 1080px;
+}
+.roles-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.roles-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--pmc-fg, var(--fg, #e8ecdf));
+  margin: 0 0 4px;
+}
+.roles-sub {
+  font-size: 12px;
+  color: var(--pmc-muted, var(--muted, #8b93a1));
+  margin: 0;
+}
+.roles-head-right {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.roles-error {
+  border: 1px solid var(--pmc-red, #f47067);
+  color: var(--pmc-red, #f47067);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  margin-bottom: 16px;
+}
+.roles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.roles-card {
+  border: 1px solid var(--pmc-line, var(--line, #262b36));
+  border-radius: 8px;
+  background: var(--pmc-panel, var(--panel, #14171d));
+  padding: 16px;
+}
+.roles-matrix-card {
+  margin-bottom: 16px;
+}
+.roles-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.roles-card-head h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pmc-fg, var(--fg, #e8ecdf));
+  margin: 0;
+}
+.roles-count {
+  font-size: 10px;
+  color: var(--pmc-muted, var(--muted, #8b93a1));
+}
+.roles-link {
+  background: none;
+  border: none;
+  color: var(--pmc-accent, #b9f76b);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+.roles-link:hover {
+  text-decoration: underline;
+}
+.roles-empty {
+  font-size: 12px;
+  color: var(--pmc-muted, var(--muted, #8b93a1));
+  margin: 0;
+  line-height: 1.5;
+}
+.roles-member-list,
+.roles-key-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.roles-member,
+.roles-key {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--pmc-line, var(--line, #262b36));
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.roles-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--pmc-slate, #262b36);
+  color: var(--pmc-fg, var(--fg, #e8ecdf));
+  font-size: 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.roles-member-main,
+.roles-key-main {
+  flex: 1;
+  min-width: 0;
+}
+.roles-member-subject,
+.roles-key-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--pmc-fg, var(--fg, #e8ecdf));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roles-member-meta,
+.roles-key-meta {
+  font-size: 10px;
+  color: var(--pmc-muted, var(--muted, #8b93a1));
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roles-note {
+  font-size: 11px;
+  color: var(--pmc-muted, var(--muted, #8b93a1));
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+.roles-table-wrap {
+  overflow-x: auto;
+}
+.roles-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.roles-table th {
+  text-align: left;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pmc-muted, var(--muted, #8b93a1));
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--pmc-line, var(--line, #262b36));
+}
+.roles-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--pmc-line, var(--line, #262b36));
+  vertical-align: top;
+}
+.roles-table tr:last-child td {
+  border-bottom: none;
+}
+.roles-cap {
+  color: var(--pmc-fg, var(--fg, #e8ecdf));
+}
+.roles-cap-detail {
+  font-size: 10px;
+  color: var(--pmc-muted, var(--muted, #8b93a1));
+  margin-top: 2px;
+}
+.roles-table th:not(:first-child),
+.roles-table td:not(:first-child) {
+  text-align: center;
+  width: 92px;
+}
+.roles-mark {
+  color: var(--pmc-muted, var(--muted, #8b93a1));
+  font-size: 13px;
+}
+.roles-mark-ok {
+  color: var(--pmc-accent, #b9f76b);
+}
+.roles-footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 11px;
+  color: var(--pmc-muted, var(--muted, #8b93a1));
+}
+.roles-footer span {
+  flex: 1;
+}
+@media (max-width: 900px) {
+  .roles-grid {
+    grid-template-columns: 1fr;
+  }
+}
