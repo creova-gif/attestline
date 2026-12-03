@@ -317,6 +317,7 @@ class ArtifactView(BaseModel):
         "experiment",
         "release",
         "decision",
+        "benchmark",
     ]
     title: str
     body: str = ""
@@ -342,6 +343,7 @@ class ArtifactCreateRequest(BaseModel):
         "experiment",
         "release",
         "decision",
+        "benchmark",
     ]
     title: str = Field(min_length=1, max_length=500)
     body: str = Field(default="", max_length=200_000)
@@ -357,6 +359,11 @@ class DecisionLogResponse(BaseModel):
     current: list[dict[str, Any]]
     historical: list[dict[str, Any]]
     counts: dict[str, int] = Field(default_factory=dict)
+
+
+class BenchmarkOptInRequest(BaseModel):
+    opted_in: bool
+    org_id: str = ""
 
 
 class DecisionSupersedeRequest(BaseModel):

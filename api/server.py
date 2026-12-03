@@ -47,6 +47,7 @@ from api import (
     ArtifactView,
     AuditLogResponse,
     AuditRunsResponse,
+    BenchmarkOptInRequest,
     BillingCheckoutRequest,
     BillingCheckoutResponse,
     BillingPortalRequest,
@@ -124,6 +125,13 @@ from pmcursor.audit_log import (
     AuditStore,
     AuditStoreLogHandler,
     default_audit_store,
+)
+from pmcursor.benchmarks import (
+    BenchmarkOptIn,
+    BenchmarkReport,
+    benchmark_opt_in,
+    benchmark_report,
+    set_benchmark_opt_in,
 )
 from pmcursor.billing import (
     BillingError,
@@ -1826,6 +1834,59 @@ def create_app(
         # Reading the security log is itself an auditable event.
         _audit("audit_log_read", org_id=caller_org or "")
         return AuditLogResponse(configured=True, events=events)
+
+    @fastapi_app.put("/v1/benchmark/opt-in", response_model=BenchmarkOptIn)
+    def benchmark_opt_in_endpoint(
+        body: BenchmarkOptInRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> BenchmarkOptIn:
+        """Consent toggle for benchmark cohort participation (org-admin)."""
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        org = _artifact_org(resolved, body.org_id or None)
+        if org == DEFAULT_ORG_ID and resolved is None:
+            raise HTTPException(
+                status_code=400,
+                detail="benchmark opt-in requires an org credential",
+            )
+        _require_org_admin(
+            org, api_token, authorization, x_pmcursor_token, org_registry
+        )
+        store = _require_artifact_store()
+        result = set_benchmark_opt_in(
+            store, org, opted_in=body.opted_in, actor=resolved or "admin"
+        )
+        _audit(
+            "benchmark_opt_in_changed",
+            org_id=org,
+            opted_in=body.opted_in,
+        )
+        return result
+
+    @fastapi_app.get("/v1/benchmarks", response_model=BenchmarkReport)
+    def benchmarks_endpoint(
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> BenchmarkReport:
+        """k-anonymized, DP-noised cohort benchmarks (opt-in orgs only)."""
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        if org_registry is None or resolved_run_history_store is None:
+            return BenchmarkReport(
+                configured=False,
+                opted_in_orgs=0,
+                contributing_orgs=0,
+                min_cohort=0,
+                released=False,
+                reason="org registry or run history is not configured",
+                epsilon=0.0,
+            )
+        store = _require_artifact_store()
+        report = benchmark_report(
+            org_registry, store, resolved_run_history_store
+        )
+        caller_org = _artifact_org(resolved, None)
+        report.caller_opted_in = benchmark_opt_in(store, caller_org)
+        return report
 
     @fastapi_app.get("/v1/playbooks", response_model=PlaybookReport)
     def playbooks_endpoint(

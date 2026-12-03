@@ -32,7 +32,7 @@ _SCORE_DROP = 5
 _FINDINGS_GROWTH = 3
 
 
-def _is_regression(prev: AuditRunRecord, nxt: AuditRunRecord) -> bool:
+def is_regression(prev: AuditRunRecord, nxt: AuditRunRecord) -> bool:
     return (
         nxt.score <= prev.score - _SCORE_DROP
         or nxt.findings_total >= prev.findings_total + _FINDINGS_GROWTH
@@ -212,7 +212,7 @@ def _total(factors: list[RiskFactor]) -> int:
 def _record_features(rec: AuditRunRecord, prev: AuditRunRecord | None) -> list[RiskFactor]:
     # History records don't split high vs medium/low severities — non-critical
     # findings are scored at the lower "other" rate (conservative).
-    worsening = prev is not None and _is_regression(prev, rec)
+    worsening = prev is not None and is_regression(prev, rec)
     return _score_features(
         score=rec.score,
         matched=rec.matched_contracts,
@@ -244,7 +244,7 @@ def calibrate(runs: list[AuditRunRecord]) -> CalibrationReport:
             nxt = ordered[i + 1]
             factors = _record_features(rec, ordered[i - 1] if i > 0 else None)
             p = _total(factors) / 100.0
-            y = 1 if _is_regression(rec, nxt) else 0
+            y = 1 if is_regression(rec, nxt) else 0
             scored.append((p, y))
 
     n = len(scored)
@@ -289,7 +289,7 @@ def predict_risk(
     worsening: bool | None = None
     trend: Trend = "unknown"
     if prev is not None:
-        worsening = _is_regression(prev, _record_as_run(report, repo_root, prd_path))
+        worsening = is_regression(prev, _record_as_run(report, repo_root, prd_path))
         trend = "worsening" if worsening else (
             "improving"
             if prev.score - report.alignment_score.overall_score <= -_SCORE_DROP
