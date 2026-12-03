@@ -50,6 +50,7 @@ import WelcomeView from "@/components/WelcomeView";
 import RepoIndexView from "@/components/RepoIndexView";
 import GlobalSearchView from "@/components/GlobalSearchView";
 import NotificationsView from "@/components/NotificationsView";
+import RepoDashboardView from "@/components/RepoDashboardView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -97,6 +98,7 @@ export type View =
   | "repo-index"
   | "global-search"
   | "notifications"
+  | "repo-dashboard"
   | "api-access"
   | "billing"
   | "organizations"
@@ -355,6 +357,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Evidence inspector", run: () => setView("evidence") },
     { group: "navigate", icon: "→", label: "Edge cases", run: () => goSpec("checklist") },
     { group: "navigate", icon: "→", label: "Artifacts", run: () => setView("artifacts") },
+    { group: "navigate", icon: "→", label: "Repo dashboard", run: () => setView("repo-dashboard") },
     { group: "navigate", icon: "→", label: "Index status", run: () => setView("repo-index") },
     { group: "navigate", icon: "→", label: "Contract explorer", run: () => setView("contracts") },
     { group: "navigate", icon: "→", label: "Contract compare", run: () => setView("contract-compare") },
@@ -781,6 +784,13 @@ export default function Workspace() {
         <div className="nav-sec">Repositories</div>
         <button
           type="button"
+          className={`nav-item${view === "repo-dashboard" ? " active" : ""}`}
+          onClick={() => setView("repo-dashboard")}
+        >
+          Dashboard
+        </button>
+        <button
+          type="button"
           className={`nav-item${view === "repo-index" ? " active" : ""}`}
           onClick={() => setView("repo-index")}
         >
@@ -1047,6 +1057,20 @@ export default function Workspace() {
               repoRoot={repoRoot}
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div
+            style={{ display: view === "repo-dashboard" ? "contents" : "none" }}
+          >
+            <RepoDashboardView
+              active={view === "repo-dashboard"}
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+              repoMap={repoMap}
+              report={report}
+              onNavigate={setView}
+              onRepoMap={setRepoMap}
             />
           </div>
           <div
