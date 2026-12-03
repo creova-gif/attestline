@@ -3,10 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
+  getCommsEvents,
   getOrgMe,
   getPublishProviders,
+  setCommsOptIn,
 } from "@/lib/api";
-import type { OrgView, PublishProvidersStatus } from "@/lib/types";
+import type {
+  CommsEventsResponse,
+  OrgView,
+  PublishProvidersStatus,
+} from "@/lib/types";
 
 const MCP_TOOLS = [
   "pmcursor_index",
@@ -23,6 +29,8 @@ const WEBHOOK_ENDPOINTS = [
   "/v1/webhooks/github",
   "/v1/webhooks/linear",
   "/v1/webhooks/jira",
+  "/v1/webhooks/slack",
+  "/v1/webhooks/notion",
 ];
 
 type Tone = "ok" | "warn" | "muted" | "info";
@@ -69,6 +77,9 @@ export default function IntegrationsView({
     null,
   );
   const [org, setOrg] = useState<OrgView | null>(null);
+  const [comms, setComms] = useState<CommsEventsResponse | null>(null);
+  const [commsErr, setCommsErr] = useState<string | null>(null);
+  const [commsBusy, setCommsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const latestRequest = useRef(0);
@@ -78,16 +89,18 @@ export default function IntegrationsView({
     setBusy(true);
     setError(null);
     try {
-      const [prov, me] = await Promise.all([
+      const [prov, me, cm] = await Promise.all([
         getPublishProviders(),
         getOrgMe().catch((exc) => {
           if (exc instanceof ApiError && exc.status === 401) return null;
           throw exc;
         }),
+        getCommsEvents().catch(() => null),
       ]);
       if (requestId !== latestRequest.current) return;
       setProviders(prov);
       setOrg(me);
+      setComms(cm);
     } catch (exc) {
       if (requestId !== latestRequest.current) return;
       setError(exc instanceof Error ? exc.message : String(exc));
@@ -102,6 +115,19 @@ export default function IntegrationsView({
     if (!active) return;
     void load();
   }, [active, load]);
+
+  const toggleComms = async (optedIn: boolean) => {
+    setCommsBusy(true);
+    setCommsErr(null);
+    try {
+      await setCommsOptIn(optedIn, org?.org_id);
+      setComms(await getCommsEvents(org?.org_id));
+    } catch (exc) {
+      setCommsErr(exc instanceof Error ? exc.message : String(exc));
+    } finally {
+      setCommsBusy(false);
+    }
+  };
 
   const activeKeys = (org?.keys ?? []).filter((k) => !k.revoked);
   const lastKeyUse = activeKeys
@@ -279,6 +305,92 @@ export default function IntegrationsView({
                   Manage →
                 </button>
               ) : null}
+            </div>
+          </div>
+
+          <div className="int-card">
+            <div className="int-card-head">
+              <span className="int-glyph" aria-hidden="true">
+                #
+              </span>
+              <span className="int-name">Slack</span>
+              <span className="int-spacer" />
+              {comms
+                ? statusChip(
+                    comms.opted_in ? "ok" : "muted",
+                    comms.opted_in ? "OPTED IN" : "NOT OPTED IN",
+                  )
+                : statusChip("muted", "STATUS…")}
+            </div>
+            <div className="int-card-body">
+              <div>
+                <span className="mono">/v1/webhooks/slack</span> — Events API
+                intake, HMAC-verified (v0 signature + 5-minute replay window),
+                delivery-deduplicated.
+              </div>
+              <div>
+                Set <span className="mono">PMCURSOR_SLACK_SIGNING_SECRET</span>{" "}
+                on the API; events store as artifacts only after your org opts
+                in. Excerpts truncated — raw payloads never kept.
+              </div>
+            </div>
+            <div className="int-card-foot">
+              <span>
+                {comms
+                  ? `${comms.events.length} event${comms.events.length === 1 ? "" : "s"} stored`
+                  : "consent-gated ingestion"}
+              </span>
+              <button
+                type="button"
+                className="int-link"
+                disabled={commsBusy || comms === null}
+                onClick={() => void toggleComms(!(comms?.opted_in ?? false))}
+              >
+                {commsBusy
+                  ? "Saving…"
+                  : comms?.opted_in
+                    ? "Opt out →"
+                    : "Opt in →"}
+              </button>
+            </div>
+          </div>
+
+          <div className="int-card">
+            <div className="int-card-head">
+              <span className="int-glyph" aria-hidden="true">
+                N
+              </span>
+              <span className="int-name">Notion</span>
+              <span className="int-spacer" />
+              {comms
+                ? statusChip(
+                    comms.opted_in ? "ok" : "muted",
+                    comms.opted_in ? "OPTED IN" : "NOT OPTED IN",
+                  )
+                : statusChip("muted", "STATUS…")}
+            </div>
+            <div className="int-card-body">
+              <div>
+                <span className="mono">/v1/webhooks/notion</span> — webhook
+                intake, HMAC-verified (<span className="mono">
+                  X-Notion-Signature</span>), verification-token handshake
+                supported.
+              </div>
+              <div>
+                Set <span className="mono">PMCURSOR_NOTION_WEBHOOK_SECRET</span>{" "}
+                on the API; shares the same org opt-in as Slack.
+              </div>
+            </div>
+            <div className="int-card-foot">
+              <span>page/database change events</span>
+              <button
+                type="button"
+                className="int-link"
+                disabled={commsBusy || comms === null}
+                onClick={() => void toggleComms(!(comms?.opted_in ?? false))}
+              >
+                {comms?.opted_in ? "Opt out →" : "Opt in →"}
+              </button>
             </div>
           </div>
 
@@ -465,12 +577,38 @@ export default function IntegrationsView({
           <div className="int-card int-add">
             <div className="int-add-title">+ Add integration</div>
             <div className="int-add-body">
-              Slack, Notion, and Sentry connectors aren&apos;t built yet — open
-              a GitHub issue to request one, or wire any HTTP endpoint through
-              the webhook surface.
+              Sentry and calendar connectors aren&apos;t built yet — open a
+              GitHub issue to request one. Slack/Notion inbound ingestion is
+              live above (opt-in required); outbound posting needs provider
+              tokens that stay server-side.
             </div>
           </div>
         </div>
+
+        {commsErr ? (
+          <p className="error-banner" role="alert">
+            {commsErr}
+          </p>
+        ) : null}
+        {comms && comms.events.length > 0 ? (
+          <div className="comms-events">
+            <div className="comms-events-title mono">
+              RECENT COMMS EVENTS · {comms.events.length}
+            </div>
+            {comms.events.slice(0, 8).map((ev) => (
+              <div key={ev.artifact_id} className="comms-event">
+                <span className="comms-event-provider mono">
+                  {ev.provider}
+                </span>
+                <span className="comms-event-type mono">{ev.event_type}</span>
+                <span className="comms-event-excerpt">{ev.excerpt}</span>
+                <span className="comms-event-when mono">
+                  {timeAgo(ev.created_at) ?? ev.created_at}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
 
         <div className="int-foot mono">
           Integration events appear in the audit log under their event names

@@ -57,6 +57,7 @@ from api import (
     BillingWebhookResponse,
     CanvasRequest,
     ChecklistRequest,
+    CommsOptInRequest,
     DecisionLogResponse,
     DecisionSupersedeRequest,
     DecisionSupersedeResponse,
@@ -150,6 +151,20 @@ from pmcursor.billing import (
     verify_stripe_signature,
 )
 from pmcursor.checklists import EdgeCaseChecklist, generate_edge_case_checklist
+from pmcursor.comms import (
+    CommsEventsResponse,
+    CommsOptIn,
+    comms_opt_in,
+    list_comms_events,
+    notion_challenge,
+    parse_notion_event,
+    parse_slack_event,
+    record_comms_event,
+    set_comms_opt_in,
+    slack_challenge,
+    verify_notion_signature,
+    verify_slack_signature,
+)
 from pmcursor.decisions import decision_log, supersede_decision
 from pmcursor.drift import check_spec_drift, fix_prd_markdown
 from pmcursor.embeddings import default_embedder
@@ -1887,6 +1902,182 @@ def create_app(
         caller_org = _artifact_org(resolved, None)
         report.caller_opted_in = benchmark_opt_in(store, caller_org)
         return report
+
+    @fastapi_app.put("/v1/comms/opt-in", response_model=CommsOptIn)
+    def comms_opt_in_endpoint(
+        body: CommsOptInRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> CommsOptIn:
+        """Consent toggle for comms (Slack/Notion) ingestion — org-admin."""
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        org = _artifact_org(resolved, body.org_id or None)
+        if org == DEFAULT_ORG_ID and resolved is None:
+            raise HTTPException(
+                status_code=400,
+                detail="comms opt-in requires an org credential",
+            )
+        _require_org_admin(
+            org, api_token, authorization, x_pmcursor_token, org_registry
+        )
+        store = _require_artifact_store()
+        result = set_comms_opt_in(
+            store, org, opted_in=body.opted_in, actor=resolved or "admin"
+        )
+        _audit(
+            "comms_opt_in_changed",
+            org_id=org,
+            opted_in=body.opted_in,
+        )
+        return result
+
+    @fastapi_app.get("/v1/comms/events", response_model=CommsEventsResponse)
+    def comms_events_endpoint(
+        provider: str | None = None,
+        org_id: str | None = None,
+        limit: int = 50,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> CommsEventsResponse:
+        """List stored comms-ingestion events for the caller's org."""
+        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        store = _require_artifact_store()
+        org = _artifact_org(resolved, org_id)
+        return CommsEventsResponse(
+            configured=True,
+            opted_in=comms_opt_in(store, org),
+            events=list_comms_events(
+                store, org, provider=provider, limit=limit
+            ),
+        )
+
+    @fastapi_app.post("/v1/webhooks/slack", response_model=None)
+    async def slack_webhook(
+        request: WebhookRequest,
+        org_id: str | None = None,
+        x_slack_signature: str = Header(default="", alias="X-Slack-Signature"),
+        x_slack_request_timestamp: str = Header(
+            default="", alias="X-Slack-Request-Timestamp"
+        ),
+    ) -> dict[str, Any]:
+        """Slack Events API intake — HMAC-verified, consent-gated."""
+        payload_body = await _read_bounded_webhook_body(request)
+        secret = os.environ.get("PMCURSOR_SLACK_SIGNING_SECRET", "")
+        if not secret:
+            raise HTTPException(
+                status_code=503,
+                detail="Slack ingestion is not configured on this deployment",
+            )
+        if not verify_slack_signature(
+            payload_body,
+            x_slack_request_timestamp,
+            x_slack_signature,
+            secret,
+        ):
+            _audit("webhook_signature_invalid", provider="slack")
+            raise HTTPException(
+                status_code=401, detail="Invalid Slack webhook signature"
+            )
+        try:
+            data = _decode_webhook_json(
+                payload_body, request.headers.get("content-type", "")
+            )
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if not isinstance(data, dict):
+            raise HTTPException(
+                status_code=422, detail="Webhook payload must be a JSON object"
+            )
+        challenge = slack_challenge(data)
+        if challenge is not None:
+            return {"challenge": challenge}
+        org = _artifact_org(None, org_id)
+        store = _require_artifact_store()
+        if not comms_opt_in(store, org):
+            _audit("comms_ingest_denied", org_id=org, provider="slack")
+            return {
+                "status": "ignored",
+                "reason": "org has not opted in to comms ingestion",
+            }
+        summary = parse_slack_event(data)
+        if summary is None:
+            return {"status": "ignored", "event_type": data.get("type")}
+        # Dedup only once we know the event will be stored — an ignored
+        # delivery must not burn the delivery id for a later retry.
+        if (
+            dup := _check_duplicate_delivery(
+                "slack", str(data.get("event_id") or summary.external_id)
+            )
+        ) is not None:
+            return dup
+        view = record_comms_event(store, org, summary, actor="slack-webhook")
+        _audit(
+            "comms_event_recorded",
+            org_id=org,
+            provider="slack",
+            event_type=summary.event_type,
+        )
+        return {"status": "recorded", "artifact_id": view.artifact_id}
+
+    @fastapi_app.post("/v1/webhooks/notion", response_model=None)
+    async def notion_webhook(
+        request: WebhookRequest,
+        org_id: str | None = None,
+        x_notion_signature: str = Header(
+            default="", alias="X-Notion-Signature"
+        ),
+    ) -> dict[str, Any]:
+        """Notion webhook intake — HMAC-verified, consent-gated."""
+        payload_body = await _read_bounded_webhook_body(request)
+        secret = os.environ.get("PMCURSOR_NOTION_WEBHOOK_SECRET", "")
+        if not secret:
+            raise HTTPException(
+                status_code=503,
+                detail="Notion ingestion is not configured on this deployment",
+            )
+        if not verify_notion_signature(payload_body, x_notion_signature, secret):
+            _audit("webhook_signature_invalid", provider="notion")
+            raise HTTPException(
+                status_code=401, detail="Invalid Notion webhook signature"
+            )
+        try:
+            data = _decode_webhook_json(
+                payload_body, request.headers.get("content-type", "")
+            )
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if not isinstance(data, dict):
+            raise HTTPException(
+                status_code=422, detail="Webhook payload must be a JSON object"
+            )
+        challenge = notion_challenge(data)
+        if challenge is not None:
+            return {"verification_token": challenge}
+        org = _artifact_org(None, org_id)
+        store = _require_artifact_store()
+        if not comms_opt_in(store, org):
+            _audit("comms_ingest_denied", org_id=org, provider="notion")
+            return {
+                "status": "ignored",
+                "reason": "org has not opted in to comms ingestion",
+            }
+        summary = parse_notion_event(data)
+        if summary is None:
+            return {"status": "ignored", "event_type": data.get("type")}
+        if (
+            dup := _check_duplicate_delivery(
+                "notion", str(data.get("id") or summary.external_id)
+            )
+        ) is not None:
+            return dup
+        view = record_comms_event(store, org, summary, actor="notion-webhook")
+        _audit(
+            "comms_event_recorded",
+            org_id=org,
+            provider="notion",
+            event_type=summary.event_type,
+        )
+        return {"status": "recorded", "artifact_id": view.artifact_id}
 
     @fastapi_app.get("/v1/playbooks", response_model=PlaybookReport)
     def playbooks_endpoint(

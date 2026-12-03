@@ -6,6 +6,8 @@ import type {
   ArtifactView,
   BenchmarkOptInResult,
   BenchmarkReport,
+  CommsEventsResponse,
+  CommsOptInResult,
   DecisionLogResponse,
   DecisionSupersedeResponse,
   RiskPrediction,
@@ -578,5 +580,26 @@ export function setBenchmarkOptIn(
 ): Promise<BenchmarkOptInResult> {
   return putJson<BenchmarkOptInResult>("benchmark/opt-in", {
     opted_in: optedIn,
+  });
+}
+
+export function getCommsEvents(
+  orgId?: string,
+  provider?: string,
+): Promise<CommsEventsResponse> {
+  const params = new URLSearchParams();
+  if (orgId) params.set("org_id", orgId);
+  if (provider) params.set("provider", provider);
+  const qs = params.toString();
+  return getJson<CommsEventsResponse>(`comms/events${qs ? `?${qs}` : ""}`);
+}
+
+export function setCommsOptIn(
+  optedIn: boolean,
+  orgId?: string,
+): Promise<CommsOptInResult> {
+  return putJson<CommsOptInResult>("comms/opt-in", {
+    opted_in: optedIn,
+    org_id: orgId ?? "",
   });
 }
