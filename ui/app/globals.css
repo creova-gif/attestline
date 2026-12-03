@@ -9446,3 +9446,163 @@ code.cite {
     width: 100%;
   }
 }
+
+/* ---- Dashboard recent audits (Paper 1JZ-0) ---- */
+.dash-run {
+  align-items: center;
+  border-top: 1px solid color-mix(in srgb, var(--pmc-border-default) 50%, transparent);
+  display: flex;
+  gap: 10px;
+  padding: 9px 0;
+}
+.dash-run:first-of-type {
+  border-top: none;
+  padding-top: 2px;
+}
+.dash-run-when {
+  color: var(--pmc-text-muted);
+  flex-shrink: 0;
+  font-size: 10.5px;
+  min-width: 92px;
+}
+.dash-run-status {
+  border-radius: 999px;
+  flex-shrink: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  padding: 1px 8px;
+}
+.dash-run-status.ok {
+  background: color-mix(in srgb, var(--pmc-status-verified) 12%, transparent);
+  color: var(--pmc-status-verified);
+}
+.dash-run-status.warn {
+  background: color-mix(in srgb, var(--pmc-status-drift) 12%, transparent);
+  color: var(--pmc-status-drift);
+}
+.dash-run-status.bad {
+  background: color-mix(in srgb, var(--pmc-status-blocking) 12%, transparent);
+  color: var(--pmc-status-blocking);
+}
+.dash-run-score {
+  color: var(--pmc-text-primary);
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 24px;
+}
+.dash-run-meta {
+  color: var(--pmc-text-muted);
+  flex: 1;
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Mobile shell (Paper 4WF-0 / 53K-0) ---- */
+.mob-menu {
+  display: none;
+}
+.rail-scrim {
+  display: none;
+}
+.mob-tabs {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .workspace-shell {
+    flex-direction: row;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 60;
+    width: 264px;
+    min-width: 264px;
+    max-height: 100vh;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    transition: transform 0.18s ease;
+    box-shadow: 0 0 48px rgba(0, 0, 0, 0.55);
+    border-right: 1px solid var(--pmc-border-default);
+    border-bottom: 0;
+  }
+
+  .rail.open {
+    transform: none;
+  }
+
+  .rail-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(4, 6, 9, 0.55);
+  }
+
+  .mob-menu {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 8px;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    height: auto;
+    min-height: 44px;
+    padding-block: 8px;
+  }
+
+  .split {
+    padding-bottom: 56px;
+  }
+
+  .mob-tabs {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    background: var(--pmc-bg-canvas);
+    border-top: 1px solid var(--pmc-border-default);
+  }
+
+  .mob-tabs button {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--pmc-text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font: inherit;
+    font-size: 11.5px;
+    padding: 12px 4px;
+  }
+
+  .mob-tabs button.on {
+    color: var(--pmc-text-primary);
+    box-shadow: inset 0 2px 0 var(--pmc-accent);
+  }
+
+  .mob-tab-count {
+    background: color-mix(in srgb, var(--pmc-status-drift) 18%, transparent);
+    color: var(--pmc-status-drift);
+    border-radius: 999px;
+    font-family: var(--pmc-font-mono);
+    font-size: 10px;
+    padding: 0 6px;
+  }
+}

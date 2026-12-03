@@ -340,6 +340,7 @@ export default function Workspace() {
   };
 
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [lastAuditAt, setLastAuditAt] = useState<number | null>(null);
@@ -534,7 +535,11 @@ export default function Workspace() {
         Skip to workspace
       </a>
 
-      <nav className="rail" aria-label="Workspace navigation">
+      <nav
+        className={`rail${navOpen ? " open" : ""}`}
+        aria-label="Workspace navigation"
+        onClick={() => setNavOpen(false)}
+      >
         <div className="brand">
           <TurnstileMark />
           <span className="brand-txt">
@@ -988,6 +993,13 @@ export default function Workspace() {
 
         <div className="rail-footer">pmcursor · ui 0.3.0 · api v1</div>
       </nav>
+      {navOpen ? (
+        <div
+          className="rail-scrim"
+          aria-hidden="true"
+          onClick={() => setNavOpen(false)}
+        />
+      ) : null}
 
       {paletteOpen ? (
         <div
@@ -1121,6 +1133,23 @@ export default function Workspace() {
 
       <div className="main">
         <header className="topbar">
+          <button
+            type="button"
+            className="btn ghost mob-menu"
+            aria-label="Open navigation"
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen(true)}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M2 4h12M2 8h12M2 12h12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
           <span>
             <span className="crumb-strong">{repoLabel(repoRoot)}</span>
             {" / "}
@@ -1293,6 +1322,8 @@ export default function Workspace() {
               onRunAudit={() => void runAudit()}
               onOpenFindings={() => goSpec("findings")}
               onOpenSpec={() => goSpec("spec")}
+              onOpenHistory={() => setView("history")}
+              onOpenPrCheck={() => setView("pr-check")}
               repoRoot={repoRoot}
               prdPath={prdPath}
             />
@@ -1540,6 +1571,33 @@ export default function Workspace() {
             <SignInView active={view === "sign-in"} />
           </div>
         </main>
+        <nav className="mob-tabs" aria-label="Mobile sections">
+          <button
+            type="button"
+            className={view === "workspace" && specTab === "findings" ? "on" : ""}
+            onClick={() => goSpec("findings")}
+          >
+            Findings
+            {findingCount > 0 ? <span className="mob-tab-count">{findingCount}</span> : null}
+          </button>
+          <button
+            type="button"
+            className={view === "dashboard" ? "on" : ""}
+            onClick={() => setView("dashboard")}
+          >
+            Audit
+          </button>
+          <button
+            type="button"
+            className={view === "prd-editor" ? "on" : ""}
+            onClick={() => setView("prd-editor")}
+          >
+            PRD
+          </button>
+          <button type="button" onClick={() => setNavOpen(true)}>
+            More
+          </button>
+        </nav>
       </div>
 
       {showOnboard ? (
