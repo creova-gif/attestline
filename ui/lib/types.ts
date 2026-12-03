@@ -579,3 +579,13 @@ export interface PluginInspection {
   checked_components: string[];
   components: PluginComponent[];
 }
+
+export interface McpToolInfo {
+  name: string;
+  description: string;
+}
+
+export interface McpToolsResponse {
+  count: number;
+  tools: McpToolInfo[];
+}

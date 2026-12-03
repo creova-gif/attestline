@@ -53,6 +53,7 @@ import NotificationsView from "@/components/NotificationsView";
 import RepoDashboardView from "@/components/RepoDashboardView";
 import AdrExplorerView from "@/components/AdrExplorerView";
 import PluginInstallView from "@/components/PluginInstallView";
+import McpConfigView from "@/components/McpConfigView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -103,6 +104,7 @@ export type View =
   | "repo-dashboard"
   | "adrs"
   | "plugins"
+  | "mcp"
   | "api-access"
   | "billing"
   | "organizations"
@@ -362,6 +364,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Edge cases", run: () => goSpec("checklist") },
     { group: "navigate", icon: "→", label: "Artifacts", run: () => setView("artifacts") },
     { group: "navigate", icon: "→", label: "Plugins", run: () => setView("plugins") },
+    { group: "navigate", icon: "→", label: "MCP server", run: () => setView("mcp") },
     { group: "navigate", icon: "→", label: "ADRs", run: () => setView("adrs") },
     { group: "navigate", icon: "→", label: "Repo dashboard", run: () => setView("repo-dashboard") },
     { group: "navigate", icon: "→", label: "Index status", run: () => setView("repo-index") },
@@ -805,6 +808,13 @@ export default function Workspace() {
         >
           Plugins
         </button>
+        <button
+          type="button"
+          className={`nav-item${view === "mcp" ? " active" : ""}`}
+          onClick={() => setView("mcp")}
+        >
+          MCP server
+        </button>
 
         <div className="nav-sec">Repositories</div>
         <button
@@ -1086,6 +1096,9 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "plugins" ? "contents" : "none" }}>
             <PluginInstallView repoRoot={repoRoot} />
+          </div>
+          <div style={{ display: view === "mcp" ? "contents" : "none" }}>
+            <McpConfigView />
           </div>
           <div style={{ display: view === "adrs" ? "contents" : "none" }}>
             <AdrExplorerView

@@ -515,3 +515,23 @@ def test_plugin_inspect_missing_manifests(tmp_path: Path) -> None:
     assert all(not t["exists"] for t in body["targets"])
     assert body["components"] == []
     assert body["valid"] is False
+
+
+def test_mcp_tools_lists_advertised_tools(tmp_path: Path) -> None:
+    _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer secret-token"}
+
+    response = client.get("/v1/mcp/tools", headers=headers)
+
+    assert response.status_code == 200
+    body = response.json()
+    names = {t["name"] for t in body["tools"]}
+    assert body["count"] == len(body["tools"])
+    assert "pmcursor_index" in names
+    assert "pmcursor_drift" in names
+    assert all(t["description"] for t in body["tools"])
+
+    unauth = client.get("/v1/mcp/tools")
+    assert unauth.status_code == 401

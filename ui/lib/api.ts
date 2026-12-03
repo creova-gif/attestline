@@ -27,6 +27,7 @@ import type {
   PMDriftSummary,
   PublishProvider,
   PublishProvidersStatus,
+  McpToolsResponse,
   PluginInspection,
   PublishResult,
   ReleaseNotesReport,
@@ -494,4 +495,8 @@ export function getPluginInspection(repoRoot: string): Promise<PluginInspection>
   return getJson<PluginInspection>(
     `plugin/inspect?repo_root=${encodeURIComponent(repoRoot)}`,
   );
+}
+
+export function getMcpTools(): Promise<McpToolsResponse> {
+  return getJson<McpToolsResponse>("mcp/tools");
 }
