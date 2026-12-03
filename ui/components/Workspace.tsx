@@ -54,6 +54,8 @@ import RepoDashboardView from "@/components/RepoDashboardView";
 import AdrExplorerView from "@/components/AdrExplorerView";
 import PluginInstallView from "@/components/PluginInstallView";
 import McpConfigView from "@/components/McpConfigView";
+import PreferencesView from "@/components/PreferencesView";
+import { applyLivePrefs, loadPrefs } from "@/lib/prefs";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -105,6 +107,7 @@ export type View =
   | "adrs"
   | "plugins"
   | "mcp"
+  | "preferences"
   | "api-access"
   | "billing"
   | "organizations"
@@ -156,6 +159,24 @@ export default function Workspace() {
           setAuthGate(true);
         }
       });
+  }, []);
+
+  useEffect(() => {
+    const prefs = loadPrefs();
+    applyLivePrefs(prefs);
+    const valid = new Set<string>([
+      "dashboard", "agent", "notifications", "global-search", "welcome",
+      "onboarding", "prd-import", "workspace", "requirements", "evidence",
+      "artifacts", "contracts", "contract-compare", "flags", "telemetry",
+      "history", "repair", "federation", "tickets", "summary", "readiness",
+      "gate-checklist", "scope-coverage", "notes", "publish", "pr-check",
+      "organizations", "billing", "org-security", "audit-log", "api-access",
+      "security", "integrations", "github-app", "disconnect", "sign-in",
+      "repo-dashboard", "repo-index", "adrs", "plugins", "mcp", "preferences",
+    ]);
+    if (valid.has(prefs.defaultView)) {
+      setView(prefs.defaultView as View);
+    }
   }, []);
 
   useEffect(() => {
@@ -365,6 +386,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Artifacts", run: () => setView("artifacts") },
     { group: "navigate", icon: "→", label: "Plugins", run: () => setView("plugins") },
     { group: "navigate", icon: "→", label: "MCP server", run: () => setView("mcp") },
+    { group: "navigate", icon: "→", label: "Preferences", run: () => setView("preferences") },
     { group: "navigate", icon: "→", label: "ADRs", run: () => setView("adrs") },
     { group: "navigate", icon: "→", label: "Repo dashboard", run: () => setView("repo-dashboard") },
     { group: "navigate", icon: "→", label: "Index status", run: () => setView("repo-index") },
@@ -815,6 +837,13 @@ export default function Workspace() {
         >
           MCP server
         </button>
+        <button
+          type="button"
+          className={`nav-item${view === "preferences" ? " active" : ""}`}
+          onClick={() => setView("preferences")}
+        >
+          Preferences
+        </button>
 
         <div className="nav-sec">Repositories</div>
         <button
@@ -1099,6 +1128,9 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "mcp" ? "contents" : "none" }}>
             <McpConfigView />
+          </div>
+          <div style={{ display: view === "preferences" ? "contents" : "none" }}>
+            <PreferencesView repoMap={repoMap} onNavigate={setView} />
           </div>
           <div style={{ display: view === "adrs" ? "contents" : "none" }}>
             <AdrExplorerView

@@ -500,3 +500,7 @@ export function getPluginInspection(repoRoot: string): Promise<PluginInspection>
 export function getMcpTools(): Promise<McpToolsResponse> {
   return getJson<McpToolsResponse>("mcp/tools");
 }
+
+export function clearServerCache(): Promise<{ status: string; cleared_entries: number }> {
+  return postJson("cache/clear", {});
+}
