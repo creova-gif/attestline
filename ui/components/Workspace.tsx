@@ -51,6 +51,7 @@ import SystemStatesView from "@/components/SystemStatesView";
 import RepoListView from "@/components/RepoListView";
 import PrdEditorView from "@/components/PrdEditorView";
 import TicketSyncView from "@/components/TicketSyncView";
+import RequirementDetailView from "@/components/RequirementDetailView";
 import WelcomeView from "@/components/WelcomeView";
 import RepoIndexView from "@/components/RepoIndexView";
 import GlobalSearchView from "@/components/GlobalSearchView";
@@ -109,6 +110,7 @@ export type View =
   | "repo-list"
   | "prd-editor"
   | "ticket-sync"
+  | "req-detail"
   | "welcome"
   | "repo-index"
   | "global-search"
@@ -423,6 +425,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Repositories", run: () => setView("repo-list") },
     { group: "navigate", icon: "→", label: "PRD editor", run: () => setView("prd-editor") },
     { group: "navigate", icon: "→", label: "Linear / Jira", run: () => setView("ticket-sync") },
+    { group: "navigate", icon: "→", label: "Requirement detail", run: () => setView("req-detail") },
     { group: "navigate", icon: "→", label: "Audit log", run: () => setView("audit-log") },
     { group: "navigate", icon: "→", label: "API access", run: () => setView("api-access") },
     { group: "navigate", icon: "→", label: "Security", run: () => setView("security") },
@@ -617,6 +620,13 @@ export default function Workspace() {
           onClick={() => setView("requirements")}
         >
           Requirements
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "req-detail" ? " active" : ""}`}
+          onClick={() => setView("req-detail")}
+        >
+          Requirement detail
         </button>
         <button
           type="button"
@@ -1325,6 +1335,20 @@ export default function Workspace() {
               busy={busy}
               onRunAudit={() => void runAudit()}
               onRunChecklist={() => void runChecklist()}
+            />
+          </div>
+          <div
+            style={{ display: view === "req-detail" ? "contents" : "none" }}
+          >
+            <RequirementDetailView
+              active={view === "req-detail"}
+              prdMarkdown={prdMarkdown}
+              prdPath={prdPath}
+              report={dirty ? null : report}
+              repoMap={repoMap}
+              busy={busy}
+              onRunAudit={() => void runAudit()}
+              onNavigate={setView}
             />
           </div>
           <div
