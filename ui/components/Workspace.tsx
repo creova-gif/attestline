@@ -48,6 +48,7 @@ import DisconnectView from "@/components/DisconnectView";
 import OrgSecurityView from "@/components/OrgSecurityView";
 import MembersRolesView from "@/components/MembersRolesView";
 import SystemStatesView from "@/components/SystemStatesView";
+import RepoListView from "@/components/RepoListView";
 import WelcomeView from "@/components/WelcomeView";
 import RepoIndexView from "@/components/RepoIndexView";
 import GlobalSearchView from "@/components/GlobalSearchView";
@@ -103,6 +104,7 @@ export type View =
   | "org-security"
   | "members-roles"
   | "system-states"
+  | "repo-list"
   | "welcome"
   | "repo-index"
   | "global-search"
@@ -174,7 +176,7 @@ export default function Workspace() {
       "artifacts", "contracts", "contract-compare", "flags", "telemetry",
       "history", "repair", "federation", "tickets", "summary", "readiness",
       "gate-checklist", "scope-coverage", "notes", "publish", "pr-check",
-      "organizations", "billing", "org-security", "members-roles", "system-states", "audit-log", "api-access",
+      "organizations", "billing", "org-security", "members-roles", "system-states", "repo-list", "audit-log", "api-access",
       "security", "integrations", "github-app", "disconnect", "sign-in",
       "repo-dashboard", "repo-index", "adrs", "plugins", "mcp", "preferences",
     ]);
@@ -414,6 +416,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Organization", run: () => setView("org-security") },
     { group: "navigate", icon: "→", label: "Members & roles", run: () => setView("members-roles") },
     { group: "navigate", icon: "→", label: "System states", run: () => setView("system-states") },
+    { group: "navigate", icon: "→", label: "Repositories", run: () => setView("repo-list") },
     { group: "navigate", icon: "→", label: "Audit log", run: () => setView("audit-log") },
     { group: "navigate", icon: "→", label: "API access", run: () => setView("api-access") },
     { group: "navigate", icon: "→", label: "Security", run: () => setView("security") },
@@ -880,6 +883,13 @@ export default function Workspace() {
         >
           Index status
         </button>
+        <button
+          type="button"
+          className={`nav-item${view === "repo-list" ? " active" : ""}`}
+          onClick={() => setView("repo-list")}
+        >
+          All repositories
+        </button>
         <div className="rail-meta">
           {repoLabel(repoRoot)}
           {who?.org_id ? ` · ${who.org_id}` : ""}
@@ -1204,6 +1214,19 @@ export default function Workspace() {
               repoRoot={repoRoot}
               repoMap={repoMap}
               onRepoMap={setRepoMap}
+            />
+          </div>
+          <div
+            style={{ display: view === "repo-list" ? "contents" : "none" }}
+          >
+            <RepoListView
+              active={view === "repo-list"}
+              repoRoot={repoRoot}
+              repoMap={repoMap}
+              onSelectRepo={(root) => {
+                setRepoRoot(root);
+                setView("repo-dashboard");
+              }}
             />
           </div>
           <div
