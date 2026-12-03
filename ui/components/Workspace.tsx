@@ -49,6 +49,7 @@ import OrgSecurityView from "@/components/OrgSecurityView";
 import WelcomeView from "@/components/WelcomeView";
 import RepoIndexView from "@/components/RepoIndexView";
 import GlobalSearchView from "@/components/GlobalSearchView";
+import NotificationsView from "@/components/NotificationsView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -95,6 +96,7 @@ export type View =
   | "welcome"
   | "repo-index"
   | "global-search"
+  | "notifications"
   | "api-access"
   | "billing"
   | "organizations"
@@ -342,6 +344,7 @@ export default function Workspace() {
   const paletteNav: PaletteItem[] = [
     { group: "navigate", icon: "→", label: "Dashboard", run: () => setView("dashboard") },
     { group: "navigate", icon: "→", label: "PM agent", run: () => setView("agent") },
+    { group: "navigate", icon: "→", label: "Notifications", run: () => setView("notifications") },
     { group: "navigate", icon: "→", label: "Global search", run: () => setView("global-search") },
     { group: "navigate", icon: "→", label: "Welcome", run: () => setView("welcome") },
     { group: "navigate", icon: "→", label: "Onboarding", run: () => setView("onboarding") },
@@ -509,6 +512,13 @@ export default function Workspace() {
           {report && report.findings.length > 0 ? (
             <span className="count">{report.findings.length}</span>
           ) : null}
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "notifications" ? " active" : ""}`}
+          onClick={() => setView("notifications")}
+        >
+          Notifications
         </button>
         <button
           type="button"
@@ -1037,6 +1047,17 @@ export default function Workspace() {
               repoRoot={repoRoot}
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div
+            style={{ display: view === "notifications" ? "contents" : "none" }}
+          >
+            <NotificationsView
+              active={view === "notifications"}
+              repoMap={repoMap}
+              report={report}
+              onNavigate={setView}
+              onOpenIntegrations={() => setView("integrations")}
             />
           </div>
           <div
