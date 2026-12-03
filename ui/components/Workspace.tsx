@@ -44,6 +44,7 @@ import VerificationHistoryView from "@/components/VerificationHistoryView";
 import EvidenceInspectorView from "@/components/EvidenceInspectorView";
 import IntegrationsView from "@/components/IntegrationsView";
 import GitHubAppView from "@/components/GitHubAppView";
+import DisconnectView from "@/components/DisconnectView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -85,6 +86,7 @@ type View =
   | "security"
   | "integrations"
   | "github-app"
+  | "disconnect"
   | "api-access"
   | "billing"
   | "organizations"
@@ -362,6 +364,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Security", run: () => setView("security") },
     { group: "navigate", icon: "→", label: "Integrations", run: () => setView("integrations") },
     { group: "navigate", icon: "→", label: "GitHub App", run: () => setView("github-app") },
+    { group: "navigate", icon: "→", label: "Disconnect repo", run: () => setView("disconnect") },
     { group: "navigate", icon: "→", label: "Sign in", run: () => setView("sign-in") },
   ];
 
@@ -716,6 +719,13 @@ export default function Workspace() {
           onClick={() => setView("github-app")}
         >
           GitHub App
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "disconnect" ? " active" : ""}`}
+          onClick={() => setView("disconnect")}
+        >
+          Disconnect
         </button>
         <button
           type="button"
@@ -1151,6 +1161,15 @@ export default function Workspace() {
             style={{ display: view === "github-app" ? "contents" : "none" }}
           >
             <GitHubAppView active={view === "github-app"} />
+          </div>
+          <div
+            style={{ display: view === "disconnect" ? "contents" : "none" }}
+          >
+            <DisconnectView
+              active={view === "disconnect"}
+              prdMarkdown={prdMarkdown}
+              repoMap={repoMap}
+            />
           </div>
           <div
             style={{ display: view === "api-access" ? "contents" : "none" }}
