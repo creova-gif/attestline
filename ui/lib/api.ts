@@ -7,6 +7,7 @@ import type {
   DecisionLogResponse,
   DecisionSupersedeResponse,
   RiskPrediction,
+  PlaybookReport,
   SchedulePlan,
   AuditLogResponse,
   AuditRunsResponse,
@@ -453,6 +454,10 @@ export function planSchedule(args: {
   prd_path: string;
 }): Promise<SchedulePlan> {
   return postJson<SchedulePlan>("schedule/plan", args);
+}
+
+export function getPlaybooks(): Promise<PlaybookReport> {
+  return getJson<PlaybookReport>("playbooks");
 }
 
 export function getDecisions(args?: {

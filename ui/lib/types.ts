@@ -752,3 +752,41 @@ export interface SchedulePlan {
   cycles: string[][];
   engine: string;
 }
+
+export interface PlaybookStepDef {
+  id: string;
+  label: string;
+}
+
+export interface PlaybookStepFailure {
+  step_id: string;
+  failures: number;
+  runs_observed: number;
+}
+
+export interface PlaybookStats {
+  name: string;
+  runs: number;
+  verified_runs: number;
+  unverified_runs: number;
+  failed_runs: number;
+  last_verdict: string;
+  last_run: string;
+  step_failures: PlaybookStepFailure[];
+  adjustments: string[];
+}
+
+export interface PlaybookEntry {
+  name: AgentWorkflowName;
+  label: string;
+  description: string;
+  steps: PlaybookStepDef[];
+  stats: PlaybookStats;
+}
+
+export interface PlaybookReport {
+  configured: boolean;
+  playbooks: PlaybookEntry[];
+  events_scanned: number;
+  note: string;
+}
