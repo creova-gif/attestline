@@ -688,3 +688,33 @@ export interface DecisionSupersedeResponse {
   old: ArtifactView;
   new: ArtifactView;
 }
+
+export type RiskLevel = "low" | "medium" | "high" | "critical";
+export type RiskTrend = "improving" | "stable" | "worsening" | "unknown";
+
+export interface RiskFactor {
+  name: string;
+  points: number;
+  detail: string;
+}
+
+export interface RiskCalibration {
+  sample_size: number;
+  regressions: number;
+  base_rate: number;
+  brier_score: number | null;
+  note: string;
+}
+
+export interface RiskPrediction {
+  repo_root: string;
+  prd_path: string;
+  score: number;
+  level: RiskLevel;
+  probability: number;
+  factors: RiskFactor[];
+  trend: RiskTrend;
+  runs_used: number;
+  calibration: RiskCalibration;
+  engine: string;
+}
