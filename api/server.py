@@ -187,7 +187,7 @@ from pmcursor.llm import (
     default_llm_client,
     summarize_drift_report,
 )
-from pmcursor.mcp_server import RepoIndexCache
+from pmcursor.mcp_server import RepoIndexCache, list_mcp_tool_definitions
 from pmcursor.models import (
     DriftReport,
     FixPrdResult,
@@ -1274,6 +1274,25 @@ def create_app(
             repo_root, allowed_workspace_root, org_id, org_registry
         )
         return inspect_plugins(repo_path).model_dump()
+
+    @fastapi_app.get("/v1/mcp/tools")
+    def mcp_tools_endpoint(
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> dict[str, Any]:
+        """Return the MCP server's advertised tool catalog."""
+        _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        tools = list_mcp_tool_definitions()
+        return {
+            "count": len(tools),
+            "tools": [
+                {
+                    "name": str(tool.get("name", "")),
+                    "description": str(tool.get("description", "")),
+                }
+                for tool in tools
+            ],
+        }
 
     @fastapi_app.post("/v1/drift/audit")
     def drift_audit(

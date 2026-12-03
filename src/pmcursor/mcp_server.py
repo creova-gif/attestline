@@ -666,3 +666,8 @@ def run_mcp_server(
         if response is not None:
             out_stream.write(json.dumps(response) + "\n")
             out_stream.flush()
+
+
+def list_mcp_tool_definitions() -> list[dict[str, Any]]:
+    """Return the public MCP tool catalog (name, description, input schema)."""
+    return [dict(tool) for tool in _TOOL_DEFINITIONS]
