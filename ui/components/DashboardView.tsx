@@ -1,7 +1,13 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import type { DriftFinding, DriftReport, SeverityLevel } from "@/lib/types";
+import { useEffect, useState, type CSSProperties } from "react";
+import { getAuditRuns } from "@/lib/api";
+import type {
+  AuditRunRecord,
+  DriftFinding,
+  DriftReport,
+  SeverityLevel,
+} from "@/lib/types";
 
 const SEVERITY_ORDER: SeverityLevel[] = ["critical", "high", "medium", "low"];
 
@@ -87,12 +93,44 @@ function FindingRow({
   );
 }
 
+function AuditRunRow({ run }: { run: AuditRunRecord }) {
+  const when = new Date(run.timestamp);
+  const stamp = Number.isNaN(when.getTime())
+    ? run.timestamp
+    : when.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+  const statusTone =
+    run.status === "DONE"
+      ? "ok"
+      : run.status === "BLOCKED"
+        ? "bad"
+        : "warn";
+  return (
+    <div className="dash-run">
+      <span className="dash-run-when mono">{stamp}</span>
+      <span className={`dash-run-status mono ${statusTone}`}>
+        {run.status.replaceAll("_", " ")}
+      </span>
+      <span className="dash-run-score mono">{run.score}</span>
+      <span className="dash-run-meta mono">
+        {run.findings_total} findings · {run.findings_critical} blocking
+      </span>
+    </div>
+  );
+}
+
 export default function DashboardView({
   report,
   auditBusy,
   onRunAudit,
   onOpenFindings,
   onOpenSpec,
+  onOpenHistory,
+  onOpenPrCheck,
   repoRoot,
   prdPath,
 }: {
@@ -101,9 +139,30 @@ export default function DashboardView({
   onRunAudit: () => void;
   onOpenFindings: () => void;
   onOpenSpec: () => void;
+  onOpenHistory?: () => void;
+  onOpenPrCheck?: () => void;
   repoRoot: string;
   prdPath: string;
 }) {
+  const [runs, setRuns] = useState<AuditRunRecord[] | null>(null);
+  const [runsError, setRunsError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getAuditRuns(100)
+      .then((res) => {
+        if (cancelled) return;
+        setRuns(
+          res.runs.filter((r) => r.repo_root === repoRoot).slice(0, 6),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setRunsError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [repoRoot, report]);
   const score = report?.alignment_score.overall_score ?? null;
   const tone = score === null ? "warn" : scoreTone(score);
   const findings = report
@@ -226,6 +285,38 @@ export default function DashboardView({
                 tone="steel"
               />
             </div>
+
+            <div className="dash-card">
+              <div className="dash-card-head">
+                <span className="dash-eyebrow mono">RECENT AUDITS</span>
+                {onOpenHistory ? (
+                  <button
+                    type="button"
+                    className="dash-viewall mono"
+                    onClick={onOpenHistory}
+                  >
+                    history →
+                  </button>
+                ) : null}
+              </div>
+              {runsError ? (
+                <p className="empty-note">
+                  Audit history unavailable — the audit-run store is not
+                  configured on this deployment.
+                </p>
+              ) : runs === null ? (
+                <p className="empty-note">Loading audit history…</p>
+              ) : runs.length === 0 ? (
+                <p className="empty-note">
+                  No recorded audits for {repoRoot} yet — run one to start the
+                  history.
+                </p>
+              ) : (
+                runs.map((run, i) => (
+                  <AuditRunRow key={`${run.timestamp}-${i}`} run={run} />
+                ))
+              )}
+            </div>
           </div>
 
           <div className="dash-col-side">
@@ -249,6 +340,15 @@ export default function DashboardView({
               >
                 Open Living PRD
               </button>
+              {onOpenPrCheck ? (
+                <button
+                  type="button"
+                  className="dash-action"
+                  onClick={onOpenPrCheck}
+                >
+                  PR check
+                </button>
+              ) : null}
               <span className="dash-note mono">
                 audits run against the indexed repo head
               </span>

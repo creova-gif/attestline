@@ -9446,3 +9446,56 @@ code.cite {
     width: 100%;
   }
 }
+
+/* ---- Dashboard recent audits (Paper 1JZ-0) ---- */
+.dash-run {
+  align-items: center;
+  border-top: 1px solid color-mix(in srgb, var(--pmc-border-default) 50%, transparent);
+  display: flex;
+  gap: 10px;
+  padding: 9px 0;
+}
+.dash-run:first-of-type {
+  border-top: none;
+  padding-top: 2px;
+}
+.dash-run-when {
+  color: var(--pmc-text-muted);
+  flex-shrink: 0;
+  font-size: 10.5px;
+  min-width: 92px;
+}
+.dash-run-status {
+  border-radius: 999px;
+  flex-shrink: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  padding: 1px 8px;
+}
+.dash-run-status.ok {
+  background: color-mix(in srgb, var(--pmc-status-verified) 12%, transparent);
+  color: var(--pmc-status-verified);
+}
+.dash-run-status.warn {
+  background: color-mix(in srgb, var(--pmc-status-drift) 12%, transparent);
+  color: var(--pmc-status-drift);
+}
+.dash-run-status.bad {
+  background: color-mix(in srgb, var(--pmc-status-blocking) 12%, transparent);
+  color: var(--pmc-status-blocking);
+}
+.dash-run-score {
+  color: var(--pmc-text-primary);
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 24px;
+}
+.dash-run-meta {
+  color: var(--pmc-text-muted);
+  flex: 1;
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

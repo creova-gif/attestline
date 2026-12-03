@@ -1293,6 +1293,8 @@ export default function Workspace() {
               onRunAudit={() => void runAudit()}
               onOpenFindings={() => goSpec("findings")}
               onOpenSpec={() => goSpec("spec")}
+              onOpenHistory={() => setView("history")}
+              onOpenPrCheck={() => setView("pr-check")}
               repoRoot={repoRoot}
               prdPath={prdPath}
             />
