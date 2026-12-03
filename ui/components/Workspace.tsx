@@ -51,6 +51,7 @@ import RepoIndexView from "@/components/RepoIndexView";
 import GlobalSearchView from "@/components/GlobalSearchView";
 import NotificationsView from "@/components/NotificationsView";
 import RepoDashboardView from "@/components/RepoDashboardView";
+import AdrExplorerView from "@/components/AdrExplorerView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -99,6 +100,7 @@ export type View =
   | "global-search"
   | "notifications"
   | "repo-dashboard"
+  | "adrs"
   | "api-access"
   | "billing"
   | "organizations"
@@ -357,6 +359,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Evidence inspector", run: () => setView("evidence") },
     { group: "navigate", icon: "→", label: "Edge cases", run: () => goSpec("checklist") },
     { group: "navigate", icon: "→", label: "Artifacts", run: () => setView("artifacts") },
+    { group: "navigate", icon: "→", label: "ADRs", run: () => setView("adrs") },
     { group: "navigate", icon: "→", label: "Repo dashboard", run: () => setView("repo-dashboard") },
     { group: "navigate", icon: "→", label: "Index status", run: () => setView("repo-index") },
     { group: "navigate", icon: "→", label: "Contract explorer", run: () => setView("contracts") },
@@ -590,6 +593,16 @@ export default function Workspace() {
           Edge cases
           {checklist ? (
             <span className="count">{checklist.total_items}</span>
+          ) : null}
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "adrs" ? " active" : ""}`}
+          onClick={() => setView("adrs")}
+        >
+          ADRs
+          {repoMap && repoMap.adrs.length > 0 ? (
+            <span className="count">{repoMap.adrs.length}</span>
           ) : null}
         </button>
         <button
@@ -1056,6 +1069,13 @@ export default function Workspace() {
             <AgentView
               repoRoot={repoRoot}
               prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div style={{ display: view === "adrs" ? "contents" : "none" }}>
+            <AdrExplorerView
+              repoRoot={repoRoot}
+              repoMap={repoMap}
               prdMarkdown={prdMarkdown}
             />
           </div>

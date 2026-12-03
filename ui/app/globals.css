@@ -7607,3 +7607,28 @@ code.cite {
 .rd-score.warn { color: var(--warn, #f5a524); }
 .rd-score.bad { color: var(--danger, #e5484d); }
 @media (max-width: 1100px) { .rd-stats { grid-template-columns: repeat(2, 1fr); } .rd-grid { grid-template-columns: 1fr; } }
+
+/* ADR explorer (Paper 3JJ-0) */
+.adr-wrap { padding: 16px 20px 32px; }
+.adr-split { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+.adr-list { display: flex; flex-direction: column; gap: 6px; }
+.adr-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.adr-item:hover { border-color: var(--accent); }
+.adr-item.on { border-color: var(--accent); box-shadow: inset 2px 0 0 var(--accent); }
+.adr-chip { font-size: 9px; letter-spacing: 0.08em; font-weight: 700; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); align-self: flex-start; }
+.adr-chip.adr-ok { color: var(--ok, #46a758); border-color: var(--ok, #46a758); }
+.adr-chip.adr-sup { color: var(--muted); }
+.adr-chip.adr-prop { color: var(--warn, #f5a524); border-color: var(--warn, #f5a524); }
+.adr-item-title { font-size: 12px; font-weight: 600; }
+.adr-item-meta { font-size: 10px; color: var(--muted); }
+.adr-detail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.adr-detail-head { display: flex; flex-direction: column; gap: 6px; }
+.adr-detail-title-row { display: flex; align-items: center; gap: 10px; }
+.adr-detail-title { font-size: 18px; font-weight: 600; margin: 0; }
+.adr-detail-meta { font-size: 11px; color: var(--muted); }
+.adr-sections { display: flex; flex-direction: column; gap: 14px; }
+.adr-section { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.adr-section-head { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+.adr-section-body { font-family: var(--font-mono, monospace); font-size: 11.5px; line-height: 1.6; white-space: pre-wrap; margin: 0; color: var(--fg); }
+.adr-mention { font-size: 12px; margin: 0; padding: 6px 10px; border-left: 2px solid var(--accent); background: var(--bg); }
+@media (max-width: 1100px) { .adr-split { grid-template-columns: 1fr; } }
