@@ -1,13 +1,36 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import tempfile
 from pathlib import Path
 
+from pmcursor.artifacts import FileArtifactStore
+from pmcursor.benchmarks import benchmark_report, set_benchmark_opt_in
+from pmcursor.comms import (
+    comms_opt_in,
+    parse_notion_event,
+    parse_slack_event,
+    set_comms_opt_in,
+    verify_notion_signature,
+    verify_slack_signature,
+)
 from pmcursor.drift import check_spec_drift
+from pmcursor.execution_graph import build_execution_graph
 from pmcursor.indexer import index_repository
-from pmcursor.models import EvalBenchmarkResult, SemanticEvalResult
+from pmcursor.models import (
+    EvalBenchmarkResult,
+    EvalCaseResult,
+    EvalSuiteResult,
+    SemanticEvalResult,
+)
+from pmcursor.risk import predict_risk
+from pmcursor.run_history import AuditRunRecord
+from pmcursor.schedule import ScheduleItem, compute_schedule
 from pmcursor.semantic_drift import audit_semantic_drift
+from pmcursor.tenancy import OrgRegistry
+from pmcursor.verification import verify_progress
 
 SAMPLE_MODELS_PY = '''from pydantic import BaseModel, Field
 
@@ -235,4 +258,305 @@ def run_eval_benchmark() -> EvalBenchmarkResult:
         unflagged_fabricated_citations=unflagged_fabricated,
         alignment_score=report.alignment_score.overall_score,
         semantic=semantic,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Deterministic eval suite — one seeded fixture per moat capability.
+# ---------------------------------------------------------------------------
+
+
+VERIFY_SUITE_PRD_MD = """# PRD: Progress claims fixture
+
+## Shipped work
+- REQ-001 the export endpoint is shipped in `app/routes.py`.
+- REQ-002 the admin dashboard launched for all orgs.
+- REQ-003 billing webhook is done via `app/ghost_service.py`.
+"""
+
+SCHEDULE_SUITE_PRD_MD = """# PRD: Scheduling fixture
+
+## Work items
+- REQ-001 scaffold the export pipeline.
+- REQ-002 depends on REQ-001 build the invoice renderer.
+- REQ-003 build the ledger export endpoint.
+"""
+
+
+class _EmptyRunHistory:
+    """Run-history stub with no records (benchmark floor stays closed)."""
+
+    def query(self, **kwargs: object) -> list[AuditRunRecord]:
+        return []
+
+
+def _case_drift_recall() -> EvalCaseResult:
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        root = Path(tmp_dir)
+        _build_eval_fixture(root)
+        repo_map = index_repository(root)
+        report = check_spec_drift(
+            SEEDED_PRD_MD, repo_map, prd_path="eval.md", repo_root=root
+        )
+    seeded = 5
+    detected = sum(
+        1
+        for f in report.findings
+        if f.category
+        in {
+            "type_mismatch",
+            "missing_field",
+            "missing_model",
+            "method_mismatch",
+            "missing_route",
+        }
+    )
+    recall = detected / seeded
+    passed = recall >= 0.85 and report.fabricated_citations_count >= 2
+    return EvalCaseResult(
+        name="drift_recall",
+        passed=passed,
+        detail=(
+            f"recall {detected}/{seeded} = {recall:.0%}; "
+            f"fabricated citations flagged: {report.fabricated_citations_count}"
+        ),
+        metrics={"recall": round(recall, 4), "findings": len(report.findings)},
+    )
+
+
+def _case_semantic_audit() -> EvalCaseResult:
+    res = run_semantic_eval_benchmark()
+    return EvalCaseResult(
+        name="semantic_audit",
+        passed=res.passed,
+        detail=(
+            f"claims {res.extracted_claims}/{res.seeded_claims}; "
+            f"fabricated rejected {res.rejected_fabricated_citations}/"
+            f"{res.seeded_fabricated_citations}; coverage {res.coverage_score}%"
+        ),
+        metrics={
+            "extracted_claims": res.extracted_claims,
+            "rejected_fabricated": res.rejected_fabricated_citations,
+            "coverage": res.coverage_score,
+        },
+    )
+
+
+def _case_progress_verification() -> EvalCaseResult:
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        root = Path(tmp_dir)
+        _build_eval_fixture(root)
+        repo_map = index_repository(root)
+        report = verify_progress(
+            VERIFY_SUITE_PRD_MD,
+            repo_map,
+            repo_root=str(root),
+            prd_path="verify.md",
+        )
+    verdicts = {c.claim_id: c.verdict for c in report.claims}
+    # REQ-001 cites a real file → demonstrated; REQ-002 no citation →
+    # claimed_only; REQ-003 cites a missing file → contradicted.
+    passed = (
+        report.claims_total == 3
+        and verdicts.get("REQ-001") == "demonstrated"
+        and verdicts.get("REQ-002") == "claimed_only"
+        and verdicts.get("REQ-003") == "contradicted"
+    )
+    return EvalCaseResult(
+        name="progress_verification",
+        passed=passed,
+        detail="; ".join(f"{k}={v}" for k, v in sorted(verdicts.items())),
+        metrics={
+            "claims": report.claims_total,
+            "demonstrated": report.demonstrated,
+            "claimed_only": report.claimed_only,
+            "contradicted": report.contradicted,
+        },
+    )
+
+
+def _case_execution_graph() -> EvalCaseResult:
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        root = Path(tmp_dir)
+        _build_eval_fixture(root)
+        repo_map = index_repository(root)
+        drift = check_spec_drift(
+            SEEDED_PRD_MD, repo_map, prd_path="eval.md", repo_root=root
+        )
+        graph = build_execution_graph(
+            SEEDED_PRD_MD,
+            repo_map,
+            drift_report=drift,
+            repo_root=str(root),
+            prd_path="eval.md",
+        )
+    kinds = {n.kind for n in graph.nodes}
+    passed = (
+        "requirement" in kinds
+        and "contract" in kinds
+        and len(graph.edges) > 0
+        and sum(graph.node_counts.values()) == len(graph.nodes)
+    )
+    return EvalCaseResult(
+        name="execution_graph",
+        passed=passed,
+        detail=(
+            f"{len(graph.nodes)} nodes, {len(graph.edges)} edges, "
+            f"kinds={sorted(kinds)}"
+        ),
+        metrics={
+            "nodes": len(graph.nodes),
+            "edges": len(graph.edges),
+            "orphans": graph.orphans,
+        },
+    )
+
+
+def _case_risk_prediction() -> EvalCaseResult:
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        root = Path(tmp_dir)
+        _build_eval_fixture(root)
+        repo_map = index_repository(root)
+        report = check_spec_drift(
+            SEEDED_PRD_MD, repo_map, prd_path="eval.md", repo_root=root
+        )
+        pred = predict_risk(
+            report,
+            repo_root=str(root),
+            prd_path="eval.md",
+            history=[],
+        )
+    passed = (
+        0 <= pred.score <= 100
+        and pred.level in {"low", "medium", "high", "critical"}
+        and 0.0 <= pred.probability <= 1.0
+        and pred.calibration is not None
+    )
+    return EvalCaseResult(
+        name="risk_prediction",
+        passed=passed,
+        detail=f"score={pred.score} level={pred.level} trend={pred.trend}",
+        metrics={"score": pred.score, "factors": len(pred.factors)},
+    )
+
+
+def _case_schedule_cpm() -> EvalCaseResult:
+    plan = compute_schedule(SCHEDULE_SUITE_PRD_MD)
+    by_id = {i.req_id: i for i in plan.items}
+    # REQ-002 depends on REQ-001 → REQ-002 cannot start before REQ-001 ends.
+    dep_ok = (
+        "REQ-001" in by_id.get("REQ-002", _dummy_item()).depends_on
+        and by_id["REQ-002"].earliest_start
+        >= by_id["REQ-001"].earliest_finish
+    )
+    passed = (
+        plan.item_count == 3
+        and plan.edge_count >= 1
+        and dep_ok
+        and "REQ-002" in plan.critical_path
+        and not plan.cycles
+    )
+    return EvalCaseResult(
+        name="schedule_cpm",
+        passed=passed,
+        detail=(
+            f"duration={plan.project_duration} "
+            f"critical={plan.critical_path} cycles={len(plan.cycles)}"
+        ),
+        metrics={
+            "items": plan.item_count,
+            "edges": plan.edge_count,
+            "critical_path_len": len(plan.critical_path),
+        },
+    )
+
+
+def _dummy_item() -> ScheduleItem:
+    return ScheduleItem(req_id="", section="", text="")
+
+
+def _case_comms_ingestion() -> EvalCaseResult:
+    slack_body = b'{"type":"event_callback","event_id":"E1","event":{"type":"message","text":"hi","channel":"C1"}}'
+    ts = "1700000000"
+    sig = "v0=" + hmac.new(
+        b"sec", f"v0:{ts}:".encode() + slack_body, hashlib.sha256
+    ).hexdigest()
+    slack_ok = verify_slack_signature(
+        slack_body, ts, sig, "sec", now=1700000100.0
+    )
+    slack_replay = verify_slack_signature(
+        slack_body, ts, sig, "sec", now=1700000900.0
+    )
+    notion_body = b'{"type":"page.content_updated","id":"n1"}'
+    notion_sig = hmac.new(b"nsec", notion_body, hashlib.sha256).hexdigest()
+    notion_ok = verify_notion_signature(notion_body, notion_sig, "nsec")
+    parsed = parse_slack_event(
+        json.loads(slack_body)
+    ) is not None and parse_notion_event(
+        json.loads(notion_body)
+    ) is not None
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        store = FileArtifactStore(Path(tmp_dir) / "a.json")
+        set_comms_opt_in(store, "acme", opted_in=True)
+        consent_ok = comms_opt_in(store, "acme")
+    passed = slack_ok and not slack_replay and notion_ok and parsed and consent_ok
+    return EvalCaseResult(
+        name="comms_ingestion",
+        passed=passed,
+        detail=(
+            f"slack_sig={slack_ok} replay_rejected={not slack_replay} "
+            f"notion_sig={notion_ok} parsed={parsed} consent={consent_ok}"
+        ),
+        metrics={
+            "slack_sig": int(slack_ok),
+            "replay_rejected": int(not slack_replay),
+            "notion_sig": int(notion_ok),
+        },
+    )
+
+
+def _case_benchmark_privacy() -> EvalCaseResult:
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp = Path(tmp_dir)
+        reg = OrgRegistry(tmp / "orgs.db")
+        for oid in ("a", "b"):
+            reg.create_org(oid, org_id=oid)
+        store = FileArtifactStore(tmp / "a.json")
+        for oid in ("a", "b"):
+            set_benchmark_opt_in(store, oid, opted_in=True)
+        report = benchmark_report(
+            reg, store, _EmptyRunHistory(), min_cohort=3  # type: ignore[arg-type]
+        )
+    passed = (
+        not report.released
+        and report.metrics == {}
+        and report.opted_in_orgs == 2
+        and report.contributing_orgs == 0
+    )
+    return EvalCaseResult(
+        name="benchmark_privacy",
+        passed=passed,
+        detail=report.reason[:120],
+        metrics={"opted_in": report.opted_in_orgs, "released": int(report.released)},
+    )
+
+
+def run_eval_suite() -> EvalSuiteResult:
+    """Run every deterministic eval case and aggregate pass/fail."""
+    cases = [
+        _case_drift_recall(),
+        _case_semantic_audit(),
+        _case_progress_verification(),
+        _case_execution_graph(),
+        _case_risk_prediction(),
+        _case_schedule_cpm(),
+        _case_comms_ingestion(),
+        _case_benchmark_privacy(),
+    ]
+    passed_count = sum(1 for c in cases if c.passed)
+    return EvalSuiteResult(
+        passed=passed_count == len(cases),
+        cases_passed=passed_count,
+        cases_total=len(cases),
+        cases=cases,
     )

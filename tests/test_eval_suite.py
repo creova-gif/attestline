@@ -1,0 +1,35 @@
+"""Tests for the deterministic eval suite."""
+
+from __future__ import annotations
+
+from pmcursor.eval_runner import run_eval_suite
+from pmcursor.models import EvalSuiteResult
+
+
+def test_eval_suite_all_cases_pass() -> None:
+    suite = run_eval_suite()
+    assert isinstance(suite, EvalSuiteResult)
+    assert suite.passed is True
+    assert suite.cases_total == 8
+    assert suite.cases_passed == 8
+
+
+def test_eval_suite_covers_moat_capabilities() -> None:
+    names = {c.name for c in run_eval_suite().cases}
+    assert names == {
+        "drift_recall",
+        "semantic_audit",
+        "progress_verification",
+        "execution_graph",
+        "risk_prediction",
+        "schedule_cpm",
+        "comms_ingestion",
+        "benchmark_privacy",
+    }
+
+
+def test_eval_suite_cases_are_deterministic() -> None:
+    first = run_eval_suite()
+    second = run_eval_suite()
+    assert [c.passed for c in first.cases] == [c.passed for c in second.cases]
+    assert [c.name for c in first.cases] == [c.name for c in second.cases]

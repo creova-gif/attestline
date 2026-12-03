@@ -262,6 +262,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit JSON evaluation result",
     )
 
+    eval_suite_parser = subparsers.add_parser(
+        "eval-suite",
+        help="Run the deterministic eval suite across all moat capabilities.",
+        epilog="Examples:\n  python3 -m pmcursor.cli eval-suite --json",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    eval_suite_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit JSON suite result",
+    )
+
     ticket_parser = subparsers.add_parser(
         "ticket-sync",
         help="Audit a Linear or Jira ticket body against RepoMap contracts.",

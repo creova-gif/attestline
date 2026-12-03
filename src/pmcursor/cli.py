@@ -34,7 +34,7 @@ from pmcursor.drift import (
     format_drift_report_markdown,
 )
 from pmcursor.embeddings import default_embedder
-from pmcursor.eval_runner import run_eval_benchmark
+from pmcursor.eval_runner import run_eval_benchmark, run_eval_suite
 from pmcursor.experiments import compute_experiment
 from pmcursor.feature_flags import (
     audit_feature_flags_and_rollout,
@@ -601,6 +601,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"Coverage: {bench.semantic.coverage_score}%"
                 )
         return 0 if bench.passed else 1
+
+    if args.command == "eval-suite":
+        suite = run_eval_suite()
+        if args.json:
+            print(suite.model_dump_json(indent=2))
+        else:
+            verdict = "PASS" if suite.passed else "FAIL"
+            print(
+                f"Eval Suite: {verdict} | "
+                f"{suite.cases_passed}/{suite.cases_total} cases"
+            )
+            for case in suite.cases:
+                mark = "PASS" if case.passed else "FAIL"
+                print(f"  [{mark}] {case.name} — {case.detail}")
+        return 0 if suite.passed else 1
 
     if args.command == "ticket-sync":
         body_path: Path = args.body_file
