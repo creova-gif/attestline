@@ -61,6 +61,7 @@ from api import (
     DecisionSupersedeResponse,
     DriftAuditRequest,
     EvidenceLinkView,
+    ExecutionGraphRequest,
     ExperimentReportResponse,
     FederateRequest,
     FederateResponse,
@@ -143,6 +144,7 @@ from pmcursor.checklists import EdgeCaseChecklist, generate_edge_case_checklist
 from pmcursor.decisions import decision_log, supersede_decision
 from pmcursor.drift import check_spec_drift, fix_prd_markdown
 from pmcursor.embeddings import default_embedder
+from pmcursor.execution_graph import ExecutionGraph, build_execution_graph
 from pmcursor.experiments import compute_experiment
 from pmcursor.feature_flags import (
     FlagAuditReport,
@@ -1352,6 +1354,44 @@ def create_app(
             body.prd_markdown,
             repo_map,
             artifacts=artifacts,
+            repo_root=str(repo_path),
+            prd_path=body.prd_path,
+        )
+
+    @fastapi_app.post("/v1/execution-graph", response_model=ExecutionGraph)
+    def execution_graph_endpoint(
+        body: ExecutionGraphRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> ExecutionGraph:
+        """Execution graph: spec requirements ↔ contracts ↔ artifacts ↔
+        drift findings, every edge traceable to a deterministic rule."""
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        repo_path = _resolve_allowed_repo_root(
+            body.repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        repo_map = cache.get_or_index(repo_path, scope=org_id or "")
+        artifacts: list[Artifact] = []
+        if org_id:
+            try:
+                artifacts = _require_artifact_store().list_artifacts(org_id)
+            except (ArtifactStoreError, HTTPException):
+                logger.warning("artifact store unavailable for execution graph")
+        drift_report = (
+            check_spec_drift(
+                body.prd_markdown,
+                repo_map,
+                prd_path=body.prd_path,
+                repo_root=repo_path,
+            )
+            if body.prd_markdown.strip()
+            else None
+        )
+        return build_execution_graph(
+            body.prd_markdown,
+            repo_map,
+            artifacts=artifacts,
+            drift_report=drift_report,
             repo_root=str(repo_path),
             prd_path=body.prd_path,
         )

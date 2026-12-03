@@ -85,6 +85,14 @@ class ProgressVerifyRequest(BaseModel):
     prd_path: str = "PRD.md"
 
 
+class ExecutionGraphRequest(BaseModel):
+    """Execution graph build — spec markdown + repo root + artifacts."""
+
+    prd_markdown: str = ""
+    repo_root: str = "."
+    prd_path: str = "PRD.md"
+
+
 class SemanticAuditRequest(BaseModel):
     prd_markdown: str
     repo_root: str = "."

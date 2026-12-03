@@ -628,3 +628,32 @@ export interface ProgressReport {
   claims: ProgressClaim[];
   engine: string;
 }
+
+export type GraphNodeKind = "requirement" | "contract" | "artifact" | "finding";
+export type GraphEdgeKind = "cites" | "implements" | "contradicts" | "links" | "evidences";
+
+export interface GraphNode {
+  id: string;
+  kind: GraphNodeKind;
+  label: string;
+  detail: string;
+  degree: number;
+}
+
+export interface GraphEdge {
+  src: string;
+  dst: string;
+  kind: GraphEdgeKind;
+  label: string;
+}
+
+export interface ExecutionGraph {
+  repo_root: string;
+  prd_path: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  node_counts: Record<string, number>;
+  edge_counts: Record<string, number>;
+  orphans: number;
+  engine: string;
+}

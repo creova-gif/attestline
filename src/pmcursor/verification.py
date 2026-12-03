@@ -171,12 +171,21 @@ def _marker_in(text: str) -> str:
     return match.group(0).strip() if match else ""
 
 
-def _spec_claims(prd_markdown: str) -> tuple[list[ProgressClaim], int]:
-    """Requirement bullets that assert completion, with their citations."""
-    claims: list[ProgressClaim] = []
+class SpecBullet(BaseModel):
+    """One bullet under a spec heading — the requirement unit."""
+
+    model_config = ConfigDict(frozen=True)
+
+    req_id: str
+    section: str
+    text: str
+    ordinal: int
+
+
+def spec_bullets(prd_markdown: str) -> list[SpecBullet]:
+    """Parse requirement bullets under headings (same rule as the UI)."""
+    bullets: list[SpecBullet] = []
     section = "General"
-    seq = 0
-    bullets = 0
     for line in prd_markdown.splitlines():
         heading = re.match(r"^#{2,6}\s+(.+)", line.strip())
         if heading:
@@ -185,26 +194,38 @@ def _spec_claims(prd_markdown: str) -> tuple[list[ProgressClaim], int]:
         bullet = re.match(r"^[-*]\s+(.+)", line.strip())
         if not bullet:
             continue
-        bullets += 1
-        text = bullet.group(1).strip()
-        marker = _marker_in(text)
+        bullets.append(
+            SpecBullet(
+                req_id=f"REQ-{len(bullets) + 1:03d}",
+                section=section,
+                text=bullet.group(1).strip(),
+                ordinal=len(bullets) + 1,
+            )
+        )
+    return bullets
+
+
+def _spec_claims(prd_markdown: str) -> tuple[list[ProgressClaim], int]:
+    """Requirement bullets that assert completion, with their citations."""
+    claims: list[ProgressClaim] = []
+    for bullet in spec_bullets(prd_markdown):
+        marker = _marker_in(bullet.text)
         if not marker:
             continue
-        seq += 1
         claims.append(
             ProgressClaim(
-                claim_id=f"SPEC-{seq:03d}",
+                claim_id=bullet.req_id,
                 source="spec",
-                ref=f"{section} · bullet {seq}",
-                section=section,
-                text=text,
+                ref=f"{bullet.section} · bullet {bullet.ordinal}",
+                section=bullet.section,
+                text=bullet.text,
                 marker=marker,
                 citations=[],
                 verdict="claimed_only",
                 reason="pending",
             )
         )
-    return claims, bullets
+    return claims, len(spec_bullets(prd_markdown))
 
 
 def _artifact_claims(artifacts: list[Artifact]) -> list[ProgressClaim]:
