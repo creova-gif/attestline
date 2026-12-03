@@ -49,6 +49,7 @@ import OrgSecurityView from "@/components/OrgSecurityView";
 import MembersRolesView from "@/components/MembersRolesView";
 import SystemStatesView from "@/components/SystemStatesView";
 import RepoListView from "@/components/RepoListView";
+import PrdEditorView from "@/components/PrdEditorView";
 import WelcomeView from "@/components/WelcomeView";
 import RepoIndexView from "@/components/RepoIndexView";
 import GlobalSearchView from "@/components/GlobalSearchView";
@@ -105,6 +106,7 @@ export type View =
   | "members-roles"
   | "system-states"
   | "repo-list"
+  | "prd-editor"
   | "welcome"
   | "repo-index"
   | "global-search"
@@ -176,7 +178,7 @@ export default function Workspace() {
       "artifacts", "contracts", "contract-compare", "flags", "telemetry",
       "history", "repair", "federation", "tickets", "summary", "readiness",
       "gate-checklist", "scope-coverage", "notes", "publish", "pr-check",
-      "organizations", "billing", "org-security", "members-roles", "system-states", "repo-list", "audit-log", "api-access",
+      "organizations", "billing", "org-security", "members-roles", "system-states", "repo-list", "prd-editor", "audit-log", "api-access",
       "security", "integrations", "github-app", "disconnect", "sign-in",
       "repo-dashboard", "repo-index", "adrs", "plugins", "mcp", "preferences",
     ]);
@@ -417,6 +419,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Members & roles", run: () => setView("members-roles") },
     { group: "navigate", icon: "→", label: "System states", run: () => setView("system-states") },
     { group: "navigate", icon: "→", label: "Repositories", run: () => setView("repo-list") },
+    { group: "navigate", icon: "→", label: "PRD editor", run: () => setView("prd-editor") },
     { group: "navigate", icon: "→", label: "Audit log", run: () => setView("audit-log") },
     { group: "navigate", icon: "→", label: "API access", run: () => setView("api-access") },
     { group: "navigate", icon: "→", label: "Security", run: () => setView("security") },
@@ -597,6 +600,13 @@ export default function Workspace() {
           onClick={() => goSpec("spec")}
         >
           Living PRD
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "prd-editor" ? " active" : ""}`}
+          onClick={() => setView("prd-editor")}
+        >
+          PRD editor
         </button>
         <button
           type="button"
@@ -1279,6 +1289,25 @@ export default function Workspace() {
               onTabChange={setSpecTab}
             />
             <ContractsPane repoMap={repoMap} />
+          </div>
+          <div
+            style={{ display: view === "prd-editor" ? "contents" : "none" }}
+          >
+            <PrdEditorView
+              active={view === "prd-editor"}
+              prdMarkdown={prdMarkdown}
+              onPrdChange={setPrdMarkdown}
+              auditedPrd={auditedPrd}
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              repoMap={repoMap}
+              report={dirty ? null : report}
+              checklist={checklist}
+              dirty={dirty}
+              busy={busy}
+              onRunAudit={() => void runAudit()}
+              onRunChecklist={() => void runChecklist()}
+            />
           </div>
           <div
             style={{ display: view === "requirements" ? "contents" : "none" }}
