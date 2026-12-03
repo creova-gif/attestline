@@ -40,6 +40,7 @@ import AgentView from "@/components/AgentView";
 import TelemetryView from "@/components/TelemetryView";
 import VerificationHistoryView from "@/components/VerificationHistoryView";
 import EvidenceInspectorView from "@/components/EvidenceInspectorView";
+import IntegrationsView from "@/components/IntegrationsView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import TicketsView from "@/components/TicketsView";
 
@@ -75,6 +76,7 @@ type View =
   | "publish"
   | "audit-log"
   | "security"
+  | "integrations"
   | "api-access"
   | "billing"
   | "organizations"
@@ -306,6 +308,7 @@ export default function Workspace() {
     { label: "Audit log", run: () => setView("audit-log") },
     { label: "API access", run: () => setView("api-access") },
     { label: "Security", run: () => setView("security") },
+    { label: "Integrations", run: () => setView("integrations") },
     { label: "Sign in", run: () => setView("sign-in") },
   ];
 
@@ -574,6 +577,13 @@ export default function Workspace() {
           onClick={() => setView("security")}
         >
           Security
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "integrations" ? " active" : ""}`}
+          onClick={() => setView("integrations")}
+        >
+          Integrations
         </button>
         <button
           type="button"
@@ -887,6 +897,14 @@ export default function Workspace() {
             <SecurityView
               active={view === "security"}
               onOpenAuditLog={() => setView("audit-log")}
+              onOpenApiAccess={() => setView("api-access")}
+            />
+          </div>
+          <div
+            style={{ display: view === "integrations" ? "contents" : "none" }}
+          >
+            <IntegrationsView
+              active={view === "integrations"}
               onOpenApiAccess={() => setView("api-access")}
             />
           </div>
