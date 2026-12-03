@@ -47,6 +47,7 @@ import GitHubAppView from "@/components/GitHubAppView";
 import DisconnectView from "@/components/DisconnectView";
 import OrgSecurityView from "@/components/OrgSecurityView";
 import MembersRolesView from "@/components/MembersRolesView";
+import SystemStatesView from "@/components/SystemStatesView";
 import WelcomeView from "@/components/WelcomeView";
 import RepoIndexView from "@/components/RepoIndexView";
 import GlobalSearchView from "@/components/GlobalSearchView";
@@ -101,6 +102,7 @@ export type View =
   | "disconnect"
   | "org-security"
   | "members-roles"
+  | "system-states"
   | "welcome"
   | "repo-index"
   | "global-search"
@@ -172,7 +174,7 @@ export default function Workspace() {
       "artifacts", "contracts", "contract-compare", "flags", "telemetry",
       "history", "repair", "federation", "tickets", "summary", "readiness",
       "gate-checklist", "scope-coverage", "notes", "publish", "pr-check",
-      "organizations", "billing", "org-security", "members-roles", "audit-log", "api-access",
+      "organizations", "billing", "org-security", "members-roles", "system-states", "audit-log", "api-access",
       "security", "integrations", "github-app", "disconnect", "sign-in",
       "repo-dashboard", "repo-index", "adrs", "plugins", "mcp", "preferences",
     ]);
@@ -411,6 +413,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Billing", run: () => setView("billing") },
     { group: "navigate", icon: "→", label: "Organization", run: () => setView("org-security") },
     { group: "navigate", icon: "→", label: "Members & roles", run: () => setView("members-roles") },
+    { group: "navigate", icon: "→", label: "System states", run: () => setView("system-states") },
     { group: "navigate", icon: "→", label: "Audit log", run: () => setView("audit-log") },
     { group: "navigate", icon: "→", label: "API access", run: () => setView("api-access") },
     { group: "navigate", icon: "→", label: "Security", run: () => setView("security") },
@@ -781,6 +784,13 @@ export default function Workspace() {
           onClick={() => setView("members-roles")}
         >
           Members &amp; roles
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "system-states" ? " active" : ""}`}
+          onClick={() => setView("system-states")}
+        >
+          System states
         </button>
         <button
           type="button"
@@ -1398,6 +1408,19 @@ export default function Workspace() {
               onOpenApiAccess={() => setView("api-access")}
               onOpenOrg={() => setView("org-security")}
               onOpenBilling={() => setView("billing")}
+            />
+          </div>
+          <div
+            style={{ display: view === "system-states" ? "contents" : "none" }}
+          >
+            <SystemStatesView
+              active={view === "system-states"}
+              report={report}
+              dirty={dirty}
+              error={error}
+              busy={busy}
+              who={who}
+              onRunAudit={() => void runAudit()}
             />
           </div>
           <div
