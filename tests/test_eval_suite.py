@@ -10,8 +10,8 @@ def test_eval_suite_all_cases_pass() -> None:
     suite = run_eval_suite()
     assert isinstance(suite, EvalSuiteResult)
     assert suite.passed is True
-    assert suite.cases_total == 8
-    assert suite.cases_passed == 8
+    assert suite.cases_total == 12
+    assert suite.cases_passed == 12
 
 
 def test_eval_suite_covers_moat_capabilities() -> None:
@@ -25,6 +25,10 @@ def test_eval_suite_covers_moat_capabilities() -> None:
         "schedule_cpm",
         "comms_ingestion",
         "benchmark_privacy",
+        "workflow_release_check",
+        "workflow_spec_review",
+        "workflow_determinism",
+        "workflow_failure_isolation",
     }
 
 
