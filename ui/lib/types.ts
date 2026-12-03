@@ -552,3 +552,30 @@ export interface GithubInstallationToken {
   token: string;
   expires_at: string;
 }
+
+export interface PluginTargetInspection {
+  target: string;
+  manifest_path: string;
+  exists: boolean;
+  name: string | null;
+  version: string | null;
+  description: string | null;
+  error: string | null;
+}
+
+export interface PluginComponent {
+  kind: string;
+  name: string;
+  description: string;
+  path: string;
+}
+
+export interface PluginInspection {
+  targets: PluginTargetInspection[];
+  valid: boolean;
+  plugin_name: string;
+  version: string;
+  errors: string[];
+  checked_components: string[];
+  components: PluginComponent[];
+}

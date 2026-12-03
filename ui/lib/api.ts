@@ -27,6 +27,7 @@ import type {
   PMDriftSummary,
   PublishProvider,
   PublishProvidersStatus,
+  PluginInspection,
   PublishResult,
   ReleaseNotesReport,
   RepoFileResponse,
@@ -486,5 +487,11 @@ export function getGithubInstallationToken(
   return postJson<GithubInstallationToken>(
     `github-app/installations/${installationId}/token`,
     {},
+  );
+}
+
+export function getPluginInspection(repoRoot: string): Promise<PluginInspection> {
+  return getJson<PluginInspection>(
+    `plugin/inspect?repo_root=${encodeURIComponent(repoRoot)}`,
   );
 }

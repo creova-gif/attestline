@@ -443,3 +443,75 @@ def test_repo_file_requires_auth(tmp_path: Path) -> None:
     )
 
     assert response.status_code == 401
+
+
+def test_plugin_inspect_returns_targets_and_components(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    (repo_root / ".cursor-plugin").mkdir()
+    (repo_root / ".cursor-plugin" / "plugin.json").write_text(
+        '{"name": "demo", "version": "1.0.0", "description": "Demo plugin",'
+        ' "skills": "./skills/", "agents": "./agents/", "rules": "./rules/"}',
+        encoding="utf-8",
+    )
+    (repo_root / ".claude-plugin").mkdir()
+    (repo_root / ".claude-plugin" / "plugin.json").write_text(
+        '{"name": "demo", "version": "1.0.0", "skills": "./skills/"}',
+        encoding="utf-8",
+    )
+    skill_dir = repo_root / "skills" / "pm-demo"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: pm-demo\ndescription: Demo skill\n---\n\n# Demo\n",
+        encoding="utf-8",
+    )
+    agents_dir = repo_root / "agents"
+    agents_dir.mkdir()
+    (agents_dir / "reviewer.md").write_text(
+        "---\nname: reviewer\ndescription: Reviews PRs\n---\n\n# Reviewer\n",
+        encoding="utf-8",
+    )
+    rules_dir = repo_root / "rules"
+    rules_dir.mkdir()
+    (rules_dir / "standards.mdc").write_text(
+        "---\ndescription: Standards\n---\n\n# Standards\n",
+        encoding="utf-8",
+    )
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+
+    response = client.get(
+        "/v1/plugin/inspect",
+        params={"repo_root": str(repo_root)},
+        headers={"Authorization": "Bearer secret-token"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    targets = {t["target"]: t for t in body["targets"]}
+    assert targets["cursor"]["exists"] is True
+    assert targets["cursor"]["name"] == "demo"
+    assert targets["claude"]["exists"] is True
+    kinds = {c["kind"] for c in body["components"]}
+    assert kinds == {"skill", "agent", "rule"}
+    skill = next(c for c in body["components"] if c["kind"] == "skill")
+    assert skill["name"] == "pm-demo"
+    assert skill["description"] == "Demo skill"
+    assert body["valid"] is True
+
+
+def test_plugin_inspect_missing_manifests(tmp_path: Path) -> None:
+    repo_root = _create_sample_repo(tmp_path)
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
+    client = TestClient(app)
+
+    response = client.get(
+        "/v1/plugin/inspect",
+        params={"repo_root": str(repo_root)},
+        headers={"Authorization": "Bearer secret-token"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert all(not t["exists"] for t in body["targets"])
+    assert body["components"] == []
+    assert body["valid"] is False
