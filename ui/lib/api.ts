@@ -15,6 +15,8 @@ import type {
   EdgeCaseChecklist,
   FederateResponse,
   FixPrdResult,
+  GithubAppCredentials,
+  GithubInstallationToken,
   FlagAuditReport,
   OrgCreateResponse,
   OrgDashboardSummary,
@@ -455,4 +457,34 @@ export function runAgentWorkflow(args: {
   offline?: boolean;
 }): Promise<AgentRunResult> {
   return postJson<AgentRunResult>("agent/run", args);
+}
+
+export function getGithubAppManifest(args: {
+  name?: string;
+  webhook_url: string;
+  redirect_url?: string;
+}): Promise<Record<string, unknown>> {
+  const params = new URLSearchParams({ webhook_url: args.webhook_url });
+  if (args.name) params.set("name", args.name);
+  if (args.redirect_url) params.set("redirect_url", args.redirect_url);
+  return getJson<Record<string, unknown>>(
+    `github-app/manifest?${params.toString()}`,
+  );
+}
+
+export function exchangeGithubManifestCode(
+  code: string,
+): Promise<GithubAppCredentials> {
+  return postJson<GithubAppCredentials>("github-app/manifest/conversions", {
+    code,
+  });
+}
+
+export function getGithubInstallationToken(
+  installationId: number,
+): Promise<GithubInstallationToken> {
+  return postJson<GithubInstallationToken>(
+    `github-app/installations/${installationId}/token`,
+    {},
+  );
 }

@@ -536,3 +536,19 @@ export interface AgentRunResult {
   suggested_spec_edits: string[];
   artifacts: Record<string, unknown>;
 }
+
+export interface GithubAppCredentials {
+  app_id: number;
+  slug: string;
+  name: string;
+  client_id: string;
+  client_secret: string;
+  webhook_secret: string;
+  pem: string;
+}
+
+export interface GithubInstallationToken {
+  installation_id: number;
+  token: string;
+  expires_at: string;
+}

@@ -42,6 +42,7 @@ import TelemetryView from "@/components/TelemetryView";
 import VerificationHistoryView from "@/components/VerificationHistoryView";
 import EvidenceInspectorView from "@/components/EvidenceInspectorView";
 import IntegrationsView from "@/components/IntegrationsView";
+import GitHubAppView from "@/components/GitHubAppView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import TicketsView from "@/components/TicketsView";
 
@@ -79,6 +80,7 @@ type View =
   | "audit-log"
   | "security"
   | "integrations"
+  | "github-app"
   | "api-access"
   | "billing"
   | "organizations"
@@ -353,6 +355,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "API access", run: () => setView("api-access") },
     { group: "navigate", icon: "→", label: "Security", run: () => setView("security") },
     { group: "navigate", icon: "→", label: "Integrations", run: () => setView("integrations") },
+    { group: "navigate", icon: "→", label: "GitHub App", run: () => setView("github-app") },
     { group: "navigate", icon: "→", label: "Sign in", run: () => setView("sign-in") },
   ];
 
@@ -686,6 +689,13 @@ export default function Workspace() {
           onClick={() => setView("integrations")}
         >
           Integrations
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "github-app" ? " active" : ""}`}
+          onClick={() => setView("github-app")}
+        >
+          GitHub App
         </button>
         <button
           type="button"
@@ -1094,6 +1104,11 @@ export default function Workspace() {
               active={view === "integrations"}
               onOpenApiAccess={() => setView("api-access")}
             />
+          </div>
+          <div
+            style={{ display: view === "github-app" ? "contents" : "none" }}
+          >
+            <GitHubAppView active={view === "github-app"} />
           </div>
           <div
             style={{ display: view === "api-access" ? "contents" : "none" }}
