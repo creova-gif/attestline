@@ -135,13 +135,13 @@ export default function WelcomeView({
                 height="6"
                 rx="1.5"
                 fill="none"
-                stroke="#738399"
+                stroke="var(--pmc-text-muted)"
                 strokeWidth="1.2"
               />
               <path
                 d="M4 5V3.5a2 2 0 0 1 4 0V5"
                 fill="none"
-                stroke="#738399"
+                stroke="var(--pmc-text-muted)"
                 strokeWidth="1.2"
               />
             </svg>

@@ -44,6 +44,7 @@
 
 /* Dark theme (product default) */
 :root, [data-theme="dark"] {
+  color-scheme: dark;
   --pmc-bg-canvas: var(--pmc-graphite);
   --pmc-bg-surface: var(--pmc-slate);
   --pmc-bg-raised: var(--pmc-slate-raised);
@@ -66,6 +67,7 @@
 
 /* Light theme (marketing, docs) */
 [data-theme="light"] {
+  color-scheme: light;
   --pmc-bg-canvas: var(--pmc-paper);
   --pmc-bg-surface: #FFFFFF;
   --pmc-bg-raised: #FAFBF8;
