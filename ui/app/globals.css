@@ -6493,3 +6493,357 @@ code.cite {
   font-weight: 600;
   color: var(--pmc-ink, #f1f5ef);
 }
+
+/* Organization & security (2DN-0) */
+.orgsec-wrap {
+  padding: 24px 28px 64px;
+}
+
+.orgsec-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+
+.orgsec-main,
+.orgsec-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.orgsec-card {
+  background: var(--pmc-panel, #20252d);
+  border: 1px solid var(--pmc-line, #f1f5ef14);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.orgsec-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.orgsec-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pmc-ink, #f1f5ef);
+}
+
+.orgsec-card-note {
+  font-size: 11px;
+  color: var(--pmc-ink-faint, #738399);
+}
+
+.orgsec-org-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.orgsec-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #b9f76b14;
+  border: 1px solid #b9f76b30;
+  color: var(--pmc-signal, #b9f76b);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.orgsec-avatar-sm {
+  width: 30px;
+  height: 30px;
+  font-size: 11px;
+}
+
+.orgsec-org-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.orgsec-org-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pmc-ink, #f1f5ef);
+}
+
+.orgsec-org-sub {
+  font-size: 11px;
+  color: var(--pmc-ink-faint, #738399);
+}
+
+.orgsec-members {
+  display: flex;
+  flex-direction: column;
+}
+
+.orgsec-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--pmc-line, #f1f5ef0a);
+}
+
+.orgsec-member:last-child {
+  border-bottom: none;
+}
+
+.orgsec-member-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.orgsec-member-name {
+  font-size: 12.5px;
+  color: var(--pmc-ink, #e6edf3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.org-chip {
+  font-family: var(--pmc-font-mono, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--pmc-line, #f1f5ef24);
+  color: var(--pmc-ink-dim, #93a1b5);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.org-chip-ok {
+  color: var(--pmc-signal, #b9f76b);
+  border-color: #b9f76b40;
+  background: #b9f76b0d;
+}
+
+.org-chip-warn {
+  color: var(--pmc-amber, #ffb454);
+  border-color: #ffb45440;
+  background: #ffb4540d;
+}
+
+.org-chip-info {
+  color: var(--pmc-azure, #79c0ff);
+  border-color: #79c0ff40;
+  background: #79c0ff0d;
+}
+
+.orgsec-issued {
+  border: 1px solid #b9f76b40;
+  background: #b9f76b0a;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.orgsec-issued-label {
+  font-size: 10px;
+  color: var(--pmc-ink-dim, #93a1b5);
+  letter-spacing: 0.05em;
+}
+
+.orgsec-issued-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.orgsec-issued-key {
+  font-size: 12px;
+  color: var(--pmc-signal, #b9f76b);
+  word-break: break-all;
+}
+
+.orgsec-keyform {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.orgsec-input {
+  background: #16181d;
+  border: 1px solid var(--pmc-line, #f1f5ef24);
+  border-radius: 6px;
+  color: var(--pmc-ink, #f1f5ef);
+  font-size: 12px;
+  padding: 7px 10px;
+  min-width: 0;
+}
+
+.orgsec-input:focus {
+  outline: 1px solid var(--pmc-azure, #79c0ff);
+  border-color: var(--pmc-azure, #79c0ff);
+}
+
+.orgsec-keys {
+  display: flex;
+  flex-direction: column;
+}
+
+.orgsec-keyrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--pmc-line, #f1f5ef0a);
+}
+
+.orgsec-keyrow:last-child {
+  border-bottom: none;
+}
+
+.orgsec-keyrow.revoked {
+  opacity: 0.5;
+}
+
+.orgsec-key-id {
+  font-size: 12px;
+  color: var(--pmc-ink, #e6edf3);
+  min-width: 110px;
+}
+
+.orgsec-key-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.orgsec-key-label {
+  font-size: 12.5px;
+  color: var(--pmc-ink, #e6edf3);
+}
+
+.orgsec-revoke-confirm {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.orgsec-danger-link {
+  color: var(--pmc-red-strong, #ff8585);
+}
+
+.orgsec-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--pmc-line, #f1f5ef0a);
+}
+
+.orgsec-foot-stat {
+  font-size: 10px;
+  color: var(--pmc-ink-faint, #738399);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.orgsec-repos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.orgsec-repo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--pmc-line, #f1f5ef14);
+  border-radius: 6px;
+  padding: 8px 11px;
+  font-size: 12px;
+  color: var(--pmc-ink, #e6edf3);
+}
+
+.orgsec-secrets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.orgsec-secret {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--pmc-line, #f1f5ef14);
+  border-radius: 6px;
+  padding: 8px 11px;
+}
+
+.orgsec-audit {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--pmc-ink-dim, #93a1b5);
+  max-height: 180px;
+  overflow: auto;
+}
+
+.orgsec-audit-row {
+  white-space: nowrap;
+}
+
+.orgsec-audit-ts {
+  color: var(--pmc-ink-faint, #738399);
+}
+
+.orgsec-export-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.orgsec-danger {
+  border-color: #ff858530;
+}
+
+.orgsec-danger-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--pmc-red-strong, #ff8585);
+}
+
+.orgsec-danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.orgsec-danger-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pmc-ink, #f1f5ef);
+}
+
+@media (max-width: 1100px) {
+  .orgsec-grid {
+    grid-template-columns: 1fr;
+  }
+}
