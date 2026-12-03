@@ -48,6 +48,7 @@ import DisconnectView from "@/components/DisconnectView";
 import OrgSecurityView from "@/components/OrgSecurityView";
 import WelcomeView from "@/components/WelcomeView";
 import RepoIndexView from "@/components/RepoIndexView";
+import GlobalSearchView from "@/components/GlobalSearchView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -61,7 +62,7 @@ const DEFAULT_PRD = `# Order Service PRD
 - \`GET /orders/{order_id}\` returns an \`Order\`
 `;
 
-type View =
+export type View =
   | "dashboard"
   | "agent"
   | "workspace"
@@ -93,6 +94,7 @@ type View =
   | "org-security"
   | "welcome"
   | "repo-index"
+  | "global-search"
   | "api-access"
   | "billing"
   | "organizations"
@@ -340,6 +342,7 @@ export default function Workspace() {
   const paletteNav: PaletteItem[] = [
     { group: "navigate", icon: "→", label: "Dashboard", run: () => setView("dashboard") },
     { group: "navigate", icon: "→", label: "PM agent", run: () => setView("agent") },
+    { group: "navigate", icon: "→", label: "Global search", run: () => setView("global-search") },
     { group: "navigate", icon: "→", label: "Welcome", run: () => setView("welcome") },
     { group: "navigate", icon: "→", label: "Onboarding", run: () => setView("onboarding") },
     { group: "navigate", icon: "→", label: "Import PRD", run: () => setView("prd-import") },
@@ -506,6 +509,13 @@ export default function Workspace() {
           {report && report.findings.length > 0 ? (
             <span className="count">{report.findings.length}</span>
           ) : null}
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "global-search" ? " active" : ""}`}
+          onClick={() => setView("global-search")}
+        >
+          Search
         </button>
         <button
           type="button"
@@ -1027,6 +1037,18 @@ export default function Workspace() {
               repoRoot={repoRoot}
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div
+            style={{ display: view === "global-search" ? "contents" : "none" }}
+          >
+            <GlobalSearchView
+              active={view === "global-search"}
+              repoRoot={repoRoot}
+              repoMap={repoMap}
+              prdMarkdown={prdMarkdown}
+              report={report}
+              onNavigate={setView}
             />
           </div>
           <div
