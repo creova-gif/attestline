@@ -29,6 +29,7 @@ import type {
   PublishProvidersStatus,
   McpToolsResponse,
   PluginInspection,
+  ProgressReport,
   PublishResult,
   ReleaseNotesReport,
   RepoFileResponse,
@@ -127,6 +128,14 @@ export function runDriftAudit(args: {
   prd_path: string;
 }): Promise<DriftReport> {
   return postJson<DriftReport>("drift/audit", args);
+}
+
+export function verifyProgress(args: {
+  prd_markdown: string;
+  repo_root: string;
+  prd_path: string;
+}): Promise<ProgressReport> {
+  return postJson<ProgressReport>("verify/progress", args);
 }
 
 export function indexRepo(repo_root: string): Promise<RepoMap> {

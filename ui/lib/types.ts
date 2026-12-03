@@ -589,3 +589,42 @@ export interface McpToolsResponse {
   count: number;
   tools: McpToolInfo[];
 }
+
+export type ProgressClaimSource = "spec" | "artifact";
+export type ProgressCiteState = "verified" | "no-route" | "unverified";
+export type ProgressVerdict =
+  | "demonstrated"
+  | "claimed_only"
+  | "contradicted";
+
+export interface ProgressCitationCheck {
+  cite: string;
+  state: ProgressCiteState;
+  detail: string;
+}
+
+export interface ProgressClaim {
+  claim_id: string;
+  source: ProgressClaimSource;
+  ref: string;
+  section: string;
+  text: string;
+  marker: string;
+  citations: ProgressCitationCheck[];
+  fabricated_citations: number;
+  verdict: ProgressVerdict;
+  reason: string;
+}
+
+export interface ProgressReport {
+  repo_root: string;
+  prd_path: string;
+  claims_total: number;
+  demonstrated: number;
+  claimed_only: number;
+  contradicted: number;
+  spec_bullets_scanned: number;
+  artifact_claims_scanned: number;
+  claims: ProgressClaim[];
+  engine: string;
+}

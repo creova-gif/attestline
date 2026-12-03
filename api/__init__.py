@@ -77,6 +77,14 @@ class SummarizeRequest(BaseModel):
     offline: bool = False
 
 
+class ProgressVerifyRequest(BaseModel):
+    """Reported-vs-demonstrable progress check (verification layer)."""
+
+    prd_markdown: str = ""
+    repo_root: str = "."
+    prd_path: str = "PRD.md"
+
+
 class SemanticAuditRequest(BaseModel):
     prd_markdown: str
     repo_root: str = "."
