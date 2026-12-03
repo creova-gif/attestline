@@ -10367,3 +10367,46 @@ code.cite {
   font-size: 9.5px;
   color: var(--pmc-text-muted);
 }
+
+/* ---------- comms ingestion events ---------- */
+
+.comms-events {
+  margin: 14px 0 4px;
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-lg, 6px);
+  background: var(--pmc-bg-surface);
+  padding: 10px 12px;
+}
+.comms-events-title {
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--pmc-text-muted);
+  margin-bottom: 8px;
+}
+.comms-event {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--pmc-border-subtle, var(--pmc-border-default));
+  font-size: 11px;
+}
+.comms-event-provider {
+  color: var(--pmc-text-secondary);
+  min-width: 44px;
+}
+.comms-event-type {
+  color: var(--pmc-text-muted);
+  min-width: 140px;
+}
+.comms-event-excerpt {
+  flex: 1;
+  color: var(--pmc-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comms-event-when {
+  color: var(--pmc-text-muted);
+  font-size: 9.5px;
+}

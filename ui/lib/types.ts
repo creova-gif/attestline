@@ -466,7 +466,8 @@ export type ArtifactKind =
   | "experiment"
   | "release"
   | "decision"
-  | "benchmark";
+  | "benchmark"
+  | "comms_event";
 
 export type EvidenceLinkKind =
   | "artifact"
@@ -817,4 +818,27 @@ export interface BenchmarkOptInResult {
   org_id: string;
   opted_in: boolean;
   artifact_id: string;
+}
+
+export interface CommsOptInResult {
+  org_id: string;
+  opted_in: boolean;
+  artifact_id: string;
+}
+
+export interface CommsEventView {
+  artifact_id: string;
+  provider: string;
+  event_type: string;
+  occurred_at: string;
+  channel: string;
+  excerpt: string;
+  created_at: string;
+}
+
+export interface CommsEventsResponse {
+  configured: boolean;
+  opted_in: boolean;
+  events: CommsEventView[];
+  note: string;
 }

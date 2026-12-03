@@ -318,6 +318,7 @@ class ArtifactView(BaseModel):
         "release",
         "decision",
         "benchmark",
+        "comms_event",
     ]
     title: str
     body: str = ""
@@ -344,6 +345,7 @@ class ArtifactCreateRequest(BaseModel):
         "release",
         "decision",
         "benchmark",
+        "comms_event",
     ]
     title: str = Field(min_length=1, max_length=500)
     body: str = Field(default="", max_length=200_000)
@@ -362,6 +364,11 @@ class DecisionLogResponse(BaseModel):
 
 
 class BenchmarkOptInRequest(BaseModel):
+    opted_in: bool
+    org_id: str = ""
+
+
+class CommsOptInRequest(BaseModel):
     opted_in: bool
     org_id: str = ""
 
