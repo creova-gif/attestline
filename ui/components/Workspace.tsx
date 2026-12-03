@@ -128,9 +128,9 @@ export type View =
 function TurnstileMark() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="4" width="2.5" height="16" fill="#B9F76B" />
-      <rect x="8" y="7" width="13" height="2.5" fill="#F1F5EF" />
-      <rect x="8" y="14.5" width="13" height="2.5" fill="#F1F5EF" />
+      <rect x="3" y="4" width="2.5" height="16" fill="var(--pmc-status-verified)" />
+      <rect x="8" y="7" width="13" height="2.5" fill="var(--pmc-text-primary)" />
+      <rect x="8" y="14.5" width="13" height="2.5" fill="var(--pmc-text-primary)" />
     </svg>
   );
 }

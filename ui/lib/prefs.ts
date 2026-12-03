@@ -1,7 +1,10 @@
 "use client";
 
+export type ThemePref = "dark" | "light" | "system";
+
 export interface Prefs {
   accent: string;
+  theme: ThemePref;
   density: "comfortable" | "compact";
   notifyFindings: boolean;
   notifyBlocking: boolean;
@@ -20,6 +23,7 @@ export const PREFS_KEY = "pmc.prefs.v1";
 
 export const DEFAULT_PREFS: Prefs = {
   accent: "#B9F76B",
+  theme: "dark",
   density: "comfortable",
   notifyFindings: true,
   notifyBlocking: true,
@@ -50,8 +54,34 @@ export function savePrefs(prefs: Prefs): void {
   window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
 }
 
+let systemThemeQuery: MediaQueryList | null = null;
+
+function resolvedTheme(theme: ThemePref): "dark" | "light" {
+  if (theme !== "system" || typeof window === "undefined") return theme === "light" ? "light" : "dark";
+  return window.matchMedia("(prefers-color-scheme: light)").matches
+    ? "light"
+    : "dark";
+}
+
+export function applyTheme(theme: ThemePref): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset.theme = resolvedTheme(theme);
+}
+
+/** Keeps `data-theme` in sync when the OS appearance changes while the
+ *  preference is "system". Idempotent — safe to call on every save. */
+export function watchSystemTheme(): void {
+  if (typeof window === "undefined" || systemThemeQuery) return;
+  systemThemeQuery = window.matchMedia("(prefers-color-scheme: light)");
+  systemThemeQuery.addEventListener("change", () => {
+    if (loadPrefs().theme === "system") applyTheme("system");
+  });
+}
+
 export function applyLivePrefs(prefs: Prefs): void {
   if (typeof document === "undefined") return;
   document.documentElement.style.setProperty("--pmc-accent", prefs.accent);
   document.documentElement.dataset.density = prefs.density;
+  applyTheme(prefs.theme);
+  watchSystemTheme();
 }

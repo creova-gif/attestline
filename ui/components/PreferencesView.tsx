@@ -198,22 +198,27 @@ export default function PreferencesView({
               <div className="pref-field">
                 <span className="pref-field-label">Theme</span>
                 <div className="pref-radios">
-                  {["Dark", "Light", "System"].map((t) => (
-                    <label key={t} className="pref-radio">
+                  {(
+                    [
+                      ["Dark", "dark"],
+                      ["Light", "light"],
+                      ["System", "system"],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <label key={value} className="pref-radio">
                       <input
                         type="radio"
                         name="pref-theme"
-                        checked={t === "Dark"}
-                        disabled={t !== "Dark"}
-                        onChange={() => undefined}
+                        checked={draft.theme === value}
+                        onChange={() => set("theme", value)}
                       />
-                      {t}
-                      {t !== "Dark" ? (
-                        <span className="pref-soon">not implemented</span>
-                      ) : null}
+                      {label}
                     </label>
                   ))}
                 </div>
+                <span className="pref-field-hint">
+                  Applies live on save — System follows your OS appearance.
+                </span>
               </div>
               <SelectField
                 label="Density"
