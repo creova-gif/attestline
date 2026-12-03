@@ -6073,3 +6073,250 @@ code.cite {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* PRD import (38Y-0) */
+.prdimp-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 32px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.prdimp-steps {
+  display: flex;
+  gap: 18px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+.prdimp-step {
+  color: var(--pmc-ink-faint, #8b949e);
+}
+
+.prdimp-step.done {
+  color: var(--pmc-signal, #b9f76b);
+}
+
+.prdimp-step.active {
+  color: var(--pmc-ink, #e6edf3);
+}
+
+.prdimp-title {
+  font-family: var(--pmc-font-display, inherit);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pmc-ink, #e6edf3);
+}
+
+.prdimp-sub {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--pmc-ink-dim, #8b949e);
+  max-width: 62ch;
+}
+
+.prdimp-sources {
+  display: grid;
+  grid-template-columns: 1fr 240px;
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .prdimp-sources {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prdimp-card {
+  border: 1px solid var(--pmc-line, #30363d);
+  border-radius: 10px;
+  background: var(--pmc-panel, #161b22);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prdimp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.prdimp-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pmc-ink, #e6edf3);
+}
+
+.prdimp-kbd {
+  font-size: 10px;
+  color: var(--pmc-ink-faint, #8b949e);
+  border: 1px solid var(--pmc-line, #30363d);
+  border-radius: 3px;
+  padding: 1px 6px;
+}
+
+.prdimp-textarea {
+  background: var(--pmc-bg, #0d1117);
+  border: 1px solid var(--pmc-line, #30363d);
+  border-radius: 6px;
+  color: var(--pmc-ink, #e6edf3);
+  font-family: var(--pmc-font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  padding: 12px;
+  min-height: 180px;
+  resize: vertical;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.prdimp-textarea:focus {
+  outline: 1px solid var(--pmc-azure, #79c0ff);
+  border-color: var(--pmc-azure, #79c0ff);
+}
+
+.prdimp-card-actions {
+  gap: 8px;
+}
+
+.prdimp-source-btn {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.prdimp-source-hint {
+  font-size: 11px;
+  color: var(--pmc-ink-dim, #8b949e);
+  padding: 0 2px;
+}
+
+.prdimp-link {
+  color: var(--pmc-azure, #79c0ff);
+  cursor: pointer;
+}
+
+.prdimp-detected {
+  color: var(--pmc-signal, #b9f76b);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.prdimp-ok {
+  color: var(--pmc-signal, #b9f76b);
+  font-size: 10.5px;
+}
+
+.prdimp-dim {
+  color: var(--pmc-ink-faint, #8b949e);
+  font-size: 10.5px;
+}
+
+.prdimp-req {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--pmc-line, #30363d);
+  font-size: 12.5px;
+}
+
+.prdimp-req-id {
+  width: 64px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--pmc-azure, #79c0ff);
+}
+
+.prdimp-req-text {
+  flex: 1;
+  color: var(--pmc-ink, #e6edf3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prdimp-req-cite {
+  font-size: 10.5px;
+  color: var(--pmc-ink-faint, #8b949e);
+  flex-shrink: 0;
+}
+
+.prdimp-more {
+  font-size: 10.5px;
+  color: var(--pmc-ink-faint, #8b949e);
+  padding-top: 6px;
+  border-top: 1px solid var(--pmc-line, #30363d);
+}
+
+.prdimp-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.prdimp-primary {
+  background: var(--pmc-signal, #b9f76b);
+  color: #101318;
+  font-weight: 600;
+  border: none;
+}
+
+.prdimp-primary:disabled {
+  opacity: 0.45;
+}
+
+.prdimp-note {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--pmc-ink-faint, #8b949e);
+}
+
+.prdimp-next {
+  gap: 14px;
+}
+
+.prdimp-steps-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 800px) {
+  .prdimp-steps-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prdimp-next-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.prdimp-next-num {
+  font-size: 11px;
+  color: var(--pmc-ink-faint, #8b949e);
+  border: 1px solid var(--pmc-line, #30363d);
+  border-radius: 4px;
+  padding: 4px 7px;
+  flex-shrink: 0;
+}
+
+.prdimp-next-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pmc-ink, #e6edf3);
+}
+
+.prdimp-next-desc {
+  font-size: 11.5px;
+  color: var(--pmc-ink-dim, #8b949e);
+  line-height: 1.5;
+  margin-top: 2px;
+}

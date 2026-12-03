@@ -25,6 +25,7 @@ import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
 import FederationView from "@/components/FederationView";
 import OnboardingView from "@/components/OnboardingView";
+import PrdImportView from "@/components/PrdImportView";
 import OrganizationsView from "@/components/OrganizationsView";
 import PublishView from "@/components/PublishView";
 import PrCheckView from "@/components/PrCheckView";
@@ -62,6 +63,7 @@ type View =
   | "workspace"
   | "evidence"
   | "onboarding"
+  | "prd-import"
   | "requirements"
   | "artifacts"
   | "readiness"
@@ -331,6 +333,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Dashboard", run: () => setView("dashboard") },
     { group: "navigate", icon: "→", label: "PM agent", run: () => setView("agent") },
     { group: "navigate", icon: "→", label: "Onboarding", run: () => setView("onboarding") },
+    { group: "navigate", icon: "→", label: "Import PRD", run: () => setView("prd-import") },
     { group: "navigate", icon: "→", label: "Living PRD", run: () => goSpec("spec") },
     { group: "navigate", icon: "→", label: "Requirements", run: () => setView("requirements") },
     { group: "navigate", icon: "→", label: "Drift findings", badge: report ? `${report.findings.length}` : undefined, run: () => goSpec("findings") },
@@ -498,6 +501,13 @@ export default function Workspace() {
           onClick={() => setView("onboarding")}
         >
           Onboarding
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "prd-import" ? " active" : ""}`}
+          onClick={() => setView("prd-import")}
+        >
+          Import PRD
         </button>
         <button
           type="button"
@@ -983,6 +993,16 @@ export default function Workspace() {
             style={{ display: view === "onboarding" ? "contents" : "none" }}
           >
             <OnboardingView active={view === "onboarding"} />
+          </div>
+          <div
+            style={{ display: view === "prd-import" ? "contents" : "none" }}
+          >
+            <PrdImportView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              active={view === "prd-import"}
+              onOpenArtifacts={() => setView("artifacts")}
+            />
           </div>
           <div
             style={{ display: view === "dashboard" ? "contents" : "none" }}
