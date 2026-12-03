@@ -247,6 +247,7 @@ export default function Workspace() {
       setReport(nextReport);
       setRepoMap(nextMap);
       setAuditedPrd(prdMarkdown);
+      setLastAuditAt(Date.now());
     } catch (exc) {
       setError(exc instanceof Error ? exc.message : String(exc));
     } finally {
@@ -279,44 +280,139 @@ export default function Workspace() {
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
+  const [paletteIndex, setPaletteIndex] = useState(0);
+  const [lastAuditAt, setLastAuditAt] = useState<number | null>(null);
 
-  const paletteCommands = [
-    { label: "Dashboard", run: () => setView("dashboard") },
-    { label: "PM agent", run: () => setView("agent") },
-    { label: "Onboarding", run: () => setView("onboarding") },
-    { label: "Living PRD", run: () => goSpec("spec") },
-    { label: "Requirements", run: () => setView("requirements") },
-    { label: "Drift findings", run: () => goSpec("findings") },
-    { label: "Evidence inspector", run: () => setView("evidence") },
-    { label: "Edge cases", run: () => goSpec("checklist") },
-    { label: "Artifacts", run: () => setView("artifacts") },
-    { label: "Contract explorer", run: () => setView("contracts") },
-    { label: "Flag verification", run: () => setView("flags") },
-    { label: "Telemetry verification", run: () => setView("telemetry") },
-    { label: "Verification history", run: () => setView("history") },
-    { label: "Citation repair", run: () => setView("repair") },
-    { label: "Federation", run: () => setView("federation") },
-    { label: "Ticket audit", run: () => setView("tickets") },
-    { label: "PM summary", run: () => setView("summary") },
-    { label: "Readiness", run: () => setView("readiness") },
-    { label: "Gate checklist", run: () => setView("gate-checklist") },
-    { label: "Scope coverage", run: () => setView("scope-coverage") },
-    { label: "Release notes", run: () => setView("notes") },
-    { label: "Publish", run: () => setView("publish") },
-    { label: "Organizations", run: () => setView("organizations") },
-    { label: "Billing", run: () => setView("billing") },
-    { label: "Audit log", run: () => setView("audit-log") },
-    { label: "API access", run: () => setView("api-access") },
-    { label: "Security", run: () => setView("security") },
-    { label: "Integrations", run: () => setView("integrations") },
-    { label: "Sign in", run: () => setView("sign-in") },
+  type PaletteItem = {
+    group: "command" | "navigate" | "recent";
+    icon: string;
+    label: string;
+    hint?: string;
+    badge?: string;
+    run: () => void;
+  };
+
+  const paletteCommands: PaletteItem[] = [
+    {
+      group: "command",
+      icon: "▷",
+      label: "Run drift audit",
+      hint: "full repo sweep",
+      badge: "↵",
+      run: () => void runAudit(),
+    },
+    {
+      group: "command",
+      icon: "☐",
+      label: "Generate checklist",
+      hint: "edge cases",
+      badge: "engine",
+      run: () => void runChecklist(),
+    },
+    {
+      group: "command",
+      icon: "⇩",
+      label: "Export release notes",
+      hint: "markdown",
+      badge: ".md",
+      run: () => {
+        setView("notes");
+      },
+    },
   ];
+
+  const paletteNav: PaletteItem[] = [
+    { group: "navigate", icon: "→", label: "Dashboard", run: () => setView("dashboard") },
+    { group: "navigate", icon: "→", label: "PM agent", run: () => setView("agent") },
+    { group: "navigate", icon: "→", label: "Onboarding", run: () => setView("onboarding") },
+    { group: "navigate", icon: "→", label: "Living PRD", run: () => goSpec("spec") },
+    { group: "navigate", icon: "→", label: "Requirements", run: () => setView("requirements") },
+    { group: "navigate", icon: "→", label: "Drift findings", badge: report ? `${report.findings.length}` : undefined, run: () => goSpec("findings") },
+    { group: "navigate", icon: "→", label: "Evidence inspector", run: () => setView("evidence") },
+    { group: "navigate", icon: "→", label: "Edge cases", run: () => goSpec("checklist") },
+    { group: "navigate", icon: "→", label: "Artifacts", run: () => setView("artifacts") },
+    { group: "navigate", icon: "→", label: "Contract explorer", run: () => setView("contracts") },
+    { group: "navigate", icon: "→", label: "Flag verification", run: () => setView("flags") },
+    { group: "navigate", icon: "→", label: "Telemetry verification", run: () => setView("telemetry") },
+    { group: "navigate", icon: "→", label: "Verification history", run: () => setView("history") },
+    { group: "navigate", icon: "→", label: "Citation repair", run: () => setView("repair") },
+    { group: "navigate", icon: "→", label: "Federation", run: () => setView("federation") },
+    { group: "navigate", icon: "→", label: "Ticket audit", run: () => setView("tickets") },
+    { group: "navigate", icon: "→", label: "PM summary", run: () => setView("summary") },
+    { group: "navigate", icon: "→", label: "Readiness", run: () => setView("readiness") },
+    { group: "navigate", icon: "→", label: "Gate checklist", run: () => setView("gate-checklist") },
+    { group: "navigate", icon: "→", label: "Scope coverage", run: () => setView("scope-coverage") },
+    { group: "navigate", icon: "→", label: "Release notes", run: () => setView("notes") },
+    { group: "navigate", icon: "→", label: "Publish", run: () => setView("publish") },
+    { group: "navigate", icon: "→", label: "Organizations", run: () => setView("organizations") },
+    { group: "navigate", icon: "→", label: "Billing", run: () => setView("billing") },
+    { group: "navigate", icon: "→", label: "Audit log", run: () => setView("audit-log") },
+    { group: "navigate", icon: "→", label: "API access", run: () => setView("api-access") },
+    { group: "navigate", icon: "→", label: "Security", run: () => setView("security") },
+    { group: "navigate", icon: "→", label: "Integrations", run: () => setView("integrations") },
+    { group: "navigate", icon: "→", label: "Sign in", run: () => setView("sign-in") },
+  ];
+
+  const severityRank: Record<string, number> = {
+    blocking: 0,
+    critical: 0,
+    drift: 1,
+    warning: 1,
+    info: 2,
+    low: 2,
+  };
+
+  const paletteRecent: PaletteItem[] = report
+    ? [
+        {
+          group: "recent",
+          icon: "◷",
+          label: `audit · ${report.status.toLowerCase()}`,
+          hint: lastAuditAt
+            ? new Date(lastAuditAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : undefined,
+          badge: `${report.alignment_score.overall_score}/100`,
+          run: () => goSpec("findings"),
+        },
+        ...[...report.findings]
+          .sort(
+            (a, b) =>
+              (severityRank[a.severity] ?? 3) - (severityRank[b.severity] ?? 3),
+          )
+          .slice(0, 2)
+          .map((finding) => ({
+            group: "recent" as const,
+            icon: "◷",
+            label: finding.spec_reference,
+            hint: finding.message,
+            badge: finding.severity,
+            run: () => setView("evidence"),
+          })),
+      ]
+    : [];
+
+  const paletteAll = [...paletteCommands, ...paletteNav, ...paletteRecent];
+
+  const paletteResults = paletteAll.filter((item) =>
+    `${item.label} ${item.hint ?? ""}`
+      .toLowerCase()
+      .includes(paletteQuery.trim().toLowerCase()),
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setPaletteOpen((open) => !open);
+        setPaletteOpen((open) => {
+          if (!open) {
+            setPaletteQuery("");
+            setPaletteIndex(0);
+          }
+          return !open;
+        });
       } else if (event.key === "Escape") {
         setPaletteOpen(false);
       }
@@ -324,10 +420,6 @@ export default function Workspace() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const paletteResults = paletteCommands.filter((command) =>
-    command.label.toLowerCase().includes(paletteQuery.trim().toLowerCase()),
-  );
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -674,42 +766,120 @@ export default function Workspace() {
           }}
         >
           <div className="cmdk-card">
-            <input
-              className="cmdk-input"
-              type="text"
-              placeholder="Search / commands"
-              value={paletteQuery}
-              onChange={(event) => setPaletteQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && paletteResults[0]) {
-                  paletteResults[0].run();
-                  setPaletteOpen(false);
-                  setPaletteQuery("");
-                }
-              }}
-              autoFocus
-            />
+            <div className="cmdk-input-row">
+              <span className="cmdk-prompt" aria-hidden="true">
+                &gt;
+              </span>
+              <input
+                className="cmdk-input"
+                type="text"
+                placeholder="run audit, go to…"
+                value={paletteQuery}
+                onChange={(event) => {
+                  setPaletteQuery(event.target.value);
+                  setPaletteIndex(0);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    const item = paletteResults[paletteIndex] ?? paletteResults[0];
+                    if (item) {
+                      item.run();
+                      setPaletteOpen(false);
+                      setPaletteQuery("");
+                      setPaletteIndex(0);
+                    }
+                  } else if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    setPaletteIndex((i) =>
+                      paletteResults.length === 0
+                        ? 0
+                        : (i + 1) % paletteResults.length,
+                    );
+                  } else if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    setPaletteIndex((i) =>
+                      paletteResults.length === 0
+                        ? 0
+                        : (i - 1 + paletteResults.length) % paletteResults.length,
+                    );
+                  }
+                }}
+                autoFocus
+              />
+              <span className="cmdk-kbd">⌘K</span>
+            </div>
             <div className="cmdk-list" role="listbox">
               {paletteResults.length === 0 ? (
                 <p className="empty-note">No matching commands.</p>
               ) : (
-                paletteResults.slice(0, 12).map((command) => (
-                  <button
-                    key={command.label}
-                    type="button"
-                    role="option"
-                    aria-selected="false"
-                    className="cmdk-item"
-                    onClick={() => {
-                      command.run();
-                      setPaletteOpen(false);
-                      setPaletteQuery("");
-                    }}
-                  >
-                    {command.label}
-                  </button>
-                ))
+                (["command", "navigate", "recent"] as const).map((group) => {
+                  const items = paletteResults.filter(
+                    (item) => item.group === group,
+                  );
+                  if (items.length === 0) return null;
+                  const header =
+                    group === "command"
+                      ? "Commands"
+                      : group === "navigate"
+                        ? "Navigate"
+                        : "Recent";
+                  return (
+                    <div key={group} className="cmdk-group">
+                      <div className="cmdk-group-head mono">{header}</div>
+                      {items.map((item) => {
+                        const flatIndex = paletteResults.indexOf(item);
+                        return (
+                          <button
+                            key={`${item.group}-${item.label}`}
+                            type="button"
+                            role="option"
+                            aria-selected={flatIndex === paletteIndex}
+                            className={`cmdk-item${flatIndex === paletteIndex ? " sel" : ""}`}
+                            onMouseEnter={() => setPaletteIndex(flatIndex)}
+                            onClick={() => {
+                              item.run();
+                              setPaletteOpen(false);
+                              setPaletteQuery("");
+                              setPaletteIndex(0);
+                            }}
+                          >
+                            <span className="cmdk-icon" aria-hidden="true">
+                              {item.icon}
+                            </span>
+                            <span className="cmdk-label">{item.label}</span>
+                            {item.hint ? (
+                              <span className="cmdk-hint">— {item.hint}</span>
+                            ) : null}
+                            <span className="cmdk-spacer" />
+                            {item.badge ? (
+                              <span className="cmdk-badge mono">
+                                {item.badge}
+                              </span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })
               )}
+            </div>
+            <div className="cmdk-foot">
+              <span className="cmdk-hints">
+                <span>
+                  <kbd>↵</kbd> select
+                </span>
+                <span>
+                  <kbd>↑↓</kbd> navigate
+                </span>
+                <span>
+                  <kbd>esc</kbd> close
+                </span>
+              </span>
+              <span className="cmdk-count mono">
+                {paletteResults.length} result
+                {paletteResults.length === 1 ? "" : "s"} · pmcursor
+              </span>
             </div>
           </div>
         </div>
