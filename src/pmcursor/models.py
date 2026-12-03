@@ -250,6 +250,28 @@ class EvalBenchmarkResult(BaseModel):
     semantic: SemanticEvalResult | None = None
 
 
+class EvalCaseResult(BaseModel):
+    """One deterministic eval case: seeded fixture, assertions, metrics."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    passed: bool
+    detail: str = ""
+    metrics: dict[str, float | int | str] = Field(default_factory=dict)
+
+
+class EvalSuiteResult(BaseModel):
+    """Aggregate result of the deterministic eval suite."""
+
+    model_config = ConfigDict(frozen=True)
+
+    passed: bool
+    cases_passed: int = Field(ge=0)
+    cases_total: int = Field(ge=0)
+    cases: list[EvalCaseResult] = Field(default_factory=list)
+
+
 SemanticClaimKind = Literal["obligation", "prohibition", "threshold", "behavior"]
 SemanticVerdict = Literal["implemented", "partial", "missing", "unknown"]
 SemanticMethod = Literal["claude", "deterministic"]
