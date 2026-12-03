@@ -657,3 +657,34 @@ export interface ExecutionGraph {
   orphans: number;
   engine: string;
 }
+
+export type DecisionStatus =
+  | "proposed"
+  | "accepted"
+  | "superseded"
+  | "deprecated";
+
+export interface DecisionEntry {
+  artifact_id: string;
+  title: string;
+  status: DecisionStatus;
+  product: string;
+  superseded_by: string | null;
+  supersedes: string[];
+  decided_at: string;
+  link_count: number;
+  verified_links: number;
+}
+
+export interface DecisionLogResponse {
+  org_id: string;
+  entries: DecisionEntry[];
+  current: DecisionEntry[];
+  historical: DecisionEntry[];
+  counts: Record<string, number>;
+}
+
+export interface DecisionSupersedeResponse {
+  old: ArtifactView;
+  new: ArtifactView;
+}

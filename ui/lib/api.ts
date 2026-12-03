@@ -4,6 +4,8 @@ import type {
   ArtifactKind,
   ArtifactListResponse,
   ArtifactView,
+  DecisionLogResponse,
+  DecisionSupersedeResponse,
   AuditLogResponse,
   AuditRunsResponse,
   BillingCheckoutResponse,
@@ -433,6 +435,25 @@ export function createArtifact(args: {
   attrs?: Record<string, unknown>;
 }): Promise<ArtifactView> {
   return postJson<ArtifactView>("artifacts", args);
+}
+
+export function getDecisions(args?: {
+  product?: string;
+}): Promise<DecisionLogResponse> {
+  const params = new URLSearchParams();
+  if (args?.product) params.set("product", args.product);
+  const qs = params.toString();
+  return getJson<DecisionLogResponse>(`artifacts/decisions${qs ? `?${qs}` : ""}`);
+}
+
+export function supersedeDecision(args: {
+  artifact_id: string;
+  superseded_by: string;
+}): Promise<DecisionSupersedeResponse> {
+  return postJson<DecisionSupersedeResponse>(
+    "artifacts/decisions/supersede",
+    args,
+  );
 }
 
 export async function deleteArtifact(artifactId: string): Promise<void> {

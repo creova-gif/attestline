@@ -17,6 +17,7 @@ import type {
 } from "@/lib/types";
 import ApiAccessView from "@/components/ApiAccessView";
 import ArtifactsView from "@/components/ArtifactsView";
+import DecisionsView from "@/components/DecisionsView";
 import AuditLogView from "@/components/AuditLogView";
 import BillingView from "@/components/BillingView";
 import DashboardView from "@/components/DashboardView";
@@ -86,6 +87,7 @@ export type View =
   | "prd-import"
   | "requirements"
   | "artifacts"
+  | "decisions"
   | "readiness"
   | "gate-checklist"
   | "scope-coverage"
@@ -411,6 +413,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Contract compare", run: () => setView("contract-compare") },
     { group: "navigate", icon: "✓", label: "Progress verification", run: () => setView("progress-verify") },
     { group: "navigate", icon: "◈", label: "Execution graph", run: () => setView("execution-graph") },
+    { group: "navigate", icon: "◆", label: "Decision memory", run: () => setView("decisions") },
     { group: "navigate", icon: "→", label: "Flag verification", run: () => setView("flags") },
     { group: "navigate", icon: "→", label: "Telemetry verification", run: () => setView("telemetry") },
     { group: "navigate", icon: "→", label: "Verification history", run: () => setView("history") },
@@ -682,6 +685,13 @@ export default function Workspace() {
           onClick={() => setView("artifacts")}
         >
           Artifacts
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "decisions" ? " active" : ""}`}
+          onClick={() => setView("decisions")}
+        >
+          Decisions
         </button>
 
         <div className="nav-sec">Verify</div>
@@ -1482,6 +1492,13 @@ export default function Workspace() {
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
             />
+          </div>
+          <div
+            style={{
+              display: view === "decisions" ? "contents" : "none",
+            }}
+          >
+            <DecisionsView onOpenArtifacts={() => setView("artifacts")} />
           </div>
           <div style={{ display: view === "flags" ? "contents" : "none" }}>
             <FlagsView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
