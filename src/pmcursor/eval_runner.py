@@ -5,7 +5,9 @@ import hmac
 import json
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
+import pmcursor.workflows as workflows_mod
 from pmcursor.artifacts import FileArtifactStore
 from pmcursor.benchmarks import benchmark_report, set_benchmark_opt_in
 from pmcursor.comms import (
@@ -23,6 +25,7 @@ from pmcursor.models import (
     EvalBenchmarkResult,
     EvalCaseResult,
     EvalSuiteResult,
+    RepoMap,
     SemanticEvalResult,
 )
 from pmcursor.risk import predict_risk
@@ -31,6 +34,7 @@ from pmcursor.schedule import ScheduleItem, compute_schedule
 from pmcursor.semantic_drift import audit_semantic_drift
 from pmcursor.tenancy import OrgRegistry
 from pmcursor.verification import verify_progress
+from pmcursor.workflows import run_workflow
 
 SAMPLE_MODELS_PY = '''from pydantic import BaseModel, Field
 
@@ -541,6 +545,155 @@ def _case_benchmark_privacy() -> EvalCaseResult:
     )
 
 
+def _workflow_fixture() -> tuple[tempfile.TemporaryDirectory[str], RepoMap]:
+    """Build the seeded fixture and return (tmpdir handle, repo_map)."""
+    tmp = tempfile.TemporaryDirectory()
+    root = Path(tmp.name)
+    _build_eval_fixture(root)
+    return tmp, index_repository(root)
+
+
+def _case_workflow_release_check() -> EvalCaseResult:
+    tmp, repo_map = _workflow_fixture()
+    try:
+        result = run_workflow(
+            "release-check",
+            repo_map=repo_map,
+            prd_markdown=SEEDED_PRD_MD,
+            prd_path="eval.md",
+            repo_root=Path(tmp.name),
+            llm_client=None,
+        )
+    finally:
+        tmp.cleanup()
+    step_ids = [s.id for s in result.steps]
+    all_done = all(s.status == "done" for s in result.steps)
+    # SEEDED_PRD_MD has fabricated citations → deterministic verdict is "hold".
+    passed = (
+        step_ids == ["drift-audit", "edge-cases", "scope-coverage", "pm-summary"]
+        and all_done
+        and result.ship_recommendation == "hold"
+        and result.verdict == "hold"
+        and result.artifacts.get("findings_count", 0) > 0
+        and "checklist_items" in result.artifacts
+        and "scope_coverage_percent" in result.artifacts
+        and bool(result.top_risks)
+    )
+    return EvalCaseResult(
+        name="workflow_release_check",
+        passed=passed,
+        detail=(
+            f"steps={step_ids} verdict={result.ship_recommendation} "
+            f"findings={result.artifacts.get('findings_count')}"
+        ),
+        metrics={
+            "steps": len(result.steps),
+            "findings": int(result.artifacts.get("findings_count", 0)),
+        },
+    )
+
+
+def _case_workflow_spec_review() -> EvalCaseResult:
+    tmp, repo_map = _workflow_fixture()
+    try:
+        result = run_workflow(
+            "spec-review",
+            repo_map=repo_map,
+            prd_markdown=SEEDED_PRD_MD,
+            prd_path="eval.md",
+            repo_root=Path(tmp.name),
+            llm_client=None,
+        )
+    finally:
+        tmp.cleanup()
+    step_ids = [s.id for s in result.steps]
+    passed = (
+        step_ids == ["drift-audit", "fix-prd", "pm-summary"]
+        and all(s.status == "done" for s in result.steps)
+        and result.ship_recommendation == "hold"
+        and isinstance(result.artifacts.get("repairable"), int)
+    )
+    return EvalCaseResult(
+        name="workflow_spec_review",
+        passed=passed,
+        detail=(
+            f"steps={step_ids} verdict={result.ship_recommendation} "
+            f"repairable={result.artifacts.get('repairable')}"
+        ),
+        metrics={"steps": len(result.steps)},
+    )
+
+
+def _case_workflow_determinism() -> EvalCaseResult:
+    tmp, repo_map = _workflow_fixture()
+    try:
+        first = run_workflow(
+            "release-check",
+            repo_map=repo_map,
+            prd_markdown=SEEDED_PRD_MD,
+            prd_path="eval.md",
+            repo_root=Path(tmp.name),
+            llm_client=None,
+        )
+        second = run_workflow(
+            "release-check",
+            repo_map=repo_map,
+            prd_markdown=SEEDED_PRD_MD,
+            prd_path="eval.md",
+            repo_root=Path(tmp.name),
+            llm_client=None,
+        )
+    finally:
+        tmp.cleanup()
+    passed = first.model_dump() == second.model_dump()
+    return EvalCaseResult(
+        name="workflow_determinism",
+        passed=passed,
+        detail="two identical runs produce identical results",
+        metrics={"steps": len(first.steps)},
+    )
+
+
+def _case_workflow_failure_isolation() -> EvalCaseResult:
+    tmp, repo_map = _workflow_fixture()
+    try:
+        with patch.object(
+            workflows_mod,
+            "generate_edge_case_checklist",
+            side_effect=RuntimeError("simulated step failure"),
+        ):
+            result = run_workflow(
+                "release-check",
+                repo_map=repo_map,
+                prd_markdown=SEEDED_PRD_MD,
+                prd_path="eval.md",
+                repo_root=Path(tmp.name),
+                llm_client=None,
+            )
+    finally:
+        tmp.cleanup()
+    by_id = {s.id: s for s in result.steps}
+    failed_step = by_id.get("edge-cases")
+    passed = (
+        failed_step is not None
+        and failed_step.status == "failed"
+        and by_id.get("drift-audit") is not None
+        and by_id["drift-audit"].status == "done"
+        and by_id.get("pm-summary") is not None
+        and by_id["pm-summary"].status == "done"
+        and result.ship_recommendation == "hold"
+    )
+    return EvalCaseResult(
+        name="workflow_failure_isolation",
+        passed=passed,
+        detail=(
+            f"edge-cases={failed_step.status if failed_step else 'missing'} "
+            f"verdict={result.ship_recommendation}"
+        ),
+        metrics={"steps": len(result.steps)},
+    )
+
+
 def run_eval_suite() -> EvalSuiteResult:
     """Run every deterministic eval case and aggregate pass/fail."""
     cases = [
@@ -552,6 +705,10 @@ def run_eval_suite() -> EvalSuiteResult:
         _case_schedule_cpm(),
         _case_comms_ingestion(),
         _case_benchmark_privacy(),
+        _case_workflow_release_check(),
+        _case_workflow_spec_review(),
+        _case_workflow_determinism(),
+        _case_workflow_failure_isolation(),
     ]
     passed_count = sum(1 for c in cases if c.passed)
     return EvalSuiteResult(
