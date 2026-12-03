@@ -69,6 +69,7 @@ import VerificationView from "@/components/VerificationView";
 import ExecutionGraphView from "@/components/ExecutionGraphView";
 import RiskPredictionView from "@/components/RiskPredictionView";
 import ScheduleView from "@/components/ScheduleView";
+import PlaybooksView from "@/components/PlaybooksView";
 import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
@@ -100,6 +101,7 @@ export type View =
   | "execution-graph"
   | "risk-predict"
   | "schedule"
+  | "playbooks"
   | "flags"
   | "telemetry"
   | "history"
@@ -420,6 +422,7 @@ export default function Workspace() {
     { group: "navigate", icon: "◆", label: "Decision memory", run: () => setView("decisions") },
     { group: "navigate", icon: "▲", label: "Risk prediction", run: () => setView("risk-predict") },
     { group: "navigate", icon: "≡", label: "Schedule & critical path", run: () => setView("schedule") },
+    { group: "navigate", icon: "▶", label: "Execution playbooks", run: () => setView("playbooks") },
     { group: "navigate", icon: "→", label: "Flag verification", run: () => setView("flags") },
     { group: "navigate", icon: "→", label: "Telemetry verification", run: () => setView("telemetry") },
     { group: "navigate", icon: "→", label: "Verification history", run: () => setView("history") },
@@ -572,6 +575,13 @@ export default function Workspace() {
           onClick={() => setView("agent")}
         >
           PM agent
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "playbooks" ? " active" : ""}`}
+          onClick={() => setView("playbooks")}
+        >
+          Playbooks
         </button>
 
         <div className="nav-sec">Workspace</div>
@@ -1537,6 +1547,17 @@ export default function Workspace() {
             }}
           >
             <ScheduleView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div
+            style={{
+              display: view === "playbooks" ? "contents" : "none",
+            }}
+          >
+            <PlaybooksView
               repoRoot={repoRoot}
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}

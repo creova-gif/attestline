@@ -120,6 +120,7 @@ from pmcursor.artifacts import (
     verify_evidence_link,
 )
 from pmcursor.audit_log import (
+    AuditEvent,
     AuditStore,
     AuditStoreLogHandler,
     default_audit_store,
@@ -199,6 +200,7 @@ from pmcursor.models import (
     SemanticDriftReport,
 )
 from pmcursor.onboarding import OnboardingStatus, compute_onboarding
+from pmcursor.playbooks import PlaybookReport, build_playbook_report
 from pmcursor.plugin_validator import inspect_plugins
 from pmcursor.prd import PRDDraft, draft_prd
 from pmcursor.publisher import (
@@ -1666,11 +1668,14 @@ def create_app(
             repo_root=repo_path,
             llm_client=client,
         )
+        failed = [st.id for st in result.steps if st.status == "failed"]
         _audit(
             "agent_workflow_run",
             org_id=org_id,
             workflow=body.workflow,
             steps=len(result.steps),
+            failed_steps=len(failed),
+            failed_step_ids=",".join(failed),
             verdict=result.ship_recommendation,
         )
         return result
@@ -1821,6 +1826,25 @@ def create_app(
         # Reading the security log is itself an auditable event.
         _audit("audit_log_read", org_id=caller_org or "")
         return AuditLogResponse(configured=True, events=events)
+
+    @fastapi_app.get("/v1/playbooks", response_model=PlaybookReport)
+    def playbooks_endpoint(
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> PlaybookReport:
+        """Playbook catalog + verified-usage stats from audit events."""
+        org_id = _require_auth(
+            api_token, authorization, x_pmcursor_token, org_registry
+        )
+        events: list[AuditEvent] = []
+        configured = resolved_audit_store is not None
+        if resolved_audit_store is not None:
+            events = resolved_audit_store.query(
+                org_id=org_id or None,
+                event="agent_workflow_run",
+                limit=500,
+            )
+        return build_playbook_report(events, configured=configured)
 
     @fastapi_app.get("/v1/audit-runs", response_model=AuditRunsResponse)
     def audit_runs_endpoint(
