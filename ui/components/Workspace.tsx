@@ -44,6 +44,7 @@ import EvidenceInspectorView from "@/components/EvidenceInspectorView";
 import IntegrationsView from "@/components/IntegrationsView";
 import GitHubAppView from "@/components/GitHubAppView";
 import ContractExplorerView from "@/components/ContractExplorerView";
+import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
@@ -68,6 +69,7 @@ type View =
   | "scope-coverage"
   | "notes"
   | "contracts"
+  | "contract-compare"
   | "flags"
   | "telemetry"
   | "history"
@@ -336,6 +338,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Edge cases", run: () => goSpec("checklist") },
     { group: "navigate", icon: "→", label: "Artifacts", run: () => setView("artifacts") },
     { group: "navigate", icon: "→", label: "Contract explorer", run: () => setView("contracts") },
+    { group: "navigate", icon: "→", label: "Contract compare", run: () => setView("contract-compare") },
     { group: "navigate", icon: "→", label: "Flag verification", run: () => setView("flags") },
     { group: "navigate", icon: "→", label: "Telemetry verification", run: () => setView("telemetry") },
     { group: "navigate", icon: "→", label: "Verification history", run: () => setView("history") },
@@ -552,6 +555,13 @@ export default function Workspace() {
           onClick={() => setView("contracts")}
         >
           Contract explorer
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "contract-compare" ? " active" : ""}`}
+          onClick={() => setView("contract-compare")}
+        >
+          Contract compare
         </button>
         <button
           type="button"
@@ -1046,6 +1056,18 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "contracts" ? "contents" : "none" }}>
             <ContractExplorerView repoRoot={repoRoot} repoMap={repoMap} />
+          </div>
+          <div
+            style={{
+              display: view === "contract-compare" ? "contents" : "none",
+            }}
+          >
+            <ContractCompareView
+              prdMarkdown={prdMarkdown}
+              prdPath={prdPath}
+              repoRoot={repoRoot}
+              active={view === "contract-compare"}
+            />
           </div>
           <div style={{ display: view === "flags" ? "contents" : "none" }}>
             <FlagsView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
