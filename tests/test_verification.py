@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import Artifact
+from pmcursor.artifacts import Artifact, EvidenceLink
 from pmcursor.models import RepoMap
 from pmcursor.verification import verify_progress
 
@@ -27,8 +27,8 @@ def _artifact(
     kind: str = "requirement",
     title: str = "Thing",
     body: str = "",
-    attrs: dict | None = None,
-    links: list | None = None,
+    attrs: dict[str, object] | None = None,
+    links: list[EvidenceLink] | None = None,
 ) -> Artifact:
     return Artifact(
         artifact_id=artifact_id,
@@ -43,9 +43,7 @@ def _artifact(
     )
 
 
-def _link(kind: str, ref: str):
-    from pmcursor.artifacts import EvidenceLink
-
+def _link(kind: str, ref: str) -> EvidenceLink:
     return EvidenceLink(kind=kind, ref=ref)  # type: ignore[arg-type]
 
 

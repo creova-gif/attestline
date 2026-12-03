@@ -1345,8 +1345,8 @@ def create_app(
         artifacts: list[Artifact] = []
         if org_id:
             try:
-                artifacts = artifact_store.list_artifacts(org_id)
-            except ArtifactStoreError:
+                artifacts = _require_artifact_store().list_artifacts(org_id)
+            except (ArtifactStoreError, HTTPException):
                 logger.warning("artifact store unavailable for progress verify")
         return verify_progress(
             body.prd_markdown,
