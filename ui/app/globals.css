@@ -10178,3 +10178,87 @@ code.cite {
   .risk-hero { flex-direction: column; align-items: flex-start; gap: 14px; }
   .risk-cal { flex-wrap: wrap; gap: 18px; }
 }
+
+/* ---- Schedule / critical path (moat phase 5) ---- */
+.sched-cycle {
+  border: 1px solid color-mix(in srgb, var(--pmc-status-blocking) 45%, transparent);
+  border-radius: var(--pmc-radius-md, 4px);
+  background: color-mix(in srgb, var(--pmc-status-blocking) 8%, transparent);
+  color: var(--pmc-text-primary);
+  font-size: 12px;
+  padding: 10px 14px;
+  margin-top: 14px;
+}
+.sched-critical {
+  font-size: 11.5px;
+  color: var(--pmc-text-secondary);
+  background: var(--pmc-bg-surface);
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-md, 4px);
+  padding: 10px 14px;
+  margin-top: 14px;
+  line-height: 1.7;
+}
+.sched-edges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.sched-edge {
+  font-size: 10.5px;
+  color: var(--pmc-text-secondary);
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-pill, 999px);
+  padding: 3px 10px;
+}
+.sched-edge em {
+  font-style: normal;
+  color: var(--pmc-text-muted);
+  margin-left: 6px;
+}
+.sched-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-lg, 6px);
+}
+.sched-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.sched-table th {
+  text-align: left;
+  font-family: var(--pmc-font-mono, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--pmc-text-muted);
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--pmc-border-default);
+  background: var(--pmc-bg-surface);
+  white-space: nowrap;
+}
+.sched-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pmc-border-default);
+  color: var(--pmc-text-primary);
+  vertical-align: top;
+}
+.sched-row:last-child td { border-bottom: none; }
+.sched-row.critical td { background: color-mix(in srgb, var(--pmc-status-drift) 5%, transparent); }
+.sched-req { font-size: 11px; color: var(--pmc-text-secondary); white-space: nowrap; }
+.sched-text { max-width: 420px; }
+.sched-crit-tag {
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: var(--pmc-status-drift);
+  border: 1px solid color-mix(in srgb, var(--pmc-status-drift) 45%, transparent);
+  border-radius: 3px;
+  padding: 1px 5px;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+.sched-section { font-size: 11px; color: var(--pmc-text-muted); white-space: nowrap; }
+.sched-num { font-size: 11px; color: var(--pmc-text-secondary); white-space: nowrap; }
+.sched-zero { color: var(--pmc-status-drift); font-weight: 700; }
+.ver-stat.warn .ver-stat-n { color: var(--pmc-status-drift); }

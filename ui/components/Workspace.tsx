@@ -68,6 +68,7 @@ import ContractCompareView from "@/components/ContractCompareView";
 import VerificationView from "@/components/VerificationView";
 import ExecutionGraphView from "@/components/ExecutionGraphView";
 import RiskPredictionView from "@/components/RiskPredictionView";
+import ScheduleView from "@/components/ScheduleView";
 import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
@@ -98,6 +99,7 @@ export type View =
   | "progress-verify"
   | "execution-graph"
   | "risk-predict"
+  | "schedule"
   | "flags"
   | "telemetry"
   | "history"
@@ -417,6 +419,7 @@ export default function Workspace() {
     { group: "navigate", icon: "◈", label: "Execution graph", run: () => setView("execution-graph") },
     { group: "navigate", icon: "◆", label: "Decision memory", run: () => setView("decisions") },
     { group: "navigate", icon: "▲", label: "Risk prediction", run: () => setView("risk-predict") },
+    { group: "navigate", icon: "≡", label: "Schedule & critical path", run: () => setView("schedule") },
     { group: "navigate", icon: "→", label: "Flag verification", run: () => setView("flags") },
     { group: "navigate", icon: "→", label: "Telemetry verification", run: () => setView("telemetry") },
     { group: "navigate", icon: "→", label: "Verification history", run: () => setView("history") },
@@ -702,6 +705,13 @@ export default function Workspace() {
           onClick={() => setView("risk-predict")}
         >
           Risk prediction
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "schedule" ? " active" : ""}`}
+          onClick={() => setView("schedule")}
+        >
+          Schedule
         </button>
 
         <div className="nav-sec">Verify</div>
@@ -1516,6 +1526,17 @@ export default function Workspace() {
             }}
           >
             <RiskPredictionView
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+              prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div
+            style={{
+              display: view === "schedule" ? "contents" : "none",
+            }}
+          >
+            <ScheduleView
               repoRoot={repoRoot}
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}

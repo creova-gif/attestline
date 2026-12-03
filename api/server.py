@@ -223,6 +223,7 @@ from pmcursor.run_history import (
     default_run_history_store,
     record_from_drift_report,
 )
+from pmcursor.schedule import SchedulePlan, compute_schedule
 from pmcursor.scoring import PriorityScore, score_artifact
 from pmcursor.semantic_drift import audit_semantic_drift
 from pmcursor.sso import (
@@ -1360,6 +1361,19 @@ def create_app(
             prd_path=body.prd_path,
             history=history,
         )
+
+    @fastapi_app.post("/v1/schedule/plan", response_model=SchedulePlan)
+    def schedule_plan_endpoint(
+        body: DriftAuditRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> SchedulePlan:
+        """Critical-path schedule over spec requirements (unit durations)."""
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        _resolve_allowed_repo_root(
+            body.repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        return compute_schedule(body.prd_markdown)
 
     @fastapi_app.post("/v1/verify/progress", response_model=ProgressReport)
     def verify_progress_endpoint(
