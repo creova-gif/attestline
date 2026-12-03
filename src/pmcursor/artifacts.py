@@ -47,6 +47,7 @@ ArtifactKind = Literal[
     "experiment",
     "release",
     "decision",
+    "benchmark",
 ]
 
 LinkKind = Literal[
@@ -70,6 +71,7 @@ _KIND_PREFIX: dict[str, str] = {
     "experiment": "EXP",
     "release": "REL",
     "decision": "DEC",
+    "benchmark": "BMK",
 }
 
 ARTIFACT_KINDS: tuple[str, ...] = tuple(_KIND_PREFIX)

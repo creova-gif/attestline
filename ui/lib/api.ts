@@ -4,6 +4,8 @@ import type {
   ArtifactKind,
   ArtifactListResponse,
   ArtifactView,
+  BenchmarkOptInResult,
+  BenchmarkReport,
   DecisionLogResponse,
   DecisionSupersedeResponse,
   RiskPrediction,
@@ -565,4 +567,16 @@ export function getMcpTools(): Promise<McpToolsResponse> {
 
 export function clearServerCache(): Promise<{ status: string; cleared_entries: number }> {
   return postJson("cache/clear", {});
+}
+
+export function getBenchmarks(): Promise<BenchmarkReport> {
+  return getJson<BenchmarkReport>("benchmarks");
+}
+
+export function setBenchmarkOptIn(
+  optedIn: boolean,
+): Promise<BenchmarkOptInResult> {
+  return putJson<BenchmarkOptInResult>("benchmark/opt-in", {
+    opted_in: optedIn,
+  });
 }

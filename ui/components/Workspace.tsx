@@ -70,6 +70,7 @@ import ExecutionGraphView from "@/components/ExecutionGraphView";
 import RiskPredictionView from "@/components/RiskPredictionView";
 import ScheduleView from "@/components/ScheduleView";
 import PlaybooksView from "@/components/PlaybooksView";
+import BenchmarksView from "@/components/BenchmarksView";
 import TicketsView from "@/components/TicketsView";
 
 const DEFAULT_PRD = `# Order Service PRD
@@ -102,6 +103,7 @@ export type View =
   | "risk-predict"
   | "schedule"
   | "playbooks"
+  | "benchmarks"
   | "flags"
   | "telemetry"
   | "history"
@@ -423,6 +425,7 @@ export default function Workspace() {
     { group: "navigate", icon: "▲", label: "Risk prediction", run: () => setView("risk-predict") },
     { group: "navigate", icon: "≡", label: "Schedule & critical path", run: () => setView("schedule") },
     { group: "navigate", icon: "▶", label: "Execution playbooks", run: () => setView("playbooks") },
+    { group: "navigate", icon: "▦", label: "Benchmarks", run: () => setView("benchmarks") },
     { group: "navigate", icon: "→", label: "Flag verification", run: () => setView("flags") },
     { group: "navigate", icon: "→", label: "Telemetry verification", run: () => setView("telemetry") },
     { group: "navigate", icon: "→", label: "Verification history", run: () => setView("history") },
@@ -889,6 +892,13 @@ export default function Workspace() {
           onClick={() => setView("audit-log")}
         >
           Audit log
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "benchmarks" ? " active" : ""}`}
+          onClick={() => setView("benchmarks")}
+        >
+          Benchmarks
         </button>
         <button
           type="button"
@@ -1605,6 +1615,9 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "audit-log" ? "contents" : "none" }}>
             <AuditLogView />
+          </div>
+          <div style={{ display: view === "benchmarks" ? "contents" : "none" }}>
+            <BenchmarksView />
           </div>
           <div style={{ display: view === "security" ? "contents" : "none" }}>
             <SecurityView

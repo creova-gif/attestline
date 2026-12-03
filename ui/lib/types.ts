@@ -465,7 +465,8 @@ export type ArtifactKind =
   | "roadmap_item"
   | "experiment"
   | "release"
-  | "decision";
+  | "decision"
+  | "benchmark";
 
 export type EvidenceLinkKind =
   | "artifact"
@@ -789,4 +790,31 @@ export interface PlaybookReport {
   playbooks: PlaybookEntry[];
   events_scanned: number;
   note: string;
+}
+
+export interface NoisyMetric {
+  value: number;
+  sensitivity: number;
+  noise_scale: number;
+  contributing_orgs: number;
+}
+
+export interface BenchmarkReport {
+  configured: boolean;
+  opted_in_orgs: number;
+  contributing_orgs: number;
+  min_cohort: number;
+  released: boolean;
+  reason: string;
+  caller_opted_in: boolean | null;
+  epsilon: number;
+  mechanism: string;
+  metrics: Record<string, NoisyMetric>;
+  note: string;
+}
+
+export interface BenchmarkOptInResult {
+  org_id: string;
+  opted_in: boolean;
+  artifact_id: string;
 }
