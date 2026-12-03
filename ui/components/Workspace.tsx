@@ -27,6 +27,7 @@ import FederationView from "@/components/FederationView";
 import OnboardingView from "@/components/OnboardingView";
 import OrganizationsView from "@/components/OrganizationsView";
 import PublishView from "@/components/PublishView";
+import PrCheckView from "@/components/PrCheckView";
 import ScopeCoverageView from "@/components/ScopeCoverageView";
 import RepairView from "@/components/RepairView";
 import SecurityView from "@/components/SecurityView";
@@ -74,6 +75,7 @@ type View =
   | "tickets"
   | "summary"
   | "publish"
+  | "pr-check"
   | "audit-log"
   | "security"
   | "integrations"
@@ -344,6 +346,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "Scope coverage", run: () => setView("scope-coverage") },
     { group: "navigate", icon: "→", label: "Release notes", run: () => setView("notes") },
     { group: "navigate", icon: "→", label: "Publish", run: () => setView("publish") },
+    { group: "navigate", icon: "→", label: "PR check", run: () => setView("pr-check") },
     { group: "navigate", icon: "→", label: "Organizations", run: () => setView("organizations") },
     { group: "navigate", icon: "→", label: "Billing", run: () => setView("billing") },
     { group: "navigate", icon: "→", label: "Audit log", run: () => setView("audit-log") },
@@ -632,6 +635,13 @@ export default function Workspace() {
           onClick={() => setView("publish")}
         >
           Publish
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "pr-check" ? " active" : ""}`}
+          onClick={() => setView("pr-check")}
+        >
+          PR check
         </button>
 
         <div className="nav-sec">Organization</div>
@@ -1059,6 +1069,13 @@ export default function Workspace() {
           </div>
           <div style={{ display: view === "publish" ? "contents" : "none" }}>
             <PublishView report={dirty ? null : report} />
+          </div>
+          <div style={{ display: view === "pr-check" ? "contents" : "none" }}>
+            <PrCheckView
+              report={dirty ? null : report}
+              repoRoot={repoRoot}
+              prdPath={prdPath}
+            />
           </div>
           <div style={{ display: view === "audit-log" ? "contents" : "none" }}>
             <AuditLogView />
