@@ -50,6 +50,7 @@ import MembersRolesView from "@/components/MembersRolesView";
 import SystemStatesView from "@/components/SystemStatesView";
 import RepoListView from "@/components/RepoListView";
 import PrdEditorView from "@/components/PrdEditorView";
+import TicketSyncView from "@/components/TicketSyncView";
 import WelcomeView from "@/components/WelcomeView";
 import RepoIndexView from "@/components/RepoIndexView";
 import GlobalSearchView from "@/components/GlobalSearchView";
@@ -107,6 +108,7 @@ export type View =
   | "system-states"
   | "repo-list"
   | "prd-editor"
+  | "ticket-sync"
   | "welcome"
   | "repo-index"
   | "global-search"
@@ -178,7 +180,7 @@ export default function Workspace() {
       "artifacts", "contracts", "contract-compare", "flags", "telemetry",
       "history", "repair", "federation", "tickets", "summary", "readiness",
       "gate-checklist", "scope-coverage", "notes", "publish", "pr-check",
-      "organizations", "billing", "org-security", "members-roles", "system-states", "repo-list", "prd-editor", "audit-log", "api-access",
+      "organizations", "billing", "org-security", "members-roles", "system-states", "repo-list", "prd-editor", "ticket-sync", "audit-log", "api-access",
       "security", "integrations", "github-app", "disconnect", "sign-in",
       "repo-dashboard", "repo-index", "adrs", "plugins", "mcp", "preferences",
     ]);
@@ -420,6 +422,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "System states", run: () => setView("system-states") },
     { group: "navigate", icon: "→", label: "Repositories", run: () => setView("repo-list") },
     { group: "navigate", icon: "→", label: "PRD editor", run: () => setView("prd-editor") },
+    { group: "navigate", icon: "→", label: "Linear / Jira", run: () => setView("ticket-sync") },
     { group: "navigate", icon: "→", label: "Audit log", run: () => setView("audit-log") },
     { group: "navigate", icon: "→", label: "API access", run: () => setView("api-access") },
     { group: "navigate", icon: "→", label: "Security", run: () => setView("security") },
@@ -832,6 +835,13 @@ export default function Workspace() {
           onClick={() => setView("integrations")}
         >
           Integrations
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "ticket-sync" ? " active" : ""}`}
+          onClick={() => setView("ticket-sync")}
+        >
+          Linear / Jira
         </button>
         <button
           type="button"
@@ -1289,6 +1299,14 @@ export default function Workspace() {
               onTabChange={setSpecTab}
             />
             <ContractsPane repoMap={repoMap} />
+          </div>
+          <div
+            style={{ display: view === "ticket-sync" ? "contents" : "none" }}
+          >
+            <TicketSyncView
+              active={view === "ticket-sync"}
+              repoRoot={repoRoot}
+            />
           </div>
           <div
             style={{ display: view === "prd-editor" ? "contents" : "none" }}
