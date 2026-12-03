@@ -45,6 +45,7 @@ import EvidenceInspectorView from "@/components/EvidenceInspectorView";
 import IntegrationsView from "@/components/IntegrationsView";
 import GitHubAppView from "@/components/GitHubAppView";
 import DisconnectView from "@/components/DisconnectView";
+import OrgSecurityView from "@/components/OrgSecurityView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -87,6 +88,7 @@ type View =
   | "integrations"
   | "github-app"
   | "disconnect"
+  | "org-security"
   | "api-access"
   | "billing"
   | "organizations"
@@ -359,6 +361,7 @@ export default function Workspace() {
     { group: "navigate", icon: "→", label: "PR check", run: () => setView("pr-check") },
     { group: "navigate", icon: "→", label: "Organizations", run: () => setView("organizations") },
     { group: "navigate", icon: "→", label: "Billing", run: () => setView("billing") },
+    { group: "navigate", icon: "→", label: "Organization", run: () => setView("org-security") },
     { group: "navigate", icon: "→", label: "Audit log", run: () => setView("audit-log") },
     { group: "navigate", icon: "→", label: "API access", run: () => setView("api-access") },
     { group: "navigate", icon: "→", label: "Security", run: () => setView("security") },
@@ -684,6 +687,13 @@ export default function Workspace() {
           onClick={() => setView("billing")}
         >
           Billing
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "org-security" ? " active" : ""}`}
+          onClick={() => setView("org-security")}
+        >
+          Organization
         </button>
         <button
           type="button"
@@ -1169,6 +1179,18 @@ export default function Workspace() {
               active={view === "disconnect"}
               prdMarkdown={prdMarkdown}
               repoMap={repoMap}
+            />
+          </div>
+          <div
+            style={{ display: view === "org-security" ? "contents" : "none" }}
+          >
+            <OrgSecurityView
+              active={view === "org-security"}
+              prdMarkdown={prdMarkdown}
+              onOpenAuditLog={() => setView("audit-log")}
+              onOpenSecurity={() => setView("security")}
+              onOpenDisconnect={() => setView("disconnect")}
+              onOpenApiAccess={() => setView("api-access")}
             />
           </div>
           <div
