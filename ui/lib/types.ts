@@ -718,3 +718,37 @@ export interface RiskPrediction {
   calibration: RiskCalibration;
   engine: string;
 }
+
+export interface ScheduleItem {
+  req_id: string;
+  section: string;
+  text: string;
+  duration: number;
+  depends_on: string[];
+  earliest_start: number;
+  earliest_finish: number;
+  latest_start: number;
+  latest_finish: number;
+  slack: number;
+  critical: boolean;
+}
+
+export interface ScheduleEdge {
+  src: string;
+  dst: string;
+  via: string;
+}
+
+export interface SchedulePlan {
+  item_count: number;
+  edge_count: number;
+  items_with_deps: number;
+  items_without_deps: number;
+  project_duration: number;
+  max_parallel_width: number;
+  critical_path: string[];
+  items: ScheduleItem[];
+  edges: ScheduleEdge[];
+  cycles: string[][];
+  engine: string;
+}
