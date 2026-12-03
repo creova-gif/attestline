@@ -6,6 +6,7 @@ import type {
   ArtifactView,
   DecisionLogResponse,
   DecisionSupersedeResponse,
+  RiskPrediction,
   AuditLogResponse,
   AuditRunsResponse,
   BillingCheckoutResponse,
@@ -435,6 +436,14 @@ export function createArtifact(args: {
   attrs?: Record<string, unknown>;
 }): Promise<ArtifactView> {
   return postJson<ArtifactView>("artifacts", args);
+}
+
+export function predictRisk(args: {
+  prd_markdown: string;
+  repo_root: string;
+  prd_path: string;
+}): Promise<RiskPrediction> {
+  return postJson<RiskPrediction>("risk/predict", args);
 }
 
 export function getDecisions(args?: {

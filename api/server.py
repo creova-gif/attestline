@@ -215,8 +215,10 @@ from pmcursor.release_notes import (
     compute_scope_coverage_detail,
     generate_release_notes_and_coverage,
 )
+from pmcursor.risk import RiskPrediction, predict_risk
 from pmcursor.roadmap import RoadmapView, compute_roadmap
 from pmcursor.run_history import (
+    AuditRunRecord,
     RunHistoryStore,
     default_run_history_store,
     record_from_drift_report,
@@ -1330,6 +1332,34 @@ def create_app(
             except OSError:
                 logger.warning("run history append failed", exc_info=True)
         return report
+
+    @fastapi_app.post("/v1/risk/predict", response_model=RiskPrediction)
+    def risk_predict_endpoint(
+        body: DriftAuditRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> RiskPrediction:
+        """Evidence-backed delivery-risk score calibrated on run history."""
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        repo_path = _resolve_allowed_repo_root(
+            body.repo_root, allowed_workspace_root, org_id, org_registry
+        )
+        repo_map = cache.get_or_index(repo_path, scope=org_id or "")
+        report = check_spec_drift(
+            body.prd_markdown,
+            repo_map,
+            prd_path=body.prd_path,
+            repo_root=repo_path,
+        )
+        history: list[AuditRunRecord] = []
+        if resolved_run_history_store is not None:
+            history = resolved_run_history_store.query(org_id=org_id or "")
+        return predict_risk(
+            report,
+            repo_root=str(repo_path),
+            prd_path=body.prd_path,
+            history=history,
+        )
 
     @fastapi_app.post("/v1/verify/progress", response_model=ProgressReport)
     def verify_progress_endpoint(
