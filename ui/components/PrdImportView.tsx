@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createArtifact, getRepoFile } from "@/lib/api";
 
 interface ParsedRequirement {
@@ -66,6 +66,15 @@ export default function PrdImportView({
   const [imported, setImported] = useState<number | null>(null);
   const [importedIds, setImportedIds] = useState<Set<string>>(new Set());
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const pending = sessionStorage.getItem("pmcursor:prd-import-markdown");
+    if (pending) {
+      sessionStorage.removeItem("pmcursor:prd-import-markdown");
+      setMarkdown(pending);
+      setSource("sample spec");
+    }
+  }, []);
 
   const requirements = useMemo(() => parseRequirements(markdown), [markdown]);
   const preview = requirements.slice(0, MAX_PREVIEW);

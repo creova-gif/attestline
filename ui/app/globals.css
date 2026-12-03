@@ -6847,3 +6847,126 @@ code.cite {
     grid-template-columns: 1fr;
   }
 }
+
+/* Welcome / first run (3FG-0) */
+.wel-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 40px 24px 64px;
+}
+
+.wel-card {
+  width: 640px;
+  max-width: 100%;
+  background: var(--pmc-panel, #20252d);
+  border: 1px solid var(--pmc-line, #f1f5ef17);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.wel-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 36px 40px 0;
+}
+
+.wel-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--pmc-ink-faint, #738399);
+}
+
+.wel-title {
+  font-family: var(--pmc-font-display, inherit);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 32px;
+  color: var(--pmc-ink, #f1f5ef);
+  margin: 0;
+}
+
+.wel-sub {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--pmc-ink-dim, #93a1b5);
+  margin: 0;
+}
+
+.wel-steps {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 24px 40px 8px;
+}
+
+.wel-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wel-step-num {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--pmc-azure, #79c0ff);
+}
+
+.wel-step-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pmc-ink, #f1f5ef);
+}
+
+.wel-step-detail {
+  font-size: 10.5px;
+  color: var(--pmc-ink-faint, #738399);
+}
+
+.wel-arrow {
+  align-self: center;
+  color: var(--pmc-ink-faint, #738399);
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+
+.wel-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 40px 8px;
+  flex-wrap: wrap;
+}
+
+.wel-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 40px 28px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--pmc-ink-faint, #738399);
+}
+
+.wel-foot svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .wel-steps {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .wel-arrow {
+    transform: rotate(90deg);
+    padding: 0;
+    align-self: flex-start;
+    margin-left: 26px;
+  }
+}

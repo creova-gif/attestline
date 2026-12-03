@@ -46,6 +46,7 @@ import IntegrationsView from "@/components/IntegrationsView";
 import GitHubAppView from "@/components/GitHubAppView";
 import DisconnectView from "@/components/DisconnectView";
 import OrgSecurityView from "@/components/OrgSecurityView";
+import WelcomeView from "@/components/WelcomeView";
 import ContractExplorerView from "@/components/ContractExplorerView";
 import ContractCompareView from "@/components/ContractCompareView";
 import TicketsView from "@/components/TicketsView";
@@ -89,6 +90,7 @@ type View =
   | "github-app"
   | "disconnect"
   | "org-security"
+  | "welcome"
   | "api-access"
   | "billing"
   | "organizations"
@@ -336,6 +338,7 @@ export default function Workspace() {
   const paletteNav: PaletteItem[] = [
     { group: "navigate", icon: "→", label: "Dashboard", run: () => setView("dashboard") },
     { group: "navigate", icon: "→", label: "PM agent", run: () => setView("agent") },
+    { group: "navigate", icon: "→", label: "Welcome", run: () => setView("welcome") },
     { group: "navigate", icon: "→", label: "Onboarding", run: () => setView("onboarding") },
     { group: "navigate", icon: "→", label: "Import PRD", run: () => setView("prd-import") },
     { group: "navigate", icon: "→", label: "Living PRD", run: () => goSpec("spec") },
@@ -500,6 +503,13 @@ export default function Workspace() {
           {report && report.findings.length > 0 ? (
             <span className="count">{report.findings.length}</span>
           ) : null}
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === "welcome" ? " active" : ""}`}
+          onClick={() => setView("welcome")}
+        >
+          Welcome
         </button>
         <button
           type="button"
@@ -1007,6 +1017,16 @@ export default function Workspace() {
               repoRoot={repoRoot}
               prdPath={prdPath}
               prdMarkdown={prdMarkdown}
+            />
+          </div>
+          <div
+            style={{ display: view === "welcome" ? "contents" : "none" }}
+          >
+            <WelcomeView
+              active={view === "welcome"}
+              onOpenApiAccess={() => setView("api-access")}
+              onOpenPrdImport={() => setView("prd-import")}
+              onOpenOnboarding={() => setView("onboarding")}
             />
           </div>
           <div
