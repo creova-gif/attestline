@@ -13,6 +13,7 @@ import type {
   BillingSummary,
   DriftReport,
   EdgeCaseChecklist,
+  ExecutionGraph,
   FederateResponse,
   FixPrdResult,
   GithubAppCredentials,
@@ -136,6 +137,14 @@ export function verifyProgress(args: {
   prd_path: string;
 }): Promise<ProgressReport> {
   return postJson<ProgressReport>("verify/progress", args);
+}
+
+export function buildExecutionGraph(args: {
+  prd_markdown: string;
+  repo_root: string;
+  prd_path: string;
+}): Promise<ExecutionGraph> {
+  return postJson<ExecutionGraph>("execution-graph", args);
 }
 
 export function indexRepo(repo_root: string): Promise<RepoMap> {
