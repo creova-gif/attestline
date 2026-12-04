@@ -1,4 +1,5 @@
 import type {
+  AgentBenchHistoryResponse,
   AgentBenchReport,
   AgentBenchTaskInfo,
   AgentRunResult,
@@ -611,6 +612,10 @@ export function scoreAgentBench(
   input: AgentBenchRunInput & { transcripts: AgentTranscript[] },
 ): Promise<AgentBenchReport> {
   return postJson<AgentBenchReport>("bench/agents/score", input);
+}
+
+export function getAgentBenchHistory(): Promise<AgentBenchHistoryResponse> {
+  return getJson<AgentBenchHistoryResponse>("bench/agents/history");
 }
 
 export function getCommsEvents(

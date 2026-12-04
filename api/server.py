@@ -225,8 +225,11 @@ from pmcursor.llm import (
 )
 from pmcursor.mcp_server import RepoIndexCache, list_mcp_tool_definitions
 from pmcursor.models import (
+    AgentBenchHistoryEntry,
+    AgentBenchHistoryResponse,
     AgentBenchReport,
     AgentBenchTaskInfo,
+    AgentTaskScore,
     AgentTranscript,
     DriftReport,
     FixPrdResult,
@@ -1835,6 +1838,8 @@ def create_app(
             ticket_title=body.ticket_title,
             ticket_description=body.ticket_description,
             provider=body.provider,
+            diff_text=body.diff_text,
+            telemetry_events=body.telemetry_events,
         )
 
     @fastapi_app.get("/v1/bench/agents/tasks", response_model=list[AgentBenchTaskInfo])
@@ -1866,6 +1871,8 @@ def create_app(
             ticket_title=body.ticket_title,
             ticket_description=body.ticket_description,
             provider=body.provider,
+            diff_text=body.diff_text,
+            telemetry_events=body.telemetry_events,
         )
         _audit(
             "agent_bench_reference_run",
@@ -1891,8 +1898,49 @@ def create_app(
             org_id=org_id,
             task_id=body.task_id,
             transcripts=len(body.transcripts),
+            scores=json.dumps(
+                [s.model_dump() for s in report.scores[:25]],
+                separators=(",", ":"),
+            ),
         )
         return report
+
+    @fastapi_app.get(
+        "/v1/bench/agents/history",
+        response_model=AgentBenchHistoryResponse,
+    )
+    def agent_bench_history_endpoint(
+        limit: int = 50,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> AgentBenchHistoryResponse:
+        """Past agent-benchmark scoring runs for this org (audit-derived)."""
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        if resolved_audit_store is None:
+            return AgentBenchHistoryResponse(configured=False, entries=[])
+        events = resolved_audit_store.query(
+            org_id=org_id or None,
+            event="agent_bench_scored",
+            limit=max(1, min(limit, 200)),
+        )
+        entries: list[AgentBenchHistoryEntry] = []
+        for ev in events:
+            try:
+                scores = [
+                    AgentTaskScore.model_validate(item)
+                    for item in json.loads(ev.fields.get("scores", "[]"))
+                ]
+            except (ValueError, TypeError):
+                scores = []
+            entries.append(
+                AgentBenchHistoryEntry(
+                    timestamp=ev.timestamp,
+                    task_id=ev.fields.get("task_id", ""),
+                    transcript_count=int(ev.fields.get("transcripts", "0") or 0),
+                    scores=scores,
+                )
+            )
+        return AgentBenchHistoryResponse(configured=True, entries=entries)
 
     @fastapi_app.put("/v1/comms/opt-in", response_model=CommsOptIn)
     def comms_opt_in_endpoint(

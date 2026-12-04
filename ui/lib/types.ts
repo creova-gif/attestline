@@ -861,6 +861,18 @@ export interface AgentBenchReport {
   ranking: string[];
 }
 
+export interface AgentBenchHistoryEntry {
+  timestamp: string;
+  task_id: string;
+  transcript_count: number;
+  scores: AgentTaskScore[];
+}
+
+export interface AgentBenchHistoryResponse {
+  configured: boolean;
+  entries: AgentBenchHistoryEntry[];
+}
+
 export interface CommsOptInResult {
   org_id: string;
   opted_in: boolean;

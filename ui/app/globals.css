@@ -10448,6 +10448,40 @@ code.cite {
   font-size: 10px;
   color: var(--pmc-text-muted);
 }
+.ab-history {
+  margin-top: 14px;
+  border: 1px solid var(--pmc-border-default);
+  border-radius: var(--pmc-radius-lg, 6px);
+  background: var(--pmc-bg-surface);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ab-history-title {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pmc-text-muted);
+}
+.ab-history-row {
+  display: flex;
+  gap: 10px;
+  font-size: 10.5px;
+  align-items: baseline;
+}
+.ab-history-task {
+  color: var(--pmc-text-primary);
+  min-width: 170px;
+}
+.ab-history-scores {
+  color: var(--pmc-text-secondary, var(--pmc-text-primary));
+  flex: 1;
+}
+.ab-history-meta {
+  color: var(--pmc-text-muted);
+  white-space: nowrap;
+}
 
 /* ---------- comms ingestion events ---------- */
 
