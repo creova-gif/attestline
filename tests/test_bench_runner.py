@@ -11,6 +11,8 @@ from pmcursor.bench_runner import (
     BENCH_AGENTS,
     _parse_claude_events,
     _parse_codex_events,
+    _parse_cursor_events,
+    _parse_gemini_events,
     bench_agent_ids,
     build_task_prompt,
 )
@@ -82,7 +84,7 @@ CLAUDE_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
 
 
 def test_agent_registry() -> None:
-    assert set(bench_agent_ids()) == {"claude", "codex"}
+    assert set(bench_agent_ids()) == {"claude", "codex", "cursor-agent", "gemini"}
     assert all(spec.id in BENCH_AGENTS for spec in BENCH_AGENTS.values())
 
 
@@ -125,6 +127,87 @@ def test_parse_claude_events() -> None:
     assert t.final_answer == "done"
     assert t.cost_usd == pytest.approx(0.0123)
     assert t.latency_ms == 4567
+
+
+CURSOR_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
+    [
+        '{"type":"system","subtype":"init"}',
+        (
+            '{"type":"assistant","message":{"content":['
+            '{"type":"tool_use","id":"cu1","name":"pmcursor_pmcursor_index",'
+            '"input":{"repo_root":"/repo"}},'
+            '{"type":"tool_use","id":"cu2","name":"Shell","input":{"command":"ls"}}'
+            "]}}"
+        ),
+        (
+            '{"type":"user","message":{"content":['
+            '{"type":"tool_result","tool_use_id":"cu1","is_error":false,'
+            '"content":"ok"}'
+            "]}}"
+        ),
+        (
+            '{"type":"assistant","message":{"content":['
+            '{"type":"tool_use","id":"cu3","name":"mcp_pmcursor_pmcursor_drift",'
+            '"input":{"repo_root":"/repo"}}'
+            "]}}"
+        ),
+        (
+            '{"type":"user","message":{"content":['
+            '{"type":"tool_result","tool_use_id":"cu3","is_error":true,'
+            '"content":"err"}'
+            "]}}"
+        ),
+        ('{"type":"result","subtype":"success","result":"cursor done","duration_ms":1234}'),
+    ]
+)
+
+GEMINI_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
+    [
+        '{"type":"init","timestamp":"2026-01-01T00:00:00Z"}',
+        (
+            '{"type":"tool_use","tool_name":"pmcursor_pmcursor_index",'
+            '"parameters":{"repo_root":"/repo"}}'
+        ),
+        '{"type":"tool_result","status":"success","output":"ok"}',
+        (
+            '{"type":"tool_use","tool_name":"pmcursor_pmcursor_drift",'
+            '"parameters":{"repo_root":"/repo"}}'
+        ),
+        '{"type":"tool_result","status":"error","error":"boom"}',
+        '{"type":"message","role":"assistant","content":"working on it"}',
+        '{"type":"result","response":"gemini final","stats":{}}',
+    ]
+)
+
+
+def test_parse_cursor_events() -> None:
+    t = _parse_cursor_events(CURSOR_STREAM, agent="Cursor Agent", task_id="x")
+    # non-pmcursor tools (Shell) excluded; names normalized from agent prefixes
+    assert [c.tool for c in t.calls] == ["pmcursor_index", "pmcursor_drift"]
+    assert t.calls[0].is_error is False
+    assert t.calls[1].is_error is True
+    assert t.final_answer == "cursor done"
+    assert t.latency_ms == 1234
+
+
+def test_parse_gemini_events() -> None:
+    t = _parse_gemini_events(GEMINI_STREAM, agent="Gemini CLI", task_id="x")
+    assert [c.tool for c in t.calls] == ["pmcursor_index", "pmcursor_drift"]
+    assert t.calls[0].is_error is False
+    assert t.calls[1].is_error is True
+    assert t.calls[0].arguments == {"repo_root": "/repo"}
+    assert t.final_answer == "gemini final"
+
+
+def test_parse_gemini_events_falls_back_to_assistant_text() -> None:
+    stream = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
+        [
+            '{"type":"message","role":"assistant","content":"first"}',
+            '{"type":"message","role":"assistant","content":"last text"}',
+        ]
+    )
+    t = _parse_gemini_events(stream, agent="Gemini CLI", task_id="x")
+    assert t.final_answer == "last text"
 
 
 def test_parse_events_ignores_garbage() -> None:

@@ -1300,7 +1300,7 @@ def build_parser() -> argparse.ArgumentParser:
     bench_run_parser.add_argument(
         "--agent",
         required=True,
-        choices=["codex", "claude"],
+        choices=["codex", "claude", "cursor-agent", "gemini"],
         help="External agent CLI to drive",
     )
     bench_run_parser.add_argument(

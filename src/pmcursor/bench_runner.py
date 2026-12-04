@@ -50,6 +50,8 @@ class BenchAgentSpec:
 BENCH_AGENTS: dict[str, BenchAgentSpec] = {
     "codex": BenchAgentSpec(id="codex", label="Codex CLI", binary="codex"),
     "claude": BenchAgentSpec(id="claude", label="Claude Code", binary="claude"),
+    "cursor-agent": BenchAgentSpec(id="cursor-agent", label="Cursor Agent", binary="cursor-agent"),
+    "gemini": BenchAgentSpec(id="gemini", label="Gemini CLI", binary="gemini"),
 }
 
 
@@ -192,6 +194,74 @@ def _write_claude_mcp_config(path: Path) -> None:
     )
 
 
+def _write_cursor_mcp_config(workdir: Path) -> Path:
+    """Project-level Cursor MCP config: ``<workdir>/.cursor/mcp.json``."""
+    argv = _mcp_server_argv()
+    cfg_dir = workdir / ".cursor"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    path = cfg_dir / "mcp.json"
+    path.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    _MCP_SERVER_NAME: {
+                        "command": argv[0],
+                        "args": argv[1:],
+                    }
+                }
+            }
+        )
+    )
+    return path
+
+
+def _write_gemini_mcp_config(workdir: Path) -> Path:
+    """Project-level Gemini MCP config: ``<workdir>/.gemini/settings.json``."""
+    argv = _mcp_server_argv()
+    cfg_dir = workdir / ".gemini"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    path = cfg_dir / "settings.json"
+    path.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    _MCP_SERVER_NAME: {
+                        "command": argv[0],
+                        "args": argv[1:],
+                    }
+                }
+            }
+        )
+    )
+    return path
+
+
+def _cursor_command(prompt: str, *, workdir: Path) -> list[str]:
+    return [
+        "cursor-agent",
+        "-p",
+        prompt,
+        "--output-format",
+        "stream-json",
+        "--approve-mcps",
+        "--trust",
+        "--workspace",
+        str(workdir),
+    ]
+
+
+def _gemini_command(prompt: str) -> list[str]:
+    return [
+        "gemini",
+        "-p",
+        prompt,
+        "-o",
+        "stream-json",
+        "--yolo",
+        "--skip-trust",
+    ]
+
+
 def _strip_mcp_prefix(tool: str) -> str:
     prefix = f"mcp__{_MCP_SERVER_NAME}__"
     return tool.removeprefix(prefix)
@@ -317,6 +387,157 @@ def _parse_claude_events(text: str, *, agent: str, task_id: str) -> AgentTranscr
     )
 
 
+def _agent_tool_name(raw: str) -> str | None:
+    """Extract the ``pmcursor_*`` tool name from an agent-specific alias.
+
+    Agents prefix MCP tools differently (``pmcursor_pmcursor_index``,
+    ``mcp_pmcursor_pmcursor_drift``); the real tool name is the segment
+    after the last ``pmcursor_`` marker.
+    """
+    if "pmcursor_" not in raw:
+        return None
+    tail = raw.rsplit("pmcursor_", 1)[-1]
+    return f"pmcursor_{tail}" if tail else None
+
+
+def _parse_cursor_events(text: str, *, agent: str, task_id: str) -> AgentTranscript:
+    """Parse cursor-agent ``--output-format stream-json`` output.
+
+    The stream mirrors Claude Code's shape (assistant ``tool_use`` blocks,
+    user ``tool_result`` blocks, a terminal ``result`` event) but MCP tool
+    names arrive prefixed differently, so names are normalized by regex.
+    """
+    pending: dict[str, tuple[str, dict[str, Any]]] = {}
+    call_order: list[str] = []
+    errored_ids: set[str] = set()
+    final_answer = ""
+    latency_ms: int | None = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        etype = event.get("type")
+        if etype == "assistant":
+            message = event.get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, list):
+                for block in content:
+                    if isinstance(block, dict) and block.get("type") == "tool_use":
+                        tool = _agent_tool_name(str(block.get("name") or ""))
+                        if tool is None:
+                            continue
+                        tool_input = block.get("input")
+                        call_id = str(block.get("id") or tool)
+                        pending[call_id] = (
+                            tool,
+                            tool_input if isinstance(tool_input, dict) else {},
+                        )
+                        call_order.append(call_id)
+        elif etype == "user":
+            message = event.get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, list):
+                for block in content:
+                    if (
+                        isinstance(block, dict)
+                        and block.get("type") == "tool_result"
+                        and block.get("is_error") is True
+                    ):
+                        errored_ids.add(str(block.get("tool_use_id") or ""))
+        elif etype == "result":
+            result_text = event.get("result")
+            if isinstance(result_text, str):
+                final_answer = result_text
+            raw_ms = event.get("duration_ms")
+            if isinstance(raw_ms, (int, float)):
+                latency_ms = int(raw_ms)
+    calls = [
+        AgentToolCallRecord(
+            tool=pending[cid][0],
+            is_error=cid in errored_ids,
+            arguments=pending[cid][1],
+        )
+        for cid in call_order
+        if cid in pending
+    ]
+    return AgentTranscript(
+        agent=agent,
+        task_id=task_id,
+        calls=calls,
+        final_answer=final_answer,
+        latency_ms=latency_ms,
+    )
+
+
+def _parse_gemini_events(text: str, *, agent: str, task_id: str) -> AgentTranscript:
+    """Parse ``gemini -o stream-json`` output.
+
+    Gemini emits typed events (``tool_use``/``tool_result``/``message``/
+    ``result``); tool results carry no call ids, so errors are paired with
+    tool calls in stream order.
+    """
+    raw_calls: list[tuple[str, dict[str, Any]]] = []
+    result_statuses: list[bool] = []
+    assistant_text: list[str] = []
+    final_answer = ""
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        etype = event.get("type")
+        if etype == "tool_use":
+            tool = _agent_tool_name(str(event.get("tool_name") or event.get("name") or ""))
+            if tool is None:
+                continue
+            params = event.get("parameters") or event.get("input")
+            raw_calls.append(
+                (
+                    tool,
+                    params if isinstance(params, dict) else {},
+                )
+            )
+        elif etype == "tool_result":
+            status = str(event.get("status") or "").lower()
+            result_statuses.append(status in {"error", "failed"})
+        elif etype == "message":
+            if event.get("role") == "assistant":
+                content = event.get("content")
+                if isinstance(content, str):
+                    assistant_text.append(content)
+        elif etype == "result":
+            response = event.get("response") or event.get("result")
+            if isinstance(response, str):
+                final_answer = response
+    calls = [
+        AgentToolCallRecord(
+            tool=tool,
+            is_error=result_statuses[i] if i < len(result_statuses) else False,
+            arguments=args,
+        )
+        for i, (tool, args) in enumerate(raw_calls)
+    ]
+    if not final_answer and assistant_text:
+        final_answer = assistant_text[-1]
+    return AgentTranscript(
+        agent=agent,
+        task_id=task_id,
+        calls=calls,
+        final_answer=final_answer,
+    )
+
+
 def run_external_agent(
     agent_id: str,
     task_id: str,
@@ -361,12 +582,18 @@ def run_external_agent(
         cwd.mkdir(parents=True, exist_ok=True)
         if agent_id == "codex":
             argv = _codex_command(prompt, workdir=cwd)
-        else:
+        elif agent_id == "claude":
             mcp_config = tmp_path / "mcp.json"
             _write_claude_mcp_config(mcp_config)
             argv = _claude_command(
                 prompt, workdir=cwd, repo_root=repo_root, mcp_config_path=mcp_config
             )
+        elif agent_id == "cursor-agent":
+            _write_cursor_mcp_config(cwd)
+            argv = _cursor_command(prompt, workdir=cwd)
+        else:
+            _write_gemini_mcp_config(cwd)
+            argv = _gemini_command(prompt)
         proc = subprocess.run(  # noqa: S603 — argv is built from fixed parts
             argv,
             cwd=str(cwd),
@@ -381,10 +608,13 @@ def run_external_agent(
             f"{spec.label} exited {proc.returncode}: {proc.stderr.strip()[:500] or 'no stderr'}"
         )
 
-    if agent_id == "codex":
-        transcript = _parse_codex_events(proc.stdout, agent=spec.label, task_id=task_id)
-    else:
-        transcript = _parse_claude_events(proc.stdout, agent=spec.label, task_id=task_id)
+    parsers = {
+        "codex": _parse_codex_events,
+        "claude": _parse_claude_events,
+        "cursor-agent": _parse_cursor_events,
+        "gemini": _parse_gemini_events,
+    }
+    transcript = parsers[agent_id](proc.stdout, agent=spec.label, task_id=task_id)
     if transcript.latency_ms is None:
         transcript = transcript.model_copy(update={"latency_ms": wall_ms})
     return transcript
