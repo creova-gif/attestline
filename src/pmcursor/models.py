@@ -333,6 +333,26 @@ class AgentBenchReport(BaseModel):
     ranking: list[str] = Field(default_factory=list)
 
 
+class AgentBenchHistoryEntry(BaseModel):
+    """One persisted agent-benchmark scoring run (audit-derived)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    timestamp: str
+    task_id: str
+    transcript_count: int = Field(ge=0)
+    scores: list[AgentTaskScore] = Field(default_factory=list)
+
+
+class AgentBenchHistoryResponse(BaseModel):
+    """History of agent-benchmark scoring runs for an org."""
+
+    model_config = ConfigDict(frozen=True)
+
+    configured: bool
+    entries: list[AgentBenchHistoryEntry] = Field(default_factory=list)
+
+
 SemanticClaimKind = Literal["obligation", "prohibition", "threshold", "behavior"]
 SemanticVerdict = Literal["implemented", "partial", "missing", "unknown"]
 SemanticMethod = Literal["claude", "deterministic"]

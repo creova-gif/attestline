@@ -175,6 +175,8 @@ class AgentBenchRunRequest(BaseModel):
     ticket_title: str = ""
     ticket_description: str = ""
     provider: TicketProvider = "linear"
+    diff_text: str = ""
+    telemetry_events: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class AgentBenchScoreRequest(AgentBenchRunRequest):

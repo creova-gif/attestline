@@ -17,6 +17,7 @@ from pmcursor.agent_bench import (
     score_agent_runs,
     score_transcript,
 )
+from pmcursor.audit_log import FileAuditStore
 from pmcursor.eval_runner import SEEDED_PRD_MD, _build_eval_fixture
 from pmcursor.indexer import index_repository
 from pmcursor.mcp_server import PMCursorMCPServer
@@ -33,11 +34,51 @@ def _fixture(tmp_path: Path) -> tuple[Path, object]:
     return root, index_repository(root)
 
 
-def test_catalog_lists_three_tasks() -> None:
+def test_catalog_lists_six_tasks() -> None:
     catalog = bench_task_catalog()
     assert [t.id for t in catalog] == [t.id for t in BENCH_TASKS]
-    assert len(catalog) == 3
+    assert len(catalog) == 6
     assert all(t.required_tools for t in catalog)
+
+
+def test_reference_agent_new_tasks(tmp_path: Path) -> None:
+    root, _repo_map = _fixture(tmp_path)
+    server = PMCursorMCPServer()
+
+    rn = run_reference_agent(
+        "release-notes-coverage",
+        repo_root=root,
+        prd_markdown=SEEDED_PRD_MD,
+        prd_path="eval.md",
+        diff_text=(
+            "diff --git a/app/models.py b/app/models.py\n"
+            "@@ -1,3 +1,4 @@\n"
+            "+class ExtraModel(BaseModel):\n"
+            "+    pass\n"
+        ),
+        server=server,
+    )
+    assert "pmcursor_release_notes" in [c.tool for c in rn.calls]
+    assert rn.final_answer
+    assert not any(c.is_error for c in rn.calls)
+
+    flags = run_reference_agent(
+        "flag-readiness",
+        repo_root=root,
+        prd_markdown=SEEDED_PRD_MD,
+        server=server,
+    )
+    assert [c.tool for c in flags.calls] == ["pmcursor_flags"]
+    assert "Rollback ready:" in flags.final_answer
+
+    tel = run_reference_agent(
+        "telemetry-verify",
+        repo_root=root,
+        telemetry_events=[{"event_name": "plan_viewed", "properties": {}}],
+        server=server,
+    )
+    assert "pmcursor_telemetry_verify" in [c.tool for c in tel.calls]
+    assert tel.final_answer
 
 
 def test_reference_agent_scores_100_on_drift_task(tmp_path: Path) -> None:
@@ -170,13 +211,14 @@ def test_endpoints_require_auth_and_score(tmp_path: Path) -> None:
         api_token="admintoken",
         org_registry=reg,
         allowed_workspace_root=tmp_path,
+        audit_store=FileAuditStore(tmp_path / "audit.jsonl"),
     )
     client = TestClient(app)
 
     assert client.get("/v1/bench/agents/tasks").status_code == 401
     tasks = client.get("/v1/bench/agents/tasks", headers=ADMIN)
     assert tasks.status_code == 200
-    assert len(tasks.json()) == 3
+    assert len(tasks.json()) == 6
 
     ref = client.post(
         "/v1/bench/agents/reference",
@@ -207,6 +249,14 @@ def test_endpoints_require_auth_and_score(tmp_path: Path) -> None:
     body = scored.json()
     assert body["ranking"] == ["pmcursor-reference"]
     assert body["scores"][0]["score"] == 100
+
+    history = client.get("/v1/bench/agents/history", headers=ADMIN)
+    assert history.status_code == 200
+    hbody = history.json()
+    assert hbody["configured"] is True
+    assert len(hbody["entries"]) == 1
+    assert hbody["entries"][0]["task_id"] == "spec-drift-audit"
+    assert hbody["entries"][0]["scores"][0]["agent"] == "pmcursor-reference"
 
     bad = client.post(
         "/v1/bench/agents/reference",

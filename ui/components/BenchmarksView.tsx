@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
+  getAgentBenchHistory,
   getAgentBenchTasks,
   getBenchmarks,
   runAgentBenchReference,
@@ -10,6 +11,7 @@ import {
   setBenchmarkOptIn,
 } from "@/lib/api";
 import type {
+  AgentBenchHistoryResponse,
   AgentBenchTaskInfo,
   AgentTaskScore,
   AgentTranscript,
@@ -42,6 +44,9 @@ export default function BenchmarksView({
   const [refRuns, setRefRuns] = useState<Record<string, RefRun>>({});
   const [abBusy, setAbBusy] = useState<string | null>(null);
   const [abErr, setAbErr] = useState<string | null>(null);
+  const [history, setHistory] = useState<AgentBenchHistoryResponse | null>(
+    null,
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -54,6 +59,11 @@ export default function BenchmarksView({
       setTasks(await getAgentBenchTasks());
     } catch {
       setTasks([]);
+    }
+    try {
+      setHistory(await getAgentBenchHistory());
+    } catch {
+      setHistory(null);
     }
   }, []);
 
@@ -95,6 +105,7 @@ export default function BenchmarksView({
         ...prev,
         [taskId]: { transcript, score: scored.scores[0] ?? null },
       }));
+      await refresh();
     } catch (e) {
       setAbErr(e instanceof ApiError ? e.message : String(e));
     } finally {
@@ -289,11 +300,35 @@ export default function BenchmarksView({
             );
           })}
         </div>
+        {history && history.configured && history.entries.length > 0 ? (
+          <div className="ab-history">
+            <div className="ab-history-title mono">
+              Score history · {history.entries.length} run
+              {history.entries.length === 1 ? "" : "s"}
+            </div>
+            {history.entries.slice(0, 8).map((entry, i) => (
+              <div key={i} className="ab-history-row mono">
+                <span className="ab-history-task">{entry.task_id}</span>
+                <span className="ab-history-scores">
+                  {entry.scores
+                    .map((s) => `${s.agent} ${s.score}`)
+                    .join(" · ")}
+                </span>
+                <span className="ab-history-meta">
+                  {entry.transcript_count} transcript
+                  {entry.transcript_count === 1 ? "" : "s"} ·{" "}
+                  {entry.timestamp.slice(0, 16).replace("T", " ")}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className="ver-foot mono">
           The reference agent is an oracle baseline — a scripted transcript
           executed through the real MCP tools/call surface. Scores are
           deterministic (no LLM judge): 40% tool coverage, 20% call validity,
           30% verdict match against recomputed ground truth, 10% efficiency.
+          Scored runs persist to the audit log and appear in history above.
         </div>
       </div>
     </section>

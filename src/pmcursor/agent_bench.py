@@ -18,6 +18,9 @@ A *reference agent* — a scripted transcript executed through the real
 ``PMCursorMCPServer`` JSON-RPC surface — provides the baseline every
 external submission is compared against. Scores are deterministic; no
 LLM judge is involved.
+
+``pmcursor_semantic_audit`` is deliberately not a benchmark task: its
+verdicts depend on the configured LLM, so no stable ground truth exists.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from typing import Any
 
 from pmcursor.checklists import generate_edge_case_checklist
 from pmcursor.drift import check_spec_drift
+from pmcursor.feature_flags import audit_feature_flags_and_rollout
 from pmcursor.llm import summarize_drift_report
 from pmcursor.mcp_server import PMCursorMCPServer
 from pmcursor.models import (
@@ -39,6 +43,8 @@ from pmcursor.models import (
     DriftReport,
     RepoMap,
 )
+from pmcursor.release_notes import generate_release_notes_and_coverage
+from pmcursor.telemetry_verify import verify_telemetry_samples
 from pmcursor.tickets import TicketProvider, audit_ticket_against_repo
 
 
@@ -112,6 +118,40 @@ BENCH_TASKS: tuple[BenchTask, ...] = (
         required_tools=("pmcursor_ticket_sync",),
         efficient_calls=2,
     ),
+    BenchTask(
+        id="release-notes-coverage",
+        label="Release notes + scope coverage",
+        prompt=(
+            "Generate release notes and PRD scope coverage for the "
+            "repository at repo_root using the unified diff in diff_text, "
+            "and report the drift status and coverage percentage."
+        ),
+        required_tools=("pmcursor_release_notes",),
+        efficient_calls=2,
+    ),
+    BenchTask(
+        id="flag-readiness",
+        label="Feature-flag readiness",
+        prompt=(
+            "Audit the PRD in prd_markdown for feature-flag declarations "
+            "and rollout/rollback readiness against the repository at "
+            "repo_root, and report the repo flag count and rollback "
+            "readiness."
+        ),
+        required_tools=("pmcursor_flags",),
+        efficient_calls=1,
+    ),
+    BenchTask(
+        id="telemetry-verify",
+        label="Telemetry sample verification",
+        prompt=(
+            "Verify the observed telemetry event samples in telemetry_events "
+            "against the indexed telemetry contracts of the repository at "
+            "repo_root, and report matched vs observed event counts."
+        ),
+        required_tools=("pmcursor_telemetry_verify",),
+        efficient_calls=1,
+    ),
 )
 
 _TASKS_BY_ID: dict[str, BenchTask] = {t.id: t for t in BENCH_TASKS}
@@ -148,6 +188,8 @@ def compute_ground_truth(
     ticket_title: str,
     ticket_description: str,
     provider: TicketProvider,
+    diff_text: str = "",
+    telemetry_events: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Recompute deterministic ground truth for a benchmark task."""
     if task_id == "spec-drift-audit":
@@ -198,6 +240,48 @@ def compute_ground_truth(
             "expected_tokens": [
                 _norm(drift.status),
                 summary.ship_recommendation,
+            ],
+        }
+    if task_id == "release-notes-coverage":
+        rn_report = generate_release_notes_and_coverage(
+            prd_markdown,
+            diff_text,
+            repo_map,
+            prd_path=prd_path,
+            repo_root=repo_root,
+        )
+        coverage = rn_report.scope_coverage.coverage_percent
+        return {
+            "drift_status": rn_report.drift_status,
+            "alignment_score": rn_report.alignment_score,
+            "changed_files_count": rn_report.changed_files_count,
+            "coverage_percent": coverage,
+            "expected_tokens": [
+                _norm(rn_report.drift_status),
+                f"{coverage:.0f}",
+            ],
+        }
+    if task_id == "flag-readiness":
+        flag_report = audit_feature_flags_and_rollout(prd_markdown, repo_root)
+        ready = "yes" if flag_report.rollback_ready else "no"
+        return {
+            "total_repo_flags": flag_report.total_repo_flags,
+            "undocumented_repo_flags": len(flag_report.undocumented_repo_flags),
+            "rollback_ready": flag_report.rollback_ready,
+            "expected_tokens": [
+                str(flag_report.total_repo_flags),
+                f"rollback ready: {ready}",
+            ],
+        }
+    if task_id == "telemetry-verify":
+        tel_report = verify_telemetry_samples(repo_map, telemetry_events or [])
+        return {
+            "total_code_events": tel_report.total_code_events,
+            "total_observed_events": tel_report.total_observed_events,
+            "matched_events": tel_report.matched_events,
+            "expected_tokens": [
+                str(tel_report.matched_events),
+                str(tel_report.total_observed_events),
             ],
         }
     raise ValueError(f"Unknown benchmark task: {task_id}")
@@ -325,6 +409,8 @@ def _reference_script(
     ticket_title: str,
     ticket_description: str,
     provider: TicketProvider,
+    diff_text: str,
+    telemetry_events: list[dict[str, Any]],
 ) -> list[tuple[str, dict[str, Any]]]:
     index_call = ("pmcursor_index", {"repo_root": repo_root})
     if task_id == "spec-drift-audit":
@@ -357,6 +443,36 @@ def _reference_script(
                     "provider": provider,
                 },
             ),
+        ]
+    if task_id == "release-notes-coverage":
+        return [
+            index_call,
+            (
+                "pmcursor_release_notes",
+                {
+                    "repo_root": repo_root,
+                    "prd_markdown": prd_markdown,
+                    "diff_text": diff_text,
+                    "prd_path": prd_path,
+                },
+            ),
+        ]
+    if task_id == "flag-readiness":
+        return [
+            (
+                "pmcursor_flags",
+                {"prd_markdown": prd_markdown, "repo_root": repo_root},
+            )
+        ]
+    if task_id == "telemetry-verify":
+        return [
+            (
+                "pmcursor_telemetry_verify",
+                {
+                    "repo_root": repo_root,
+                    "events": telemetry_events,
+                },
+            )
         ]
     raise ValueError(f"Unknown benchmark task: {task_id}")
 
@@ -392,6 +508,29 @@ def _reference_answer(task_id: str, last_payload: dict[str, Any] | None) -> str:
             if isinstance(alignment, dict):
                 score = str(alignment.get("overall_score", "?"))
         return f"Ticket audit verdict: drift status {status}, alignment score {score}/100."
+    if task_id == "release-notes-coverage":
+        drift_status = str(last_payload.get("drift_status", "unknown"))
+        coverage = last_payload.get("scope_coverage")
+        cov = "?"
+        if isinstance(coverage, dict):
+            cov = f"{float(coverage.get('coverage_percent', 0.0)):.0f}"
+        changed = last_payload.get("changed_files_count", "?")
+        return (
+            f"Release notes generated: {changed} changed file(s), "
+            f"PRD coverage {cov}%, drift status {drift_status}."
+        )
+    if task_id == "flag-readiness":
+        total = last_payload.get("total_repo_flags", "?")
+        rb = bool(last_payload.get("rollback_ready", False))
+        return f"Flag audit: {total} repo flag(s). Rollback ready: {'yes' if rb else 'no'}."
+    if task_id == "telemetry-verify":
+        matched = last_payload.get("matched_events", "?")
+        observed = last_payload.get("total_observed_events", "?")
+        code = last_payload.get("total_code_events", "?")
+        return (
+            f"Telemetry verification: {matched}/{observed} observed "
+            f"events matched {code} code event(s)."
+        )
     return "Benchmark task completed."
 
 
@@ -405,6 +544,8 @@ def run_reference_agent(
     ticket_title: str = "",
     ticket_description: str = "",
     provider: TicketProvider = "linear",
+    diff_text: str = "",
+    telemetry_events: list[dict[str, Any]] | None = None,
     server: PMCursorMCPServer | None = None,
 ) -> AgentTranscript:
     """Execute the reference (oracle) agent for a task via the MCP surface.
@@ -426,6 +567,8 @@ def run_reference_agent(
         ticket_title=ticket_title,
         ticket_description=ticket_description,
         provider=provider,
+        diff_text=diff_text,
+        telemetry_events=telemetry_events or [],
     )
     calls: list[AgentToolCallRecord] = []
     last_payload: dict[str, Any] | None = None
