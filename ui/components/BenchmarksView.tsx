@@ -3,10 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
+  getAgentBenchTasks,
   getBenchmarks,
+  runAgentBenchReference,
+  scoreAgentBench,
   setBenchmarkOptIn,
 } from "@/lib/api";
-import type { BenchmarkReport } from "@/lib/types";
+import type {
+  AgentBenchTaskInfo,
+  AgentTaskScore,
+  AgentTranscript,
+  BenchmarkReport,
+} from "@/lib/types";
 
 const METRIC_LABELS: Record<string, string> = {
   avg_alignment_score: "Avg alignment score",
@@ -14,11 +22,26 @@ const METRIC_LABELS: Record<string, string> = {
   regression_rate: "Regression rate",
 };
 
-export default function BenchmarksView() {
+interface RefRun {
+  transcript: AgentTranscript;
+  score: AgentTaskScore | null;
+}
+
+export default function BenchmarksView({
+  repoRoot,
+  prdMarkdown,
+}: {
+  repoRoot: string;
+  prdMarkdown: string;
+}) {
   const [report, setReport] = useState<BenchmarkReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [toggleErr, setToggleErr] = useState<string | null>(null);
+  const [tasks, setTasks] = useState<AgentBenchTaskInfo[]>([]);
+  const [refRuns, setRefRuns] = useState<Record<string, RefRun>>({});
+  const [abBusy, setAbBusy] = useState<string | null>(null);
+  const [abErr, setAbErr] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -26,6 +49,11 @@ export default function BenchmarksView() {
       setError(null);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
+    }
+    try {
+      setTasks(await getAgentBenchTasks());
+    } catch {
+      setTasks([]);
     }
   }, []);
 
@@ -47,6 +75,32 @@ export default function BenchmarksView() {
   };
 
   const optedIn = report?.caller_opted_in === true;
+
+  const runReference = async (taskId: string) => {
+    setAbBusy(taskId);
+    setAbErr(null);
+    try {
+      const input = {
+        task_id: taskId,
+        repo_root: repoRoot,
+        prd_markdown: prdMarkdown,
+        prd_path: "PRD.md",
+      };
+      const transcript = await runAgentBenchReference(input);
+      const scored = await scoreAgentBench({
+        ...input,
+        transcripts: [transcript],
+      });
+      setRefRuns((prev) => ({
+        ...prev,
+        [taskId]: { transcript, score: scored.scores[0] ?? null },
+      }));
+    } catch (e) {
+      setAbErr(e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setAbBusy(null);
+    }
+  };
 
   return (
     <section className="pane-spec" aria-labelledby="bm-heading">
@@ -166,6 +220,82 @@ export default function BenchmarksView() {
           </p>
         </div>
       )}
+
+      <div className="ab-block">
+        <div className="ver-eyebrow mono">Agent benchmark</div>
+        <div className="ver-title" style={{ fontSize: 15 }}>
+          Score any agent that drives the PMCursor tool surface
+        </div>
+        <div className="ver-sub">
+          Three deterministic tasks. Ground truth is recomputed server-side
+          from the same engines the MCP tools wrap; each transcript is scored
+          on tool coverage, call validity, verdict match, and efficiency.
+          External agents submit recorded transcripts via{" "}
+          <code>POST /v1/bench/agents/score</code>.
+        </div>
+        {abErr ? <div className="dec-error">{abErr}</div> : null}
+        <div className="ab-tasks">
+          {tasks.map((t) => {
+            const run = refRuns[t.id];
+            return (
+              <div key={t.id} className="ab-task">
+                <div className="ab-task-head">
+                  <div>
+                    <div className="ab-task-label">{t.label}</div>
+                    <div className="ab-task-meta mono">
+                      requires {t.required_tools.join(", ")} · ≤
+                      {t.efficient_calls} calls for full efficiency credit
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    disabled={abBusy !== null}
+                    onClick={() => void runReference(t.id)}
+                  >
+                    {abBusy === t.id ? "Running…" : "Run reference agent"}
+                  </button>
+                </div>
+                {run ? (
+                  <div className="ab-result">
+                    <div className="ab-score mono">
+                      {run.score ? run.score.score : "—"}
+                      <span className="ab-score-sub">
+                        {run.score
+                          ? `coverage ${Math.round(run.score.tool_coverage * 100)}% · verdict ${Math.round(run.score.verdict_match * 100)}% · eff ${Math.round(run.score.efficiency * 100)}%`
+                          : "unscored"}
+                      </span>
+                    </div>
+                    <div className="ab-answer">{run.transcript.final_answer}</div>
+                    <div className="ab-calls mono">
+                      {run.transcript.calls.map((c, i) => (
+                        <span
+                          key={i}
+                          className={c.is_error ? "ab-call err" : "ab-call"}
+                        >
+                          {c.tool}
+                          {c.is_error ? " ✗" : " ✓"}
+                        </span>
+                      ))}
+                    </div>
+                    {run.score?.notes.length ? (
+                      <div className="ab-notes mono">
+                        {run.score.notes.join(" · ")}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+        <div className="ver-foot mono">
+          The reference agent is an oracle baseline — a scripted transcript
+          executed through the real MCP tools/call surface. Scores are
+          deterministic (no LLM judge): 40% tool coverage, 20% call validity,
+          30% verdict match against recomputed ground truth, 10% efficiency.
+        </div>
+      </div>
     </section>
   );
 }

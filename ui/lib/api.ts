@@ -1,5 +1,8 @@
 import type {
+  AgentBenchReport,
+  AgentBenchTaskInfo,
   AgentRunResult,
+  AgentTranscript,
   AgentWorkflowName,
   ArtifactKind,
   ArtifactListResponse,
@@ -581,6 +584,33 @@ export function setBenchmarkOptIn(
   return putJson<BenchmarkOptInResult>("benchmark/opt-in", {
     opted_in: optedIn,
   });
+}
+
+export interface AgentBenchRunInput {
+  task_id: string;
+  repo_root: string;
+  prd_markdown?: string;
+  prd_path?: string;
+  ticket_id?: string;
+  ticket_title?: string;
+  ticket_description?: string;
+  provider?: "linear" | "jira";
+}
+
+export function getAgentBenchTasks(): Promise<AgentBenchTaskInfo[]> {
+  return getJson<AgentBenchTaskInfo[]>("bench/agents/tasks");
+}
+
+export function runAgentBenchReference(
+  input: AgentBenchRunInput,
+): Promise<AgentTranscript> {
+  return postJson<AgentTranscript>("bench/agents/reference", input);
+}
+
+export function scoreAgentBench(
+  input: AgentBenchRunInput & { transcripts: AgentTranscript[] },
+): Promise<AgentBenchReport> {
+  return postJson<AgentBenchReport>("bench/agents/score", input);
 }
 
 export function getCommsEvents(

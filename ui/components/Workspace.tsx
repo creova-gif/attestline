@@ -1617,7 +1617,7 @@ export default function Workspace() {
             <AuditLogView />
           </div>
           <div style={{ display: view === "benchmarks" ? "contents" : "none" }}>
-            <BenchmarksView />
+            <BenchmarksView repoRoot={repoRoot} prdMarkdown={prdMarkdown} />
           </div>
           <div style={{ display: view === "security" ? "contents" : "none" }}>
             <SecurityView
