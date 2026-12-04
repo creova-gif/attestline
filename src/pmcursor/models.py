@@ -272,6 +272,67 @@ class EvalSuiteResult(BaseModel):
     cases: list[EvalCaseResult] = Field(default_factory=list)
 
 
+class AgentBenchTaskInfo(BaseModel):
+    """Public description of one agent benchmark task."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    label: str
+    prompt: str
+    required_tools: list[str] = Field(default_factory=list)
+    efficient_calls: int = Field(ge=1)
+
+
+class AgentToolCallRecord(BaseModel):
+    """One tool call observed in an agent transcript."""
+
+    model_config = ConfigDict(frozen=True)
+
+    tool: str
+    is_error: bool = False
+    arguments: dict[str, object] = Field(default_factory=dict)
+
+
+class AgentTranscript(BaseModel):
+    """A recorded agent run: tool calls plus the final answer text."""
+
+    model_config = ConfigDict(frozen=True)
+
+    agent: str
+    task_id: str
+    calls: list[AgentToolCallRecord] = Field(default_factory=list)
+    final_answer: str = ""
+    latency_ms: int | None = Field(default=None, ge=0)
+    cost_usd: float | None = Field(default=None, ge=0.0)
+
+
+class AgentTaskScore(BaseModel):
+    """Deterministic score for one transcript on one benchmark task."""
+
+    model_config = ConfigDict(frozen=True)
+
+    task_id: str
+    agent: str
+    score: int = Field(ge=0, le=100)
+    tool_coverage: float = Field(ge=0.0, le=1.0)
+    call_validity: float = Field(ge=0.0, le=1.0)
+    verdict_match: float = Field(ge=0.0, le=1.0)
+    efficiency: float = Field(ge=0.0, le=1.0)
+    notes: list[str] = Field(default_factory=list)
+
+
+class AgentBenchReport(BaseModel):
+    """Scored comparison of agent transcripts on one benchmark task."""
+
+    model_config = ConfigDict(frozen=True)
+
+    task_id: str
+    ground_truth: dict[str, object] = Field(default_factory=dict)
+    scores: list[AgentTaskScore] = Field(default_factory=list)
+    ranking: list[str] = Field(default_factory=list)
+
+
 SemanticClaimKind = Literal["obligation", "prohibition", "threshold", "behavior"]
 SemanticVerdict = Literal["implemented", "partial", "missing", "unknown"]
 SemanticMethod = Literal["claude", "deterministic"]

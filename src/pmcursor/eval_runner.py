@@ -8,6 +8,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pmcursor.workflows as workflows_mod
+from pmcursor.agent_bench import (
+    compute_ground_truth,
+    get_bench_task,
+    run_reference_agent,
+    score_transcript,
+)
 from pmcursor.artifacts import FileArtifactStore
 from pmcursor.benchmarks import benchmark_report, set_benchmark_opt_in
 from pmcursor.comms import (
@@ -21,6 +27,7 @@ from pmcursor.comms import (
 from pmcursor.drift import check_spec_drift
 from pmcursor.execution_graph import build_execution_graph
 from pmcursor.indexer import index_repository
+from pmcursor.mcp_server import PMCursorMCPServer
 from pmcursor.models import (
     EvalBenchmarkResult,
     EvalCaseResult,
@@ -36,7 +43,7 @@ from pmcursor.tenancy import OrgRegistry
 from pmcursor.verification import verify_progress
 from pmcursor.workflows import run_workflow
 
-SAMPLE_MODELS_PY = '''from pydantic import BaseModel, Field
+SAMPLE_MODELS_PY = """from pydantic import BaseModel, Field
 
 
 class SubscriptionPlan(BaseModel):
@@ -51,9 +58,9 @@ class DriftWebhookPayload(BaseModel):
     repo_full_name: str
     pr_number: int
     commit_sha: str
-'''
+"""
 
-SAMPLE_ROUTES_PY = '''from fastapi import APIRouter
+SAMPLE_ROUTES_PY = """from fastapi import APIRouter
 from app.models import DriftWebhookPayload, SubscriptionPlan
 
 router = APIRouter(prefix="/api/v1")
@@ -71,17 +78,17 @@ async def get_plan(plan_id: str) -> SubscriptionPlan:
 @router.post("/webhooks/github")
 async def handle_github_webhook(payload: DriftWebhookPayload) -> dict[str, str]:
     return {"status": "queued"}
-'''
+"""
 
-SAMPLE_ADR_MD = '''# ADR-001: Contract-first indexing
+SAMPLE_ADR_MD = """# ADR-001: Contract-first indexing
 - **Status:** Accepted
 - **Owner:** Justin Mafie
 
 ## Context
 Index Pydantic and FastAPI contracts deterministically.
-'''
+"""
 
-SEEDED_PRD_MD = '''# PRD: Billing and GitHub drift webhook
+SEEDED_PRD_MD = """# PRD: Billing and GitHub drift webhook
 
 References `ADR-001` (`docs/adr/001-contract-first.md:1`).
 
@@ -108,10 +115,10 @@ References `ADR-001` (`docs/adr/001-contract-first.md:1`).
 
 ## Rollback Plan
 - Revert webhook router registration and fall back to CLI drift check.
-'''
+"""
 
 
-SEMANTIC_EVAL_PRD_MD = '''# PRD: Billing and webhook semantics
+SEMANTIC_EVAL_PRD_MD = """# PRD: Billing and webhook semantics
 
 ## Requirements
 - The API must return each plan's plan_id and monthly_price_cents.
@@ -119,7 +126,7 @@ SEMANTIC_EVAL_PRD_MD = '''# PRD: Billing and webhook semantics
 - Each plan costs at least 1000 cents per billing cycle.
 - Incoming GitHub webhook deliveries are queued for processing.
 - The webhook endpoint must reject payloads that fail schema validation.
-'''
+"""
 
 
 def _build_eval_fixture(root: Path) -> None:
@@ -174,9 +181,7 @@ def run_semantic_eval_benchmark() -> SemanticEvalResult:
             repo_map,
             prd_path="eval_semantic_prd.md",
             repo_root=root,
-            llm_client=_ScriptedVerdictLLM(
-                "app/models.py", 4, "app/ghost_service.py"
-            ),
+            llm_client=_ScriptedVerdictLLM("app/models.py", 4, "app/ghost_service.py"),
         )
 
     seeded_claims = 5
@@ -184,17 +189,12 @@ def run_semantic_eval_benchmark() -> SemanticEvalResult:
     extracted_kinds = {verdict.claim.kind for verdict in report.claims}
     seeded_fabricated = extracted_claims
     rejected_fabricated = sum(
-        1
-        for verdict in report.claims
-        if "app/ghost_service.py:44" in verdict.unverified_citations
+        1 for verdict in report.claims if "app/ghost_service.py:44" in verdict.unverified_citations
     )
     verified_real = sum(
         1
         for verdict in report.claims
-        if any(
-            e.path == "app/models.py" and e.line == 4 and e.verified
-            for e in verdict.evidence
-        )
+        if any(e.path == "app/models.py" and e.line == 4 and e.verified for e in verdict.evidence)
     )
     unflagged_fabricated = max(0, seeded_fabricated - rejected_fabricated)
 
@@ -238,9 +238,7 @@ def run_eval_benchmark() -> EvalBenchmarkResult:
         "method_mismatch",
         "missing_route",
     }
-    detected_mismatches = sum(
-        1 for f in report.findings if f.category in mismatch_categories
-    )
+    detected_mismatches = sum(1 for f in report.findings if f.category in mismatch_categories)
     recall = min(1.0, detected_mismatches / seeded_mismatches)
 
     seeded_fabricated = 2
@@ -248,9 +246,7 @@ def run_eval_benchmark() -> EvalBenchmarkResult:
     unflagged_fabricated = max(0, seeded_fabricated - detected_fabricated)
 
     semantic = run_semantic_eval_benchmark()
-    passed = (
-        recall >= 0.85 and unflagged_fabricated == 0 and semantic.passed
-    )
+    passed = recall >= 0.85 and unflagged_fabricated == 0 and semantic.passed
 
     return EvalBenchmarkResult(
         passed=passed,
@@ -290,6 +286,9 @@ SCHEDULE_SUITE_PRD_MD = """# PRD: Scheduling fixture
 class _EmptyRunHistory:
     """Run-history stub with no records (benchmark floor stays closed)."""
 
+    def append(self, record: AuditRunRecord) -> AuditRunRecord:
+        return record
+
     def query(self, **kwargs: object) -> list[AuditRunRecord]:
         return []
 
@@ -299,9 +298,7 @@ def _case_drift_recall() -> EvalCaseResult:
         root = Path(tmp_dir)
         _build_eval_fixture(root)
         repo_map = index_repository(root)
-        report = check_spec_drift(
-            SEEDED_PRD_MD, repo_map, prd_path="eval.md", repo_root=root
-        )
+        report = check_spec_drift(SEEDED_PRD_MD, repo_map, prd_path="eval.md", repo_root=root)
     seeded = 5
     detected = sum(
         1
@@ -384,9 +381,7 @@ def _case_execution_graph() -> EvalCaseResult:
         root = Path(tmp_dir)
         _build_eval_fixture(root)
         repo_map = index_repository(root)
-        drift = check_spec_drift(
-            SEEDED_PRD_MD, repo_map, prd_path="eval.md", repo_root=root
-        )
+        drift = check_spec_drift(SEEDED_PRD_MD, repo_map, prd_path="eval.md", repo_root=root)
         graph = build_execution_graph(
             SEEDED_PRD_MD,
             repo_map,
@@ -404,10 +399,7 @@ def _case_execution_graph() -> EvalCaseResult:
     return EvalCaseResult(
         name="execution_graph",
         passed=passed,
-        detail=(
-            f"{len(graph.nodes)} nodes, {len(graph.edges)} edges, "
-            f"kinds={sorted(kinds)}"
-        ),
+        detail=(f"{len(graph.nodes)} nodes, {len(graph.edges)} edges, kinds={sorted(kinds)}"),
         metrics={
             "nodes": len(graph.nodes),
             "edges": len(graph.edges),
@@ -421,9 +413,7 @@ def _case_risk_prediction() -> EvalCaseResult:
         root = Path(tmp_dir)
         _build_eval_fixture(root)
         repo_map = index_repository(root)
-        report = check_spec_drift(
-            SEEDED_PRD_MD, repo_map, prd_path="eval.md", repo_root=root
-        )
+        report = check_spec_drift(SEEDED_PRD_MD, repo_map, prd_path="eval.md", repo_root=root)
         pred = predict_risk(
             report,
             repo_root=str(root),
@@ -450,8 +440,7 @@ def _case_schedule_cpm() -> EvalCaseResult:
     # REQ-002 depends on REQ-001 → REQ-002 cannot start before REQ-001 ends.
     dep_ok = (
         "REQ-001" in by_id.get("REQ-002", _dummy_item()).depends_on
-        and by_id["REQ-002"].earliest_start
-        >= by_id["REQ-001"].earliest_finish
+        and by_id["REQ-002"].earliest_start >= by_id["REQ-001"].earliest_finish
     )
     passed = (
         plan.item_count == 3
@@ -482,23 +471,16 @@ def _dummy_item() -> ScheduleItem:
 def _case_comms_ingestion() -> EvalCaseResult:
     slack_body = b'{"type":"event_callback","event_id":"E1","event":{"type":"message","text":"hi","channel":"C1"}}'
     ts = "1700000000"
-    sig = "v0=" + hmac.new(
-        b"sec", f"v0:{ts}:".encode() + slack_body, hashlib.sha256
-    ).hexdigest()
-    slack_ok = verify_slack_signature(
-        slack_body, ts, sig, "sec", now=1700000100.0
-    )
-    slack_replay = verify_slack_signature(
-        slack_body, ts, sig, "sec", now=1700000900.0
-    )
+    sig = "v0=" + hmac.new(b"sec", f"v0:{ts}:".encode() + slack_body, hashlib.sha256).hexdigest()
+    slack_ok = verify_slack_signature(slack_body, ts, sig, "sec", now=1700000100.0)
+    slack_replay = verify_slack_signature(slack_body, ts, sig, "sec", now=1700000900.0)
     notion_body = b'{"type":"page.content_updated","id":"n1"}'
     notion_sig = hmac.new(b"nsec", notion_body, hashlib.sha256).hexdigest()
     notion_ok = verify_notion_signature(notion_body, notion_sig, "nsec")
-    parsed = parse_slack_event(
-        json.loads(slack_body)
-    ) is not None and parse_notion_event(
-        json.loads(notion_body)
-    ) is not None
+    parsed = (
+        parse_slack_event(json.loads(slack_body)) is not None
+        and parse_notion_event(json.loads(notion_body)) is not None
+    )
     with tempfile.TemporaryDirectory() as tmp_dir:
         store = FileArtifactStore(Path(tmp_dir) / "a.json")
         set_comms_opt_in(store, "acme", opted_in=True)
@@ -529,7 +511,10 @@ def _case_benchmark_privacy() -> EvalCaseResult:
         for oid in ("a", "b"):
             set_benchmark_opt_in(store, oid, opted_in=True)
         report = benchmark_report(
-            reg, store, _EmptyRunHistory(), min_cohort=3  # type: ignore[arg-type]
+            reg,
+            store,
+            _EmptyRunHistory(),
+            min_cohort=3,
         )
     passed = (
         not report.released
@@ -694,6 +679,45 @@ def _case_workflow_failure_isolation() -> EvalCaseResult:
     )
 
 
+def _case_agent_bench() -> EvalCaseResult:
+    task = get_bench_task("spec-drift-audit")
+    if task is None:
+        return EvalCaseResult(name="agent_bench", passed=False, detail="benchmark task missing")
+    tmp, repo_map = _workflow_fixture()
+    try:
+        transcript = run_reference_agent(
+            "spec-drift-audit",
+            repo_root=Path(tmp.name),
+            prd_markdown=SEEDED_PRD_MD,
+            prd_path="eval.md",
+            server=PMCursorMCPServer(),
+        )
+        truth = compute_ground_truth(
+            "spec-drift-audit",
+            repo_map=repo_map,
+            repo_root=Path(tmp.name),
+            prd_markdown=SEEDED_PRD_MD,
+            prd_path="eval.md",
+            ticket_id="",
+            ticket_title="",
+            ticket_description="",
+            provider="linear",
+        )
+        score = score_transcript(task, transcript, truth)
+    finally:
+        tmp.cleanup()
+    passed = score.score == 100 and transcript.final_answer != ""
+    return EvalCaseResult(
+        name="agent_bench",
+        passed=passed,
+        detail=(
+            f"reference agent score={score.score} "
+            f"calls={len(transcript.calls)} verdict_match={score.verdict_match}"
+        ),
+        metrics={"score": score.score, "calls": len(transcript.calls)},
+    )
+
+
 def run_eval_suite() -> EvalSuiteResult:
     """Run every deterministic eval case and aggregate pass/fail."""
     cases = [
@@ -709,6 +733,7 @@ def run_eval_suite() -> EvalSuiteResult:
         _case_workflow_spec_review(),
         _case_workflow_determinism(),
         _case_workflow_failure_isolation(),
+        _case_agent_bench(),
     ]
     passed_count = sum(1 for c in cases if c.passed)
     return EvalSuiteResult(

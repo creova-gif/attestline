@@ -820,6 +820,47 @@ export interface BenchmarkOptInResult {
   artifact_id: string;
 }
 
+export interface AgentBenchTaskInfo {
+  id: string;
+  label: string;
+  prompt: string;
+  required_tools: string[];
+  efficient_calls: number;
+}
+
+export interface AgentToolCallRecord {
+  tool: string;
+  is_error: boolean;
+  arguments: Record<string, unknown>;
+}
+
+export interface AgentTranscript {
+  agent: string;
+  task_id: string;
+  calls: AgentToolCallRecord[];
+  final_answer: string;
+  latency_ms: number | null;
+  cost_usd: number | null;
+}
+
+export interface AgentTaskScore {
+  task_id: string;
+  agent: string;
+  score: number;
+  tool_coverage: number;
+  call_validity: number;
+  verdict_match: number;
+  efficiency: number;
+  notes: string[];
+}
+
+export interface AgentBenchReport {
+  task_id: string;
+  ground_truth: Record<string, unknown>;
+  scores: AgentTaskScore[];
+  ranking: string[];
+}
+
 export interface CommsOptInResult {
   org_id: string;
   opted_in: boolean;

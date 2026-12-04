@@ -12,6 +12,7 @@ from pmcursor.audit_log import AuditEvent
 from pmcursor.drift import check_spec_drift
 from pmcursor.indexer import index_repository
 from pmcursor.models import (
+    AgentTranscript,
     CompletionStatus,
     DriftReport,
     PRImpactItem,
@@ -161,6 +162,25 @@ class AgentRunRequest(BaseModel):
     repo_root: str = "."
     prd_path: str = "PRD.md"
     offline: bool = False
+
+
+class AgentBenchRunRequest(BaseModel):
+    """Inputs for one agent benchmark task (reference run or scoring)."""
+
+    task_id: str
+    repo_root: str = "."
+    prd_markdown: str = ""
+    prd_path: str = "PRD.md"
+    ticket_id: str = ""
+    ticket_title: str = ""
+    ticket_description: str = ""
+    provider: TicketProvider = "linear"
+
+
+class AgentBenchScoreRequest(AgentBenchRunRequest):
+    """Score a batch of recorded agent transcripts on one task."""
+
+    transcripts: list[AgentTranscript] = Field(default_factory=list, max_length=50)
 
 
 class OrgDashboardSummary(BaseModel):
@@ -728,9 +748,7 @@ def compute_pr_impact(
             continue
         if _ranges_overlap(route.line, route.line, file_ranges):
             referenced = (
-                route.path in prd_md
-                or route.function_name in prd_md
-                or route.citation in prd_md
+                route.path in prd_md or route.function_name in prd_md or route.citation in prd_md
             )
             touched_contracts.append(
                 PRImpactItem(
@@ -761,11 +779,7 @@ def compute_pr_impact(
         if not file_ranges:
             continue
         if _ranges_overlap(adr.line, adr.line, file_ranges):
-            referenced = (
-                adr.adr_id in prd_md
-                or adr.title in prd_md
-                or adr.citation in prd_md
-            )
+            referenced = adr.adr_id in prd_md or adr.title in prd_md or adr.citation in prd_md
             touched_contracts.append(
                 PRImpactItem(
                     contract_kind="adr",

@@ -1,0 +1,448 @@
+"""Agent benchmark — score recorded agent transcripts against PMCursor tasks.
+
+External agents (any MCP client, CLI-driven agent, or human-operated
+script) can call the PMCursor tool surface. This module defines a small
+catalog of benchmark tasks, recomputes ground truth deterministically
+from the same engines the tools wrap, and scores each submitted
+transcript on four axes:
+
+- ``tool_coverage`` (40%): fraction of the task's required tools called.
+- ``call_validity``  (20%): fraction of calls that did not error.
+- ``verdict_match``  (30%): fraction of expected ground-truth tokens
+  (ship recommendation, status, item counts) present in the final
+  answer, matched case-insensitively.
+- ``efficiency``     (10%): full credit at or under the task's
+  ``efficient_calls`` budget, decaying linearly beyond it.
+
+A *reference agent* — a scripted transcript executed through the real
+``PMCursorMCPServer`` JSON-RPC surface — provides the baseline every
+external submission is compared against. Scores are deterministic; no
+LLM judge is involved.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from pmcursor.checklists import generate_edge_case_checklist
+from pmcursor.drift import check_spec_drift
+from pmcursor.llm import summarize_drift_report
+from pmcursor.mcp_server import PMCursorMCPServer
+from pmcursor.models import (
+    AgentBenchReport,
+    AgentBenchTaskInfo,
+    AgentTaskScore,
+    AgentToolCallRecord,
+    AgentTranscript,
+    DriftReport,
+    RepoMap,
+)
+from pmcursor.tickets import TicketProvider, audit_ticket_against_repo
+
+
+class BenchTask:
+    """Static definition of one agent benchmark task."""
+
+    __slots__ = (
+        "efficient_calls",
+        "id",
+        "label",
+        "prompt",
+        "required_tools",
+    )
+
+    def __init__(
+        self,
+        *,
+        id: str,
+        label: str,
+        prompt: str,
+        required_tools: tuple[str, ...],
+        efficient_calls: int,
+    ) -> None:
+        self.id = id
+        self.label = label
+        self.prompt = prompt
+        self.required_tools = required_tools
+        self.efficient_calls = efficient_calls
+
+    def info(self) -> AgentBenchTaskInfo:
+        return AgentBenchTaskInfo(
+            id=self.id,
+            label=self.label,
+            prompt=self.prompt,
+            required_tools=list(self.required_tools),
+            efficient_calls=self.efficient_calls,
+        )
+
+
+BENCH_TASKS: tuple[BenchTask, ...] = (
+    BenchTask(
+        id="spec-drift-audit",
+        label="Spec drift audit",
+        prompt=(
+            "Audit the PRD supplied in prd_markdown against the repository "
+            "at repo_root using PMCursor tools, then report the drift "
+            "status and ship recommendation."
+        ),
+        required_tools=("pmcursor_drift",),
+        efficient_calls=2,
+    ),
+    BenchTask(
+        id="edge-case-checklist",
+        label="Edge-case checklist",
+        prompt=(
+            "Generate an edge-case QA checklist for the repository at "
+            "repo_root (using prd_markdown as the spec when provided) and "
+            "report the total item count and P0 count."
+        ),
+        required_tools=("pmcursor_checklist",),
+        efficient_calls=2,
+    ),
+    BenchTask(
+        id="ticket-sync-audit",
+        label="Ticket sync audit",
+        prompt=(
+            "Audit the supplied ticket (ticket_id, ticket_title, "
+            "ticket_description, provider) against the repository at "
+            "repo_root and report the drift status and alignment score."
+        ),
+        required_tools=("pmcursor_ticket_sync",),
+        efficient_calls=2,
+    ),
+)
+
+_TASKS_BY_ID: dict[str, BenchTask] = {t.id: t for t in BENCH_TASKS}
+
+
+def bench_task_catalog() -> list[AgentBenchTaskInfo]:
+    """Return the public benchmark task catalog."""
+    return [t.info() for t in BENCH_TASKS]
+
+
+def get_bench_task(task_id: str) -> BenchTask | None:
+    return _TASKS_BY_ID.get(task_id)
+
+
+def _norm(text: str) -> str:
+    return text.lower().replace("_", " ")
+
+
+def _expected_tokens(task_id: str, truth: dict[str, Any]) -> list[str]:
+    tokens = truth.get("expected_tokens")
+    if isinstance(tokens, list):
+        return [str(t) for t in tokens]
+    return []
+
+
+def compute_ground_truth(
+    task_id: str,
+    *,
+    repo_map: RepoMap,
+    repo_root: Path,
+    prd_markdown: str,
+    prd_path: str,
+    ticket_id: str,
+    ticket_title: str,
+    ticket_description: str,
+    provider: TicketProvider,
+) -> dict[str, Any]:
+    """Recompute deterministic ground truth for a benchmark task."""
+    if task_id == "spec-drift-audit":
+        report = check_spec_drift(
+            prd_markdown,
+            repo_map,
+            prd_path=prd_path,
+            repo_root=repo_root,
+        )
+        summary = summarize_drift_report(report, llm_client=None)
+        return {
+            "status": report.status,
+            "findings": len(report.findings),
+            "fabricated_citations": report.fabricated_citations_count,
+            "alignment_score": report.alignment_score.overall_score,
+            "ship_recommendation": summary.ship_recommendation,
+            "expected_tokens": [summary.ship_recommendation],
+        }
+    if task_id == "edge-case-checklist":
+        checklist = generate_edge_case_checklist(
+            repo_map,
+            prd_markdown=prd_markdown or None,
+            repo_root=repo_root,
+        )
+        return {
+            "total_items": checklist.total_items,
+            "p0_count": checklist.p0_count,
+            "expected_tokens": [
+                str(checklist.total_items),
+                str(checklist.p0_count),
+            ],
+        }
+    if task_id == "ticket-sync-audit":
+        ticket_report = audit_ticket_against_repo(
+            ticket_id,
+            ticket_title,
+            ticket_description,
+            repo_map,
+            provider=provider,
+            repo_root=repo_root,
+        )
+        drift = ticket_report.drift_report
+        summary = summarize_drift_report(drift, llm_client=None)
+        return {
+            "status": drift.status,
+            "alignment_score": drift.alignment_score.overall_score,
+            "ship_recommendation": summary.ship_recommendation,
+            "expected_tokens": [
+                _norm(drift.status),
+                summary.ship_recommendation,
+            ],
+        }
+    raise ValueError(f"Unknown benchmark task: {task_id}")
+
+
+def score_transcript(
+    task: BenchTask,
+    transcript: AgentTranscript,
+    ground_truth: dict[str, Any],
+) -> AgentTaskScore:
+    """Score one transcript against recomputed ground truth."""
+    notes: list[str] = []
+    if transcript.task_id != task.id:
+        notes.append("transcript task_id does not match the scored task")
+
+    called_tools = [c.tool for c in transcript.calls]
+    required = set(task.required_tools)
+    hit = required & set(called_tools)
+    coverage = len(hit) / len(required) if required else 1.0
+    missing = sorted(required - hit)
+    if missing:
+        notes.append(f"missing required tool(s): {', '.join(missing)}")
+
+    total_calls = len(transcript.calls)
+    error_calls = sum(1 for c in transcript.calls if c.is_error)
+    validity = (total_calls - error_calls) / total_calls if total_calls else 0.0
+    if error_calls:
+        notes.append(f"{error_calls}/{total_calls} call(s) returned errors")
+
+    answer_norm = _norm(transcript.final_answer)
+    tokens = _expected_tokens(task.id, ground_truth)
+    matched = [t for t in tokens if _norm(t) in answer_norm]
+    verdict = len(matched) / len(tokens) if tokens else 0.0
+    if tokens and len(matched) < len(tokens):
+        missing_tokens = [t for t in tokens if _norm(t) not in answer_norm]
+        notes.append(f"answer missing expected token(s): {missing_tokens}")
+    if not transcript.final_answer.strip():
+        notes.append("empty final answer")
+
+    budget = task.efficient_calls
+    efficiency = 1.0 if total_calls <= budget else max(0.0, 1.0 - (total_calls - budget) / budget)
+    if total_calls > budget:
+        notes.append(f"{total_calls} calls exceeds efficient budget of {budget}")
+
+    score = round(100 * (0.4 * coverage + 0.2 * validity + 0.3 * verdict + 0.1 * efficiency))
+    return AgentTaskScore(
+        task_id=task.id,
+        agent=transcript.agent,
+        score=score,
+        tool_coverage=round(coverage, 4),
+        call_validity=round(validity, 4),
+        verdict_match=round(verdict, 4),
+        efficiency=round(efficiency, 4),
+        notes=notes,
+    )
+
+
+def score_agent_runs(
+    task_id: str,
+    transcripts: list[AgentTranscript],
+    ground_truth: dict[str, Any],
+) -> AgentBenchReport:
+    """Score every transcript for one task and rank agents by score."""
+    task = get_bench_task(task_id)
+    if task is None:
+        raise ValueError(f"Unknown benchmark task: {task_id}")
+    scores = [score_transcript(task, t, ground_truth) for t in transcripts]
+    ranking = [s.agent for s in sorted(scores, key=lambda s: (-s.score, s.agent))]
+    # De-duplicate while preserving rank order.
+    seen: set[str] = set()
+    deduped: list[str] = []
+    for agent in ranking:
+        if agent not in seen:
+            seen.add(agent)
+            deduped.append(agent)
+    ranking = deduped
+    return AgentBenchReport(
+        task_id=task_id,
+        ground_truth=ground_truth,
+        scores=scores,
+        ranking=ranking,
+    )
+
+
+def _mcp_call(
+    server: PMCursorMCPServer,
+    request_id: int,
+    tool: str,
+    arguments: dict[str, Any],
+) -> tuple[dict[str, Any] | None, bool]:
+    """Execute one tools/call and return (payload, is_error)."""
+    response = server.handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "method": "tools/call",
+            "params": {"name": tool, "arguments": arguments},
+        }
+    )
+    if response is None:
+        return None, True
+    result = response.get("result")
+    if not isinstance(result, dict):
+        return None, True
+    content = result.get("content")
+    is_error = bool(result.get("isError"))
+    if not isinstance(content, list) or not content:
+        return None, is_error
+    text = content[0].get("text") if isinstance(content[0], dict) else None
+    if not isinstance(text, str):
+        return None, is_error
+    try:
+        return json.loads(text), is_error
+    except json.JSONDecodeError:
+        return None, True
+
+
+def _reference_script(
+    task_id: str,
+    *,
+    repo_root: str,
+    prd_markdown: str,
+    prd_path: str,
+    ticket_id: str,
+    ticket_title: str,
+    ticket_description: str,
+    provider: TicketProvider,
+) -> list[tuple[str, dict[str, Any]]]:
+    index_call = ("pmcursor_index", {"repo_root": repo_root})
+    if task_id == "spec-drift-audit":
+        return [
+            index_call,
+            (
+                "pmcursor_drift",
+                {
+                    "repo_root": repo_root,
+                    "prd_markdown": prd_markdown,
+                    "prd_path": prd_path,
+                },
+            ),
+        ]
+    if task_id == "edge-case-checklist":
+        args: dict[str, Any] = {"repo_root": repo_root}
+        if prd_markdown:
+            args["prd_markdown"] = prd_markdown
+        return [index_call, ("pmcursor_checklist", args)]
+    if task_id == "ticket-sync-audit":
+        return [
+            index_call,
+            (
+                "pmcursor_ticket_sync",
+                {
+                    "repo_root": repo_root,
+                    "ticket_id": ticket_id,
+                    "title": ticket_title,
+                    "description": ticket_description,
+                    "provider": provider,
+                },
+            ),
+        ]
+    raise ValueError(f"Unknown benchmark task: {task_id}")
+
+
+def _reference_answer(task_id: str, last_payload: dict[str, Any] | None) -> str:
+    """Synthesize the reference agent's final answer from tool output."""
+    if last_payload is None:
+        return "Benchmark task could not be completed: tool call failed."
+    if task_id == "spec-drift-audit":
+        try:
+            report = DriftReport.model_validate(last_payload)
+        except Exception:  # noqa: BLE001 — fall back to raw fields
+            status = str(last_payload.get("status", "unknown"))
+            findings = last_payload.get("findings")
+            n = len(findings) if isinstance(findings, list) else "?"
+            return f"Drift audit: status {status}, findings {n}."
+        summary = summarize_drift_report(report, llm_client=None)
+        return (
+            f"Drift audit verdict: {summary.ship_recommendation}. "
+            f"Status: {report.status}. Findings: {len(report.findings)}."
+        )
+    if task_id == "edge-case-checklist":
+        total = last_payload.get("total_items", "?")
+        p0 = last_payload.get("p0_count", "?")
+        return f"Edge-case checklist: {total} items, {p0} P0."
+    if task_id == "ticket-sync-audit":
+        drift = last_payload.get("drift_report")
+        status = "unknown"
+        score = "?"
+        if isinstance(drift, dict):
+            status = str(drift.get("status", "unknown"))
+            alignment = drift.get("alignment_score")
+            if isinstance(alignment, dict):
+                score = str(alignment.get("overall_score", "?"))
+        return f"Ticket audit verdict: drift status {status}, alignment score {score}/100."
+    return "Benchmark task completed."
+
+
+def run_reference_agent(
+    task_id: str,
+    *,
+    repo_root: Path,
+    prd_markdown: str = "",
+    prd_path: str = "PRD.md",
+    ticket_id: str = "",
+    ticket_title: str = "",
+    ticket_description: str = "",
+    provider: TicketProvider = "linear",
+    server: PMCursorMCPServer | None = None,
+) -> AgentTranscript:
+    """Execute the reference (oracle) agent for a task via the MCP surface.
+
+    The script is fixed and deterministic; every call goes through the
+    real ``tools/call`` JSON-RPC handler so the transcript reflects
+    actual tool behavior, including errors.
+    """
+    task = get_bench_task(task_id)
+    if task is None:
+        raise ValueError(f"Unknown benchmark task: {task_id}")
+    mcp = server if server is not None else PMCursorMCPServer()
+    script = _reference_script(
+        task_id,
+        repo_root=str(repo_root),
+        prd_markdown=prd_markdown,
+        prd_path=prd_path,
+        ticket_id=ticket_id,
+        ticket_title=ticket_title,
+        ticket_description=ticket_description,
+        provider=provider,
+    )
+    calls: list[AgentToolCallRecord] = []
+    last_payload: dict[str, Any] | None = None
+    for idx, (tool, arguments) in enumerate(script, start=1):
+        payload, is_error = _mcp_call(mcp, idx, tool, arguments)
+        calls.append(
+            AgentToolCallRecord(
+                tool=tool,
+                is_error=is_error,
+                arguments={k: v for k, v in arguments.items() if k != "prd_markdown"},
+            )
+        )
+        if not is_error and isinstance(payload, dict):
+            last_payload = payload
+    return AgentTranscript(
+        agent="pmcursor-reference",
+        task_id=task_id,
+        calls=calls,
+        final_answer=_reference_answer(task_id, last_payload),
+    )
