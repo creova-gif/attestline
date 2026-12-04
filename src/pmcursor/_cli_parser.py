@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 CLI_EPILOG = """Examples:
@@ -1366,6 +1367,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--score-local",
         action="store_true",
         help="Score the transcript locally against recomputed ground truth",
+    )
+    bench_run_parser.add_argument(
+        "--submit",
+        action="store_true",
+        help=(
+            "POST each transcript to /v1/bench/agents/score on --api-url "
+            "(repo_root must be visible to that PMCursor instance)"
+        ),
+    )
+    bench_run_parser.add_argument(
+        "--api-url",
+        default=os.environ.get("PMCURSOR_API_URL", "http://localhost:8000"),
+        help="PMCursor API base URL for --submit (env: PMCURSOR_API_URL)",
+    )
+    bench_run_parser.add_argument(
+        "--api-token",
+        default=os.environ.get("PMCURSOR_API_TOKEN", ""),
+        help="API token/org key for --submit (env: PMCURSOR_API_TOKEN)",
     )
     bench_run_parser.add_argument(
         "--out",
