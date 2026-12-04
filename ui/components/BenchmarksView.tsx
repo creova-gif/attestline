@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import type {
   AgentBenchHistoryResponse,
+  AgentBenchReport,
   AgentBenchTaskInfo,
   AgentTaskScore,
   AgentTranscript,
@@ -27,6 +28,53 @@ const METRIC_LABELS: Record<string, string> = {
 interface RefRun {
   transcript: AgentTranscript;
   score: AgentTaskScore | null;
+}
+
+interface ExtForm {
+  agent: string;
+  transcriptJson: string;
+  inputsJson: string;
+}
+
+const EMPTY_EXT_FORM: ExtForm = {
+  agent: "",
+  transcriptJson: "",
+  inputsJson: "",
+};
+
+function parseTaskInputs(raw: string): {
+  diff_text: string;
+  telemetry_events: Record<string, unknown>[];
+} {
+  if (!raw.trim()) return { diff_text: "", telemetry_events: [] };
+  const parsed = JSON.parse(raw) as Record<string, unknown>;
+  return {
+    diff_text: typeof parsed.diff_text === "string" ? parsed.diff_text : "",
+    telemetry_events: Array.isArray(parsed.telemetry_events)
+      ? (parsed.telemetry_events as Record<string, unknown>[])
+      : [],
+  };
+}
+
+function parseTranscript(raw: string, agent: string, taskId: string): AgentTranscript {
+  const parsed = JSON.parse(raw) as Record<string, unknown>;
+  const calls = Array.isArray(parsed.calls) ? parsed.calls : [];
+  return {
+    agent: agent.trim() || "external-agent",
+    task_id: taskId,
+    calls: calls.map((c) => {
+      const r = c as Record<string, unknown>;
+      return {
+        tool: String(r.tool ?? ""),
+        is_error: r.is_error === true,
+        arguments: (r.arguments ?? {}) as Record<string, unknown>,
+      };
+    }),
+    final_answer: String(parsed.final_answer ?? ""),
+    latency_ms:
+      typeof parsed.latency_ms === "number" ? parsed.latency_ms : null,
+    cost_usd: typeof parsed.cost_usd === "number" ? parsed.cost_usd : null,
+  };
 }
 
 export default function BenchmarksView({
@@ -47,6 +95,13 @@ export default function BenchmarksView({
   const [history, setHistory] = useState<AgentBenchHistoryResponse | null>(
     null,
   );
+  const [extOpen, setExtOpen] = useState<string | null>(null);
+  const [extForms, setExtForms] = useState<Record<string, ExtForm>>({});
+  const [extResults, setExtResults] = useState<
+    Record<string, AgentBenchReport>
+  >({});
+  const [extBusy, setExtBusy] = useState<string | null>(null);
+  const [extErr, setExtErr] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -86,19 +141,30 @@ export default function BenchmarksView({
 
   const optedIn = report?.caller_opted_in === true;
 
+  const taskInput = (taskId: string) => {
+    const inputsJson = extForms[taskId]?.inputsJson ?? "";
+    let extra: { diff_text: string; telemetry_events: Record<string, unknown>[] };
+    try {
+      extra = parseTaskInputs(inputsJson);
+    } catch {
+      extra = { diff_text: "", telemetry_events: [] };
+    }
+    return {
+      task_id: taskId,
+      repo_root: repoRoot,
+      prd_markdown: prdMarkdown,
+      prd_path: "PRD.md",
+      ...extra,
+    };
+  };
+
   const runReference = async (taskId: string) => {
     setAbBusy(taskId);
     setAbErr(null);
     try {
-      const input = {
-        task_id: taskId,
-        repo_root: repoRoot,
-        prd_markdown: prdMarkdown,
-        prd_path: "PRD.md",
-      };
-      const transcript = await runAgentBenchReference(input);
+      const transcript = await runAgentBenchReference(taskInput(taskId));
       const scored = await scoreAgentBench({
-        ...input,
+        ...taskInput(taskId),
         transcripts: [transcript],
       });
       setRefRuns((prev) => ({
@@ -110,6 +176,34 @@ export default function BenchmarksView({
       setAbErr(e instanceof ApiError ? e.message : String(e));
     } finally {
       setAbBusy(null);
+    }
+  };
+
+  const submitTranscript = async (task: AgentBenchTaskInfo) => {
+    const form = extForms[task.id] ?? EMPTY_EXT_FORM;
+    setExtBusy(task.id);
+    setExtErr(null);
+    try {
+      const transcript = parseTranscript(
+        form.transcriptJson,
+        form.agent,
+        task.id,
+      );
+      if (!transcript.calls.length && !transcript.final_answer.trim()) {
+        throw new Error(
+          "Transcript needs at least one tool call or a final_answer.",
+        );
+      }
+      const report = await scoreAgentBench({
+        ...taskInput(task.id),
+        transcripts: [transcript],
+      });
+      setExtResults((prev) => ({ ...prev, [task.id]: report }));
+      await refresh();
+    } catch (e) {
+      setExtErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setExtBusy(null);
     }
   };
 
@@ -238,13 +332,15 @@ export default function BenchmarksView({
           Score any agent that drives the PMCursor tool surface
         </div>
         <div className="ver-sub">
-          Three deterministic tasks. Ground truth is recomputed server-side
-          from the same engines the MCP tools wrap; each transcript is scored
-          on tool coverage, call validity, verdict match, and efficiency.
-          External agents submit recorded transcripts via{" "}
+          Six deterministic tasks covering six of the eight MCP tools.
+          Ground truth is recomputed server-side from the same engines the
+          tools wrap; each transcript is scored on tool coverage, call
+          validity, verdict match, and efficiency. External agents submit
+          recorded transcripts below or via{" "}
           <code>POST /v1/bench/agents/score</code>.
         </div>
         {abErr ? <div className="dec-error">{abErr}</div> : null}
+        {extErr ? <div className="dec-error">{extErr}</div> : null}
         <div className="ab-tasks">
           {tasks.map((t) => {
             const run = refRuns[t.id];
@@ -258,14 +354,26 @@ export default function BenchmarksView({
                       {t.efficient_calls} calls for full efficiency credit
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn ghost"
-                    disabled={abBusy !== null}
-                    onClick={() => void runReference(t.id)}
-                  >
-                    {abBusy === t.id ? "Running…" : "Run reference agent"}
-                  </button>
+                  <div className="ab-task-actions">
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={abBusy !== null || extBusy !== null}
+                      onClick={() => void runReference(t.id)}
+                    >
+                      {abBusy === t.id ? "Running…" : "Run reference agent"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={abBusy !== null || extBusy !== null}
+                      onClick={() =>
+                        setExtOpen(extOpen === t.id ? null : t.id)
+                      }
+                    >
+                      {extOpen === t.id ? "Close form" : "Score agent"}
+                    </button>
+                  </div>
                 </div>
                 {run ? (
                   <div className="ab-result">
@@ -295,6 +403,74 @@ export default function BenchmarksView({
                       </div>
                     ) : null}
                   </div>
+                ) : null}
+                {extOpen === t.id ? (
+                  <div className="ab-form">
+                    <div className="ab-task-meta mono">{t.prompt}</div>
+                    <input
+                      className="dec-input"
+                      placeholder="Agent name (e.g. claude-code, codex, cursor)"
+                      value={
+                        (extForms[t.id] ?? EMPTY_EXT_FORM).agent
+                      }
+                      onChange={(e) =>
+                        setExtForms((prev) => ({
+                          ...prev,
+                          [t.id]: {
+                            ...(prev[t.id] ?? EMPTY_EXT_FORM),
+                            agent: e.target.value,
+                          },
+                        }))
+                      }
+                    />
+                    <textarea
+                      className="dec-input dec-textarea mono"
+                      rows={7}
+                      placeholder={
+                        '{"calls":[{"tool":"pmcursor_drift","arguments":{"repo_root":".","prd_markdown":"..."}}],"final_answer":"...","latency_ms":1234,"cost_usd":0.01}'
+                      }
+                      value={(extForms[t.id] ?? EMPTY_EXT_FORM).transcriptJson}
+                      onChange={(e) =>
+                        setExtForms((prev) => ({
+                          ...prev,
+                          [t.id]: {
+                            ...(prev[t.id] ?? EMPTY_EXT_FORM),
+                            transcriptJson: e.target.value,
+                          },
+                        }))
+                      }
+                    />
+                    <textarea
+                      className="dec-input dec-textarea mono"
+                      rows={3}
+                      placeholder='Task inputs JSON (optional) — e.g. {"diff_text":"...","telemetry_events":[...]}. Used to recompute ground truth; also feeds the reference agent.'
+                      value={(extForms[t.id] ?? EMPTY_EXT_FORM).inputsJson}
+                      onChange={(e) =>
+                        setExtForms((prev) => ({
+                          ...prev,
+                          [t.id]: {
+                            ...(prev[t.id] ?? EMPTY_EXT_FORM),
+                            inputsJson: e.target.value,
+                          },
+                        }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={
+                        extBusy !== null ||
+                        !(extForms[t.id] ?? EMPTY_EXT_FORM).transcriptJson
+                          .trim()
+                      }
+                      onClick={() => void submitTranscript(t)}
+                    >
+                      {extBusy === t.id ? "Scoring…" : "Score transcript"}
+                    </button>
+                  </div>
+                ) : null}
+                {extResults[t.id] ? (
+                  <ExtScoreResult report={extResults[t.id]} />
                 ) : null}
               </div>
             );
@@ -332,5 +508,32 @@ export default function BenchmarksView({
         </div>
       </div>
     </section>
+  );
+}
+
+function ExtScoreResult({ report }: { report: AgentBenchReport }) {
+  return (
+    <div className="ab-result">
+      <div className="ab-ext-head mono">
+        External score · ranking:{" "}
+        {report.ranking.length ? report.ranking.join(" > ") : "—"}
+      </div>
+      {report.scores.map((s, i) => (
+        <div key={i} className="ab-ext-row">
+          <div className="ab-score mono">
+            {s.score}
+            <span className="ab-score-sub">
+              {s.agent} · cov {Math.round(s.tool_coverage * 100)}% · valid{" "}
+              {Math.round(s.call_validity * 100)}% · verdict{" "}
+              {Math.round(s.verdict_match * 100)}% · eff{" "}
+              {Math.round(s.efficiency * 100)}%
+            </span>
+          </div>
+          {s.notes.length ? (
+            <div className="ab-notes mono">{s.notes.join(" · ")}</div>
+          ) : null}
+        </div>
+      ))}
+    </div>
   );
 }

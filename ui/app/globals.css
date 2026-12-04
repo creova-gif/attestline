@@ -10525,3 +10525,28 @@ code.cite {
   color: var(--pmc-text-muted);
   font-size: 9.5px;
 }
+.ab-task-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ab-form {
+  margin-top: 10px;
+  border-top: 1px dashed var(--pmc-border-default);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ab-form .btn {
+  align-self: flex-start;
+}
+.ab-ext-head {
+  font-size: 10px;
+  color: var(--pmc-text-muted);
+  margin-bottom: 4px;
+}
+.ab-ext-row {
+  border-top: 1px solid var(--pmc-border-default);
+  padding-top: 6px;
+}
