@@ -31,6 +31,7 @@ from pmcursor.bench_runner import (
     bench_agent_ids,
     run_external_agent,
     score_transcript_locally,
+    submit_agent_score,
 )
 from pmcursor.checklists import generate_edge_case_checklist
 from pmcursor.decisions import decision_log, supersede_decision
@@ -2286,6 +2287,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                     file=sys.stderr,
                 )
 
+        task_inputs: dict[str, Any] = {
+            "prd_markdown": prd_markdown,
+            "prd_path": args.prd_path,
+            "ticket_id": args.ticket_id,
+            "ticket_title": args.ticket_title,
+            "ticket_description": args.ticket_description,
+            "provider": args.provider,
+            "diff_text": diff_text,
+            "telemetry_events": telemetry_events or None,
+        }
         transcripts: list[AgentTranscript] = []
         task_scores: list[tuple[str, int | None]] = []
         reports: list[AgentBenchReport] = []
@@ -2298,14 +2309,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     repo_root=repo_root,
                     workdir=args.workdir,
                     timeout=args.timeout,
-                    prd_markdown=prd_markdown,
-                    prd_path=args.prd_path,
-                    ticket_id=args.ticket_id,
-                    ticket_title=args.ticket_title,
-                    ticket_description=args.ticket_description,
-                    provider=args.provider,
-                    diff_text=diff_text,
-                    telemetry_events=telemetry_events or None,
+                    **task_inputs,
                 )
             except (
                 ValueError,
@@ -2318,6 +2322,37 @@ def main(argv: Sequence[str] | None = None) -> int:
                 continue
             transcripts.append(transcript)
 
+            server_report = None
+            if args.submit:
+                if not args.api_token:
+                    print(
+                        "Warning: --submit needs --api-token or "
+                        "PMCURSOR_API_TOKEN; skipping submission",
+                        file=sys.stderr,
+                    )
+                else:
+                    try:
+                        server_report = submit_agent_score(
+                            args.api_url,
+                            args.api_token,
+                            task_id=task_id,
+                            repo_root=repo_root,
+                            transcript=transcript,
+                            **task_inputs,
+                        )
+                    except RuntimeError as exc:
+                        print(
+                            f"Warning: score submission failed for {task_id}: {exc}",
+                            file=sys.stderr,
+                        )
+                    else:
+                        if server_report.scores:
+                            print(
+                                f"=== {task_id}: submitted → "
+                                f"{server_report.scores[0].score}/100 "
+                                "(recorded in org score history)"
+                            )
+
             bench_report = None
             if args.score_local:
                 try:
@@ -2325,14 +2360,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         transcript,
                         repo_root=repo_root,
                         repo_map=shared_repo_map,
-                        prd_markdown=prd_markdown,
-                        prd_path=args.prd_path,
-                        ticket_id=args.ticket_id,
-                        ticket_title=args.ticket_title,
-                        ticket_description=args.ticket_description,
-                        provider=args.provider,
-                        diff_text=diff_text,
-                        telemetry_events=telemetry_events or None,
+                        **task_inputs,
                     )
                 except Exception as exc:  # noqa: BLE001 — report, don't crash
                     print(
@@ -2344,7 +2372,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             if args.all_tasks:
                 bench_score = (
-                    bench_report.scores[0] if bench_report and bench_report.scores else None
+                    bench_report.scores[0]
+                    if bench_report and bench_report.scores
+                    else (
+                        server_report.scores[0] if server_report and server_report.scores else None
+                    )
                 )
                 task_scores.append((task_id, bench_score.score if bench_score else None))
                 print(

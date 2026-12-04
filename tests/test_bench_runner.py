@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import email.message
+import io
 import json
+import urllib.error
+import urllib.request
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -15,8 +20,10 @@ from pmcursor.bench_runner import (
     _parse_gemini_events,
     bench_agent_ids,
     build_task_prompt,
+    submit_agent_score,
 )
 from pmcursor.cli import main
+from pmcursor.models import AgentTranscript
 
 CODEX_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
     [
@@ -279,3 +286,89 @@ def test_transcript_json_roundtrip(tmp_path: Path) -> None:
     assert payload["agent"] == "Codex CLI"
     assert payload["task_id"] == "repo-index-report"
     assert len(payload["calls"]) == 2
+
+
+def test_submit_agent_score_posts_and_parses(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    captured: dict[str, Any] = {}
+
+    def fake_urlopen(req: urllib.request.Request, timeout: int = 0) -> io.BytesIO:
+        captured["url"] = req.full_url
+        captured["token"] = req.get_header("X-pmcursor-token")
+        data = req.data
+        assert isinstance(data, bytes)
+        captured["body"] = json.loads(data.decode())
+        return io.BytesIO(
+            json.dumps(
+                {
+                    "task_id": "repo-index-report",
+                    "ground_truth": {"expected_tokens": ["1"]},
+                    "scores": [
+                        {
+                            "task_id": "repo-index-report",
+                            "agent": "Codex CLI",
+                            "score": 100,
+                            "tool_coverage": 1.0,
+                            "call_validity": 1.0,
+                            "verdict_match": 1.0,
+                            "efficiency": 1.0,
+                            "notes": [],
+                        }
+                    ],
+                    "ranking": ["Codex CLI"],
+                }
+            ).encode()
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    transcript = AgentTranscript(
+        agent="Codex CLI",
+        task_id="repo-index-report",
+        calls=[],
+        final_answer="done",
+    )
+    report = submit_agent_score(
+        "http://bench.local/",
+        "org-key-123",
+        task_id="repo-index-report",
+        repo_root=tmp_path,
+        transcript=transcript,
+        diff_text="diff --git a/x b/x",
+    )
+    assert captured["url"] == "http://bench.local/v1/bench/agents/score"
+    assert captured["token"] == "org-key-123"
+    body = captured["body"]
+    assert isinstance(body, dict)
+    assert body["task_id"] == "repo-index-report"
+    assert body["diff_text"] == "diff --git a/x b/x"
+    transcripts = body["transcripts"]
+    assert isinstance(transcripts, list)
+    first = transcripts[0]
+    assert isinstance(first, dict)
+    assert first["agent"] == "Codex CLI"
+    assert report.scores[0].score == 100
+    assert report.ranking == ["Codex CLI"]
+
+
+def test_submit_agent_score_http_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    def fake_urlopen(req: urllib.request.Request, timeout: int = 0) -> object:
+        raise urllib.error.HTTPError(
+            url="http://x",
+            code=401,
+            msg="unauthorized",
+            hdrs=email.message.Message(),
+            fp=None,
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    transcript = AgentTranscript(agent="a", task_id="t", calls=[], final_answer="")
+    with pytest.raises(RuntimeError, match="HTTP 401"):
+        submit_agent_score(
+            "http://x",
+            "bad",
+            task_id="repo-index-report",
+            repo_root=tmp_path,
+            transcript=transcript,
+        )

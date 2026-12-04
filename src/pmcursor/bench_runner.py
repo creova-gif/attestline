@@ -17,6 +17,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -651,3 +653,60 @@ def score_transcript_locally(
         telemetry_events=telemetry_events,
     )
     return score_agent_runs(transcript.task_id, [transcript], truth)
+
+
+def submit_agent_score(
+    api_url: str,
+    api_token: str,
+    *,
+    task_id: str,
+    repo_root: Path,
+    transcript: AgentTranscript,
+    prd_markdown: str = "",
+    prd_path: str = "PRD.md",
+    ticket_id: str = "",
+    ticket_title: str = "",
+    ticket_description: str = "",
+    provider: TicketProvider = "linear",
+    diff_text: str = "",
+    telemetry_events: list[dict[str, Any]] | None = None,
+    timeout: int = 300,
+) -> AgentBenchReport:
+    """Submit a transcript to ``POST /v1/bench/agents/score``.
+
+    The server recomputes ground truth itself, so ``repo_root`` must be
+    visible to that PMCursor instance (a ``pmcursor serve`` on the same
+    machine/repo, or CI where the repo is checked out server-side).
+    Successful submissions are recorded in the org's score history.
+    """
+    body = {
+        "task_id": task_id,
+        "repo_root": str(repo_root.resolve()),
+        "prd_markdown": prd_markdown,
+        "prd_path": prd_path,
+        "ticket_id": ticket_id,
+        "ticket_title": ticket_title,
+        "ticket_description": ticket_description,
+        "provider": provider,
+        "diff_text": diff_text,
+        "telemetry_events": telemetry_events or [],
+        "transcripts": [transcript.model_dump(mode="json")],
+    }
+    request = urllib.request.Request(  # noqa: S310 — caller-supplied API base
+        f"{api_url.rstrip('/')}/v1/bench/agents/score",
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-PMCursor-Token": api_token,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as resp:  # noqa: S310
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"score submission failed: HTTP {exc.code} {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"score submission failed: {exc.reason}") from exc
+    return AgentBenchReport.model_validate(payload)
