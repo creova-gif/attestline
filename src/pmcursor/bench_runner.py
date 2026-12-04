@@ -31,6 +31,7 @@ from pmcursor.models import (
     AgentBenchReport,
     AgentToolCallRecord,
     AgentTranscript,
+    RepoMap,
 )
 from pmcursor.tickets import TicketProvider
 
@@ -393,6 +394,7 @@ def score_transcript_locally(
     transcript: AgentTranscript,
     *,
     repo_root: Path,
+    repo_map: RepoMap | None = None,
     prd_markdown: str = "",
     prd_path: str = "PRD.md",
     ticket_id: str = "",
@@ -403,7 +405,8 @@ def score_transcript_locally(
     telemetry_events: list[dict[str, Any]] | None = None,
 ) -> AgentBenchReport:
     """Score a transcript against ground truth recomputed from the local repo."""
-    repo_map = index_repository(repo_root)
+    if repo_map is None:
+        repo_map = index_repository(repo_root)
     truth = compute_ground_truth(
         transcript.task_id,
         repo_map=repo_map,

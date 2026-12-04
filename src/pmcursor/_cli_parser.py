@@ -1305,8 +1305,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     bench_run_parser.add_argument(
         "--task",
-        required=True,
+        default=None,
         help="Benchmark task id (see GET /v1/bench/agents/tasks)",
+    )
+    bench_run_parser.add_argument(
+        "--all-tasks",
+        action="store_true",
+        help="Run every benchmark task and print a per-task score table",
     )
     bench_run_parser.add_argument(
         "--repo-root",

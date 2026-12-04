@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from api import OrgDashboardSummary, compute_pr_impact
 from pmcursor._cli_parser import CLI_EPILOG, build_parser
+from pmcursor.agent_bench import bench_task_catalog
 from pmcursor.artifacts import (
     ENV_ARTIFACT_BACKEND,
     ENV_ARTIFACT_STORE,
@@ -69,7 +70,7 @@ from pmcursor.indexer import index_repository
 from pmcursor.ingest import IngestError, format_for_filename, parse_feedback
 from pmcursor.llm import default_llm_client, summarize_drift_report
 from pmcursor.mcp_server import run_mcp_server
-from pmcursor.models import RepoMap
+from pmcursor.models import AgentBenchReport, AgentTranscript, RepoMap
 from pmcursor.onboarding import compute_onboarding
 from pmcursor.plugin_validator import validate_plugin_manifests
 from pmcursor.prd import draft_prd
@@ -2263,31 +2264,40 @@ def main(argv: Sequence[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-        try:
-            transcript = run_external_agent(
-                args.agent,
-                args.task,
-                repo_root=repo_root,
-                workdir=args.workdir,
-                timeout=args.timeout,
-                prd_markdown=prd_markdown,
-                prd_path=args.prd_path,
-                ticket_id=args.ticket_id,
-                ticket_title=args.ticket_title,
-                ticket_description=args.ticket_description,
-                provider=args.provider,
-                diff_text=diff_text,
-                telemetry_events=telemetry_events or None,
+        if args.all_tasks:
+            task_ids = [t.id for t in bench_task_catalog()]
+        elif args.task:
+            task_ids = [args.task]
+        else:
+            print(
+                "Error: pass --task <id> or --all-tasks",
+                file=sys.stderr,
             )
-        except (ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
-            print(f"Error: {exc}", file=sys.stderr)
             return 2
-        bench_report = None
+
+        # Index once for the whole batch when scoring locally.
+        shared_repo_map: RepoMap | None = None
         if args.score_local:
             try:
-                bench_report = score_transcript_locally(
-                    transcript,
+                shared_repo_map = index_repository(repo_root)
+            except Exception as exc:  # noqa: BLE001 — warn, run unscored
+                print(
+                    f"Warning: repo indexing failed, scores disabled: {exc}",
+                    file=sys.stderr,
+                )
+
+        transcripts: list[AgentTranscript] = []
+        task_scores: list[tuple[str, int | None]] = []
+        reports: list[AgentBenchReport] = []
+        had_error = False
+        for task_id in task_ids:
+            try:
+                transcript = run_external_agent(
+                    args.agent,
+                    task_id,
                     repo_root=repo_root,
+                    workdir=args.workdir,
+                    timeout=args.timeout,
                     prd_markdown=prd_markdown,
                     prd_path=args.prd_path,
                     ticket_id=args.ticket_id,
@@ -2297,41 +2307,137 @@ def main(argv: Sequence[str] | None = None) -> int:
                     diff_text=diff_text,
                     telemetry_events=telemetry_events or None,
                 )
-            except Exception as exc:  # noqa: BLE001 — report, don't crash
-                print(f"Warning: local scoring failed: {exc}", file=sys.stderr)
-        if args.out is not None:
-            args.out.write_text(transcript.model_dump_json(indent=2))
-        if args.json:
-            bench_payload: dict[str, Any] = {"transcript": transcript.model_dump(mode="json")}
+            except (
+                ValueError,
+                RuntimeError,
+                subprocess.TimeoutExpired,
+            ) as exc:
+                print(f"=== {task_id}: ERROR {exc}", file=sys.stderr)
+                task_scores.append((task_id, None))
+                had_error = True
+                continue
+            transcripts.append(transcript)
+
+            bench_report = None
+            if args.score_local:
+                try:
+                    bench_report = score_transcript_locally(
+                        transcript,
+                        repo_root=repo_root,
+                        repo_map=shared_repo_map,
+                        prd_markdown=prd_markdown,
+                        prd_path=args.prd_path,
+                        ticket_id=args.ticket_id,
+                        ticket_title=args.ticket_title,
+                        ticket_description=args.ticket_description,
+                        provider=args.provider,
+                        diff_text=diff_text,
+                        telemetry_events=telemetry_events or None,
+                    )
+                except Exception as exc:  # noqa: BLE001 — report, don't crash
+                    print(
+                        f"Warning: local scoring failed for {task_id}: {exc}",
+                        file=sys.stderr,
+                    )
             if bench_report is not None:
-                bench_payload["score"] = bench_report.model_dump(mode="json")
-            print(json.dumps(bench_payload, indent=2))
-            return 0
-        print(f"agent: {transcript.agent}")
-        print(f"task:  {transcript.task_id}")
-        print(f"calls: {len(transcript.calls)}")
-        for call in transcript.calls:
-            call_flag = "ERROR" if call.is_error else "ok"
-            print(f"  [{call_flag}] {call.tool}")
-        print(f"latency_ms: {transcript.latency_ms}")
-        if transcript.cost_usd is not None:
-            print(f"cost_usd: {transcript.cost_usd:.4f}")
-        print("final_answer:")
-        print(transcript.final_answer)
-        if bench_report is not None and bench_report.scores:
-            bench_score = bench_report.scores[0]
-            print(
-                f"score: {bench_score.score}/100 "
-                f"(coverage {bench_score.tool_coverage:.0%}, "
-                f"validity {bench_score.call_validity:.0%}, "
-                f"verdict {bench_score.verdict_match:.0%}, "
-                f"efficiency {bench_score.efficiency:.0%})"
+                reports.append(bench_report)
+
+            if args.all_tasks:
+                bench_score = (
+                    bench_report.scores[0] if bench_report and bench_report.scores else None
+                )
+                task_scores.append((task_id, bench_score.score if bench_score else None))
+                print(
+                    f"=== {task_id}: {len(transcript.calls)} call(s), "
+                    f"score {bench_score.score if bench_score else '—'}/100"
+                )
+                continue
+
+            # Single-task mode keeps the verbose transcript dump.
+            if args.out is not None:
+                args.out.write_text(transcript.model_dump_json(indent=2))
+            if args.json:
+                bench_payload: dict[str, Any] = {"transcript": transcript.model_dump(mode="json")}
+                if bench_report is not None:
+                    bench_payload["score"] = bench_report.model_dump(mode="json")
+                print(json.dumps(bench_payload, indent=2))
+                return 0
+            print(f"agent: {transcript.agent}")
+            print(f"task:  {transcript.task_id}")
+            print(f"calls: {len(transcript.calls)}")
+            for call in transcript.calls:
+                call_flag = "ERROR" if call.is_error else "ok"
+                print(f"  [{call_flag}] {call.tool}")
+            print(f"latency_ms: {transcript.latency_ms}")
+            if transcript.cost_usd is not None:
+                print(f"cost_usd: {transcript.cost_usd:.4f}")
+            print("final_answer:")
+            print(transcript.final_answer)
+            if bench_report is not None and bench_report.scores:
+                bench_score = bench_report.scores[0]
+                print(
+                    f"score: {bench_score.score}/100 "
+                    f"(coverage {bench_score.tool_coverage:.0%}, "
+                    f"validity {bench_score.call_validity:.0%}, "
+                    f"verdict {bench_score.verdict_match:.0%}, "
+                    f"efficiency {bench_score.efficiency:.0%})"
+                )
+                for note in bench_score.notes:
+                    print(f"  note: {note}")
+            else:
+                print("Submit via POST /v1/bench/agents/score or rerun with --score-local.")
+            return 0 if not had_error else 1
+
+        # Batch mode summary.
+        if not args.all_tasks:
+            # Single-task run failed before producing a transcript.
+            return 2
+        if args.out is not None:
+            args.out.write_text(
+                json.dumps(
+                    {
+                        "agent": args.agent,
+                        "transcripts": [t.model_dump(mode="json") for t in transcripts],
+                        "scores": [
+                            {
+                                "task_id": r.task_id,
+                                "scores": [s.model_dump(mode="json") for s in r.scores],
+                            }
+                            for r in reports
+                        ],
+                    },
+                    indent=2,
+                )
             )
-            for note in bench_score.notes:
-                print(f"  note: {note}")
-        else:
-            print("Submit via POST /v1/bench/agents/score or rerun with --score-local.")
-        return 0
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "agent": args.agent,
+                        "transcripts": [t.model_dump(mode="json") for t in transcripts],
+                        "scores": [
+                            {
+                                "task_id": r.task_id,
+                                "scores": [s.model_dump(mode="json") for s in r.scores],
+                            }
+                            for r in reports
+                        ],
+                    },
+                    indent=2,
+                )
+            )
+            return 0 if not had_error else 1
+        print("\nLeaderboard:")
+        ranked_scores = [(tid, sc) for tid, sc in task_scores if sc is not None]
+        for tid, sc in sorted(ranked_scores, key=lambda kv: (-(kv[1] or 0), kv[0])):
+            print(f"  {sc:>3}/100  {tid}")
+        for tid, missing_sc in task_scores:
+            if missing_sc is None:
+                print(f"    n/a    {tid} (no score)")
+        if ranked_scores:
+            avg = sum(sc for _, sc in ranked_scores) / len(ranked_scores)
+            print(f"  mean: {avg:.1f}/100 across {len(ranked_scores)} scored task(s)")
+        return 0 if not had_error else 1
 
     return 2
 
