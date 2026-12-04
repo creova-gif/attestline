@@ -1398,4 +1398,33 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit the transcript (and score, with --score-local) as JSON",
     )
 
+    bench_leaderboard_parser = subparsers.add_parser(
+        "bench-leaderboard",
+        help=(
+            "Print the cross-agent benchmark leaderboard from a PMCursor "
+            "API instance (latest score per agent×task, ranked by mean)"
+        ),
+    )
+    bench_leaderboard_parser.add_argument(
+        "--api-url",
+        default=os.environ.get("PMCURSOR_API_URL", "http://localhost:8000"),
+        help="PMCursor API base URL (env: PMCURSOR_API_URL)",
+    )
+    bench_leaderboard_parser.add_argument(
+        "--api-token",
+        default=os.environ.get("PMCURSOR_API_TOKEN", ""),
+        help="API token/org key (env: PMCURSOR_API_TOKEN)",
+    )
+    bench_leaderboard_parser.add_argument(
+        "--limit",
+        type=int,
+        default=200,
+        help="Max audit events to aggregate (default: 200)",
+    )
+    bench_leaderboard_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the leaderboard response as JSON",
+    )
+
     return parser

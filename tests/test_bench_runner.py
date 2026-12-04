@@ -20,6 +20,7 @@ from pmcursor.bench_runner import (
     _parse_gemini_events,
     bench_agent_ids,
     build_task_prompt,
+    fetch_agent_leaderboard,
     submit_agent_score,
 )
 from pmcursor.cli import main
@@ -372,3 +373,66 @@ def test_submit_agent_score_http_error(monkeypatch: pytest.MonkeyPatch, tmp_path
             repo_root=tmp_path,
             transcript=transcript,
         )
+
+
+def test_fetch_agent_leaderboard_gets_and_parses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, Any] = {}
+
+    def fake_urlopen(req: urllib.request.Request, timeout: int = 0) -> io.BytesIO:
+        captured["url"] = req.full_url
+        captured["token"] = req.get_header("X-pmcursor-token")
+        captured["method"] = req.get_method()
+        return io.BytesIO(
+            json.dumps(
+                {
+                    "configured": True,
+                    "rows": [
+                        {
+                            "agent": "codex",
+                            "tasks_covered": 8,
+                            "mean_score": 65.0,
+                            "best_task": "edge-case-checklist",
+                            "worst_task": "ticket-sync-audit",
+                            "total_runs": 8,
+                        }
+                    ],
+                    "note": "test",
+                }
+            ).encode()
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    board = fetch_agent_leaderboard("http://bench.local/", "org-key-9", limit=50)
+    assert captured["url"] == ("http://bench.local/v1/bench/agents/leaderboard?limit=50")
+    assert captured["token"] == "org-key-9"
+    assert captured["method"] == "GET"
+    assert board.configured is True
+    assert board.rows[0].agent == "codex"
+    assert board.rows[0].mean_score == 65.0
+
+
+def test_fetch_agent_leaderboard_http_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_urlopen(req: urllib.request.Request, timeout: int = 0) -> object:
+        raise urllib.error.HTTPError(
+            url="http://x",
+            code=503,
+            msg="unavailable",
+            hdrs=email.message.Message(),
+            fp=None,
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(RuntimeError, match="HTTP 503"):
+        fetch_agent_leaderboard("http://x", "tok")
+
+
+def test_bench_leaderboard_cli_requires_token(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    rc = main(["bench-leaderboard", "--api-token", ""])
+    assert rc == 2
+    assert "PMCURSOR_API_TOKEN" in capsys.readouterr().err
