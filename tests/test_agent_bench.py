@@ -156,11 +156,9 @@ def test_semantic_task_scores_100_for_reference(tmp_path: Path) -> None:
         ticket_description="",
         provider="linear",
     )
-    score = score_transcript(
-        get_bench_task("semantic-coverage-audit"),
-        transcript,
-        truth,  # type: ignore[arg-type]
-    )
+    task = get_bench_task("semantic-coverage-audit")
+    assert task is not None
+    score = score_transcript(task, transcript, truth)
     assert score.score == 100
     assert score.verdict_match == 1.0
 
