@@ -37,7 +37,7 @@ def _fixture(tmp_path: Path) -> tuple[Path, object]:
 def test_catalog_lists_all_tasks() -> None:
     catalog = bench_task_catalog()
     assert [t.id for t in catalog] == [t.id for t in BENCH_TASKS]
-    assert len(catalog) == 7
+    assert len(catalog) == 8
     assert all(t.required_tools for t in catalog)
 
 
@@ -89,6 +89,17 @@ def test_reference_agent_new_tasks(tmp_path: Path) -> None:
     assert "Repo index:" in idx.final_answer
     assert not any(c.is_error for c in idx.calls)
 
+    sem = run_reference_agent(
+        "semantic-coverage-audit",
+        repo_root=root,
+        prd_markdown=SEEDED_PRD_MD,
+        prd_path="eval.md",
+        server=server,
+    )
+    assert [c.tool for c in sem.calls] == ["pmcursor_index", "pmcursor_semantic_audit"]
+    assert "Semantic audit:" in sem.final_answer
+    assert not any(c.is_error for c in sem.calls)
+
 
 def test_reference_agent_scores_100_on_drift_task(tmp_path: Path) -> None:
     root, repo_map = _fixture(tmp_path)
@@ -121,6 +132,36 @@ def test_reference_agent_scores_100_on_drift_task(tmp_path: Path) -> None:
     score = score_transcript(get_bench_task("spec-drift-audit"), transcript, truth)  # type: ignore[arg-type]
     assert score.score == 100
     assert score.tool_coverage == 1.0
+    assert score.verdict_match == 1.0
+
+
+def test_semantic_task_scores_100_for_reference(tmp_path: Path) -> None:
+    root, repo_map = _fixture(tmp_path)
+    server = PMCursorMCPServer()
+    transcript = run_reference_agent(
+        "semantic-coverage-audit",
+        repo_root=root,
+        prd_markdown=SEEDED_PRD_MD,
+        prd_path="eval.md",
+        server=server,
+    )
+    truth = compute_ground_truth(
+        "semantic-coverage-audit",
+        repo_map=repo_map,  # type: ignore[arg-type]
+        repo_root=root,
+        prd_markdown=SEEDED_PRD_MD,
+        prd_path="eval.md",
+        ticket_id="",
+        ticket_title="",
+        ticket_description="",
+        provider="linear",
+    )
+    score = score_transcript(
+        get_bench_task("semantic-coverage-audit"),
+        transcript,
+        truth,  # type: ignore[arg-type]
+    )
+    assert score.score == 100
     assert score.verdict_match == 1.0
 
 
@@ -227,7 +268,7 @@ def test_endpoints_require_auth_and_score(tmp_path: Path) -> None:
     assert client.get("/v1/bench/agents/tasks").status_code == 401
     tasks = client.get("/v1/bench/agents/tasks", headers=ADMIN)
     assert tasks.status_code == 200
-    assert len(tasks.json()) == 7
+    assert len(tasks.json()) == 8
 
     ref = client.post(
         "/v1/bench/agents/reference",
