@@ -596,6 +596,8 @@ export interface AgentBenchRunInput {
   ticket_title?: string;
   ticket_description?: string;
   provider?: "linear" | "jira";
+  diff_text?: string;
+  telemetry_events?: Record<string, unknown>[];
 }
 
 export function getAgentBenchTasks(): Promise<AgentBenchTaskInfo[]> {
