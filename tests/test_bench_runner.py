@@ -183,6 +183,11 @@ def test_cli_bench_run_unknown_task_fails_cleanly(
     assert code == 2
 
 
+def test_cli_bench_run_requires_task_or_all() -> None:
+    code = main(["bench-run", "--agent", "codex", "--repo-root", "."])
+    assert code == 2
+
+
 def test_transcript_json_roundtrip(tmp_path: Path) -> None:
     t = _parse_codex_events(CODEX_STREAM, agent="Codex CLI", task_id="repo-index-report")
     out = tmp_path / "t.json"
