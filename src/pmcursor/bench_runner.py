@@ -1,0 +1,420 @@
+"""Drive external agent CLIs against PMCursor agent-benchmark tasks.
+
+Runs a real third-party coding agent (Codex, Claude Code, …) non-interactively
+with the PMCursor MCP server attached, captures its tool calls and final
+answer as an :class:`AgentTranscript`, and optionally scores it locally
+against recomputed ground truth.
+
+This is the live counterpart of the transcript-submission API: instead of a
+human pasting recorded JSON, the CLI produces the transcript itself.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from pmcursor.agent_bench import (
+    compute_ground_truth,
+    get_bench_task,
+    score_agent_runs,
+)
+from pmcursor.indexer import index_repository
+from pmcursor.models import (
+    AgentBenchReport,
+    AgentToolCallRecord,
+    AgentTranscript,
+)
+from pmcursor.tickets import TicketProvider
+
+_MCP_SERVER_NAME = "pmcursor"
+
+
+@dataclass(frozen=True)
+class BenchAgentSpec:
+    """How to launch and parse one external agent CLI."""
+
+    id: str
+    label: str
+    binary: str
+
+
+BENCH_AGENTS: dict[str, BenchAgentSpec] = {
+    "codex": BenchAgentSpec(id="codex", label="Codex CLI", binary="codex"),
+    "claude": BenchAgentSpec(id="claude", label="Claude Code", binary="claude"),
+}
+
+
+def bench_agent_ids() -> list[str]:
+    """Supported external-agent ids for the bench-run CLI."""
+    return sorted(BENCH_AGENTS)
+
+
+def agent_available(agent_id: str) -> bool:
+    spec = BENCH_AGENTS.get(agent_id)
+    return spec is not None and shutil.which(spec.binary) is not None
+
+
+def _mcp_server_argv() -> list[str]:
+    """Command that launches the PMCursor stdio MCP server."""
+    return [sys.executable, "-m", "pmcursor.cli", "mcp"]
+
+
+def build_task_prompt(
+    task_id: str,
+    *,
+    repo_root: Path,
+    prd_markdown: str = "",
+    prd_path: str = "PRD.md",
+    ticket_id: str = "",
+    ticket_title: str = "",
+    ticket_description: str = "",
+    provider: TicketProvider = "linear",
+    diff_text: str = "",
+    telemetry_events: list[dict[str, Any]] | None = None,
+) -> str:
+    """Render the benchmark task prompt with concrete input values."""
+    task = get_bench_task(task_id)
+    if task is None:
+        raise ValueError(f"Unknown benchmark task: {task_id}")
+    lines = [
+        task.prompt,
+        "",
+        (
+            "Use the PMCursor MCP tools (server 'pmcursor') for every lookup; "
+            "do not inspect the repository with other tools."
+        ),
+        f"repo_root = {repo_root.resolve()}",
+    ]
+    if prd_markdown:
+        lines += [
+            f"prd_path = {prd_path}",
+            "prd_markdown =",
+            "```markdown",
+            prd_markdown,
+            "```",
+        ]
+    if ticket_id or ticket_title or ticket_description:
+        lines += [
+            f"ticket_id = {ticket_id}",
+            f"ticket_title = {ticket_title}",
+            f"ticket_description = {ticket_description}",
+            f"provider = {provider}",
+        ]
+    if diff_text:
+        lines += ["diff_text =", "```diff", diff_text, "```"]
+    if telemetry_events:
+        lines += [
+            "telemetry_events =",
+            "```json",
+            json.dumps(telemetry_events, indent=2),
+            "```",
+        ]
+    lines += [
+        "",
+        (
+            "Finish with a concise final answer containing the requested "
+            "figures verbatim (counts, statuses, scores)."
+        ),
+    ]
+    return "\n".join(lines)
+
+
+def _codex_command(
+    prompt: str,
+    *,
+    workdir: Path,
+) -> list[str]:
+    argv = _mcp_server_argv()
+    return [
+        "codex",
+        "exec",
+        "--json",
+        "--skip-git-repo-check",
+        "--ephemeral",
+        "--ignore-user-config",
+        "-c",
+        f"mcp_servers.{_MCP_SERVER_NAME}.command={json.dumps(argv[0])}",
+        "-c",
+        f"mcp_servers.{_MCP_SERVER_NAME}.args={json.dumps(argv[1:])}",
+        "--dangerously-bypass-approvals-and-sandbox",
+        "-C",
+        str(workdir),
+        prompt,
+    ]
+
+
+def _claude_command(
+    prompt: str,
+    *,
+    workdir: Path,
+    repo_root: Path,
+    mcp_config_path: Path,
+) -> list[str]:
+    return [
+        "claude",
+        "-p",
+        prompt,
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--mcp-config",
+        str(mcp_config_path),
+        "--strict-mcp-config",
+        "--permission-mode",
+        "bypassPermissions",
+        "--add-dir",
+        str(repo_root.resolve()),
+    ]
+
+
+def _write_claude_mcp_config(path: Path) -> None:
+    argv = _mcp_server_argv()
+    path.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    _MCP_SERVER_NAME: {
+                        "command": argv[0],
+                        "args": argv[1:],
+                    }
+                }
+            }
+        )
+    )
+
+
+def _strip_mcp_prefix(tool: str) -> str:
+    prefix = f"mcp__{_MCP_SERVER_NAME}__"
+    return tool.removeprefix(prefix)
+
+
+def _parse_codex_events(text: str, *, agent: str, task_id: str) -> AgentTranscript:
+    calls_by_id: dict[str, AgentToolCallRecord] = {}
+    call_order: list[str] = []
+    final_answer = ""
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict) or event.get("type") != "item.completed":
+            continue
+        item = event.get("item")
+        if not isinstance(item, dict):
+            continue
+        if item.get("type") == "mcp_tool_call":
+            item_id = str(item.get("id") or len(call_order))
+            arguments = item.get("arguments")
+            record = AgentToolCallRecord(
+                tool=_strip_mcp_prefix(str(item.get("tool") or "")),
+                is_error=item.get("error") is not None
+                or item.get("status") not in (None, "completed"),
+                arguments=arguments if isinstance(arguments, dict) else {},
+            )
+            # item.completed may repeat per status transition; the latest
+            # wins, order is fixed by first sighting.
+            if item_id not in calls_by_id:
+                call_order.append(item_id)
+            calls_by_id[item_id] = record
+        elif item.get("type") == "agent_message":
+            text_value = item.get("text")
+            if isinstance(text_value, str):
+                final_answer = text_value
+    calls = [calls_by_id[cid] for cid in call_order if cid in calls_by_id]
+    return AgentTranscript(
+        agent=agent,
+        task_id=task_id,
+        calls=calls,
+        final_answer=final_answer,
+    )
+
+
+def _parse_claude_events(text: str, *, agent: str, task_id: str) -> AgentTranscript:
+    # tool_use blocks carry ids; tool_result blocks reference them via
+    # tool_use_id, so errors can be correlated exactly.
+    pending: dict[str, tuple[str, dict[str, Any]]] = {}
+    call_order: list[str] = []
+    errored_ids: set[str] = set()
+    final_answer = ""
+    cost_usd: float | None = None
+    latency_ms: int | None = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        etype = event.get("type")
+        if etype == "assistant":
+            message = event.get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, list):
+                for block in content:
+                    if isinstance(block, dict) and block.get("type") == "tool_use":
+                        name = str(block.get("name") or "")
+                        if not name.startswith("mcp__"):
+                            continue
+                        tool_input = block.get("input")
+                        call_id = str(block.get("id") or name)
+                        pending[call_id] = (
+                            _strip_mcp_prefix(name),
+                            tool_input if isinstance(tool_input, dict) else {},
+                        )
+                        call_order.append(call_id)
+        elif etype == "user":
+            message = event.get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, list):
+                for block in content:
+                    if (
+                        isinstance(block, dict)
+                        and block.get("type") == "tool_result"
+                        and block.get("is_error") is True
+                    ):
+                        errored_ids.add(str(block.get("tool_use_id") or ""))
+        elif etype == "result":
+            result_text = event.get("result")
+            if isinstance(result_text, str):
+                final_answer = result_text
+            raw_cost = event.get("total_cost_usd")
+            if isinstance(raw_cost, (int, float)):
+                cost_usd = float(raw_cost)
+            raw_ms = event.get("duration_ms")
+            if isinstance(raw_ms, (int, float)):
+                latency_ms = int(raw_ms)
+    calls = [
+        AgentToolCallRecord(
+            tool=pending[cid][0],
+            is_error=cid in errored_ids,
+            arguments=pending[cid][1],
+        )
+        for cid in call_order
+        if cid in pending
+    ]
+    return AgentTranscript(
+        agent=agent,
+        task_id=task_id,
+        calls=calls,
+        final_answer=final_answer,
+        latency_ms=latency_ms,
+        cost_usd=cost_usd,
+    )
+
+
+def run_external_agent(
+    agent_id: str,
+    task_id: str,
+    *,
+    repo_root: Path,
+    workdir: Path | None = None,
+    timeout: int = 600,
+    prd_markdown: str = "",
+    prd_path: str = "PRD.md",
+    ticket_id: str = "",
+    ticket_title: str = "",
+    ticket_description: str = "",
+    provider: TicketProvider = "linear",
+    diff_text: str = "",
+    telemetry_events: list[dict[str, Any]] | None = None,
+) -> AgentTranscript:
+    """Run an external agent CLI on a benchmark task and capture its transcript."""
+    spec = BENCH_AGENTS.get(agent_id)
+    if spec is None:
+        raise ValueError(f"Unknown agent '{agent_id}'. Supported: {', '.join(bench_agent_ids())}")
+    if not agent_available(agent_id):
+        raise ValueError(f"Agent CLI '{spec.binary}' is not on PATH")
+    get_bench_task(task_id)  # validates task_id
+
+    prompt = build_task_prompt(
+        task_id,
+        repo_root=repo_root,
+        prd_markdown=prd_markdown,
+        prd_path=prd_path,
+        ticket_id=ticket_id,
+        ticket_title=ticket_title,
+        ticket_description=ticket_description,
+        provider=provider,
+        diff_text=diff_text,
+        telemetry_events=telemetry_events,
+    )
+
+    started = time.monotonic()
+    with tempfile.TemporaryDirectory(prefix="pmc-bench-") as tmp:
+        tmp_path = Path(tmp)
+        cwd = workdir if workdir is not None else tmp_path
+        cwd.mkdir(parents=True, exist_ok=True)
+        if agent_id == "codex":
+            argv = _codex_command(prompt, workdir=cwd)
+        else:
+            mcp_config = tmp_path / "mcp.json"
+            _write_claude_mcp_config(mcp_config)
+            argv = _claude_command(
+                prompt, workdir=cwd, repo_root=repo_root, mcp_config_path=mcp_config
+            )
+        proc = subprocess.run(  # noqa: S603 — argv is built from fixed parts
+            argv,
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    wall_ms = int((time.monotonic() - started) * 1000)
+    if proc.returncode != 0 and not proc.stdout.strip():
+        raise RuntimeError(
+            f"{spec.label} exited {proc.returncode}: {proc.stderr.strip()[:500] or 'no stderr'}"
+        )
+
+    if agent_id == "codex":
+        transcript = _parse_codex_events(proc.stdout, agent=spec.label, task_id=task_id)
+    else:
+        transcript = _parse_claude_events(proc.stdout, agent=spec.label, task_id=task_id)
+    if transcript.latency_ms is None:
+        transcript = transcript.model_copy(update={"latency_ms": wall_ms})
+    return transcript
+
+
+def score_transcript_locally(
+    transcript: AgentTranscript,
+    *,
+    repo_root: Path,
+    prd_markdown: str = "",
+    prd_path: str = "PRD.md",
+    ticket_id: str = "",
+    ticket_title: str = "",
+    ticket_description: str = "",
+    provider: TicketProvider = "linear",
+    diff_text: str = "",
+    telemetry_events: list[dict[str, Any]] | None = None,
+) -> AgentBenchReport:
+    """Score a transcript against ground truth recomputed from the local repo."""
+    repo_map = index_repository(repo_root)
+    truth = compute_ground_truth(
+        transcript.task_id,
+        repo_map=repo_map,
+        repo_root=repo_root.resolve(),
+        prd_markdown=prd_markdown,
+        prd_path=prd_path,
+        ticket_id=ticket_id,
+        ticket_title=ticket_title,
+        ticket_description=ticket_description,
+        provider=provider,
+        diff_text=diff_text,
+        telemetry_events=telemetry_events,
+    )
+    return score_agent_runs(transcript.task_id, [transcript], truth)

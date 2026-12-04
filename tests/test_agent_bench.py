@@ -34,10 +34,10 @@ def _fixture(tmp_path: Path) -> tuple[Path, object]:
     return root, index_repository(root)
 
 
-def test_catalog_lists_six_tasks() -> None:
+def test_catalog_lists_all_tasks() -> None:
     catalog = bench_task_catalog()
     assert [t.id for t in catalog] == [t.id for t in BENCH_TASKS]
-    assert len(catalog) == 6
+    assert len(catalog) == 7
     assert all(t.required_tools for t in catalog)
 
 
@@ -79,6 +79,15 @@ def test_reference_agent_new_tasks(tmp_path: Path) -> None:
     )
     assert "pmcursor_telemetry_verify" in [c.tool for c in tel.calls]
     assert tel.final_answer
+
+    idx = run_reference_agent(
+        "repo-index-report",
+        repo_root=root,
+        server=server,
+    )
+    assert [c.tool for c in idx.calls] == ["pmcursor_index"]
+    assert "Repo index:" in idx.final_answer
+    assert not any(c.is_error for c in idx.calls)
 
 
 def test_reference_agent_scores_100_on_drift_task(tmp_path: Path) -> None:
@@ -218,7 +227,7 @@ def test_endpoints_require_auth_and_score(tmp_path: Path) -> None:
     assert client.get("/v1/bench/agents/tasks").status_code == 401
     tasks = client.get("/v1/bench/agents/tasks", headers=ADMIN)
     assert tasks.status_code == 200
-    assert len(tasks.json()) == 6
+    assert len(tasks.json()) == 7
 
     ref = client.post(
         "/v1/bench/agents/reference",

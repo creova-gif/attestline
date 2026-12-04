@@ -152,6 +152,17 @@ BENCH_TASKS: tuple[BenchTask, ...] = (
         required_tools=("pmcursor_telemetry_verify",),
         efficient_calls=1,
     ),
+    BenchTask(
+        id="repo-index-report",
+        label="Repository index report",
+        prompt=(
+            "Index the repository at repo_root with PMCursor and report "
+            "how many models, routes, telemetry events, and ADRs were "
+            "found, plus the number of indexed files."
+        ),
+        required_tools=("pmcursor_index",),
+        efficient_calls=1,
+    ),
 )
 
 _TASKS_BY_ID: dict[str, BenchTask] = {t.id: t for t in BENCH_TASKS}
@@ -282,6 +293,20 @@ def compute_ground_truth(
             "expected_tokens": [
                 str(tel_report.matched_events),
                 str(tel_report.total_observed_events),
+            ],
+        }
+    if task_id == "repo-index-report":
+        return {
+            "models_count": len(repo_map.models),
+            "routes_count": len(repo_map.routes),
+            "telemetry_count": len(repo_map.telemetry),
+            "adrs_count": len(repo_map.adrs),
+            "indexed_files_count": len(repo_map.indexed_files),
+            "expected_tokens": [
+                str(len(repo_map.models)),
+                str(len(repo_map.routes)),
+                str(len(repo_map.telemetry)),
+                str(len(repo_map.adrs)),
             ],
         }
     raise ValueError(f"Unknown benchmark task: {task_id}")
@@ -474,6 +499,8 @@ def _reference_script(
                 },
             )
         ]
+    if task_id == "repo-index-report":
+        return [index_call]
     raise ValueError(f"Unknown benchmark task: {task_id}")
 
 
@@ -530,6 +557,20 @@ def _reference_answer(task_id: str, last_payload: dict[str, Any] | None) -> str:
         return (
             f"Telemetry verification: {matched}/{observed} observed "
             f"events matched {code} code event(s)."
+        )
+    if task_id == "repo-index-report":
+        models = last_payload.get("models")
+        routes = last_payload.get("routes")
+        telemetry = last_payload.get("telemetry")
+        adrs = last_payload.get("adrs")
+        files = last_payload.get("indexed_files")
+        return (
+            f"Repo index: {len(models) if isinstance(models, list) else '?'} "
+            f"models, {len(routes) if isinstance(routes, list) else '?'} "
+            f"routes, {len(telemetry) if isinstance(telemetry, list) else '?'} "
+            f"telemetry events, {len(adrs) if isinstance(adrs, list) else '?'} "
+            f"ADRs across "
+            f"{len(files) if isinstance(files, list) else '?'} indexed files."
         )
     return "Benchmark task completed."
 
