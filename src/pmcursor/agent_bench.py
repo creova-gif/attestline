@@ -19,8 +19,10 @@ A *reference agent* — a scripted transcript executed through the real
 external submission is compared against. Scores are deterministic; no
 LLM judge is involved.
 
-``pmcursor_semantic_audit`` is deliberately not a benchmark task: its
-verdicts depend on the configured LLM, so no stable ground truth exists.
+``pmcursor_semantic_audit`` is benchmarked with a reduced verdict signal:
+claim extraction is deterministic, so the expected token is the claim
+count. Per-claim verdicts depend on the configured LLM and are not
+scored.
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ from pmcursor.models import (
     RepoMap,
 )
 from pmcursor.release_notes import generate_release_notes_and_coverage
+from pmcursor.semantic_drift import audit_semantic_drift
 from pmcursor.telemetry_verify import verify_telemetry_samples
 from pmcursor.tickets import TicketProvider, audit_ticket_against_repo
 
@@ -162,6 +165,18 @@ BENCH_TASKS: tuple[BenchTask, ...] = (
         ),
         required_tools=("pmcursor_index",),
         efficient_calls=1,
+    ),
+    BenchTask(
+        id="semantic-coverage-audit",
+        label="Semantic coverage audit",
+        prompt=(
+            "Run a semantic drift audit of the PRD in prd_markdown against "
+            "the repository at repo_root using PMCursor tools, and report "
+            "the total number of spec claims evaluated and the coverage "
+            "score."
+        ),
+        required_tools=("pmcursor_semantic_audit",),
+        efficient_calls=2,
     ),
 )
 
@@ -308,6 +323,22 @@ def compute_ground_truth(
                 str(len(repo_map.telemetry)),
                 str(len(repo_map.adrs)),
             ],
+        }
+    if task_id == "semantic-coverage-audit":
+        sem_report = audit_semantic_drift(
+            prd_markdown,
+            repo_map,
+            prd_path=prd_path,
+            repo_root=repo_root,
+            llm_client=None,
+            embedder=None,
+        )
+        return {
+            "claims_count": len(sem_report.claims),
+            "method": sem_report.method,
+            # Only the claim count is deterministic; per-claim verdicts
+            # depend on the configured LLM and are not scored.
+            "expected_tokens": [str(len(sem_report.claims))],
         }
     raise ValueError(f"Unknown benchmark task: {task_id}")
 
@@ -501,6 +532,18 @@ def _reference_script(
         ]
     if task_id == "repo-index-report":
         return [index_call]
+    if task_id == "semantic-coverage-audit":
+        return [
+            index_call,
+            (
+                "pmcursor_semantic_audit",
+                {
+                    "repo_root": repo_root,
+                    "prd_markdown": prd_markdown,
+                    "prd_path": prd_path,
+                },
+            ),
+        ]
     raise ValueError(f"Unknown benchmark task: {task_id}")
 
 
@@ -571,6 +614,14 @@ def _reference_answer(task_id: str, last_payload: dict[str, Any] | None) -> str:
             f"telemetry events, {len(adrs) if isinstance(adrs, list) else '?'} "
             f"ADRs across "
             f"{len(files) if isinstance(files, list) else '?'} indexed files."
+        )
+    if task_id == "semantic-coverage-audit":
+        claims = last_payload.get("claims")
+        n_claims = len(claims) if isinstance(claims, list) else "?"
+        coverage = last_payload.get("coverage_score", "?")
+        method = str(last_payload.get("method", "?"))
+        return (
+            f"Semantic audit: {n_claims} claims evaluated, coverage {coverage}%, method {method}."
         )
     return "Benchmark task completed."
 
