@@ -5,6 +5,7 @@ import {
   ApiError,
   getAgentBenchHistory,
   getAgentBenchTasks,
+  getAgentLeaderboard,
   getBenchmarks,
   runAgentBenchReference,
   scoreAgentBench,
@@ -14,6 +15,7 @@ import type {
   AgentBenchHistoryResponse,
   AgentBenchReport,
   AgentBenchTaskInfo,
+  AgentLeaderboardResponse,
   AgentTaskScore,
   AgentTranscript,
   BenchmarkReport,
@@ -95,6 +97,9 @@ export default function BenchmarksView({
   const [history, setHistory] = useState<AgentBenchHistoryResponse | null>(
     null,
   );
+  const [leaderboard, setLeaderboard] = useState<AgentLeaderboardResponse | null>(
+    null,
+  );
   const [extOpen, setExtOpen] = useState<string | null>(null);
   const [extForms, setExtForms] = useState<Record<string, ExtForm>>({});
   const [extResults, setExtResults] = useState<
@@ -119,6 +124,11 @@ export default function BenchmarksView({
       setHistory(await getAgentBenchHistory());
     } catch {
       setHistory(null);
+    }
+    try {
+      setLeaderboard(await getAgentLeaderboard());
+    } catch {
+      setLeaderboard(null);
     }
   }, []);
 
@@ -478,6 +488,28 @@ export default function BenchmarksView({
             );
           })}
         </div>
+        {leaderboard && leaderboard.configured && leaderboard.rows.length > 0 ? (
+          <div className="ab-history">
+            <div className="ab-history-title mono">
+              Agent leaderboard · {leaderboard.rows.length} agent
+              {leaderboard.rows.length === 1 ? "" : "s"}
+            </div>
+            {leaderboard.rows.slice(0, 10).map((row, i) => (
+              <div key={row.agent} className="ab-history-row mono">
+                <span className="ab-history-task">
+                  {i + 1}. {row.agent}
+                </span>
+                <span className="ab-history-scores">
+                  mean {row.mean_score} · {row.tasks_covered}/8 tasks
+                </span>
+                <span className="ab-history-meta">
+                  best {row.best_task || "—"} · worst {row.worst_task || "—"} ·{" "}
+                  {row.total_runs} runs
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {history && history.configured && history.entries.length > 0 ? (
           <div className="ab-history">
             <div className="ab-history-title mono">

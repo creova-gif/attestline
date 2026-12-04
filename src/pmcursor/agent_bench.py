@@ -37,8 +37,10 @@ from pmcursor.feature_flags import audit_feature_flags_and_rollout
 from pmcursor.llm import summarize_drift_report
 from pmcursor.mcp_server import PMCursorMCPServer
 from pmcursor.models import (
+    AgentBenchHistoryEntry,
     AgentBenchReport,
     AgentBenchTaskInfo,
+    AgentLeaderboardRow,
     AgentTaskScore,
     AgentToolCallRecord,
     AgentTranscript,
@@ -681,3 +683,46 @@ def run_reference_agent(
         calls=calls,
         final_answer=_reference_answer(task_id, last_payload),
     )
+
+
+def build_agent_leaderboard(
+    entries: list[AgentBenchHistoryEntry],
+) -> list[AgentLeaderboardRow]:
+    """Aggregate scoring history into a per-agent leaderboard.
+
+    ``entries`` must be newest-first (the audit query contract). For each
+    agent the *latest* score per task is kept — repeat runs improve the
+    record rather than diluting it — then rows are ranked by mean score
+    across covered tasks, ties broken by agent name. ``total_runs`` counts
+    every recorded scoring event for transparency.
+    """
+    latest: dict[tuple[str, str], AgentTaskScore] = {}
+    runs: dict[str, int] = {}
+    for entry in entries:
+        for score in entry.scores:
+            runs[score.agent] = runs.get(score.agent, 0) + 1
+            key = (score.agent, score.task_id)
+            if key not in latest:
+                latest[key] = score
+
+    by_agent: dict[str, list[AgentTaskScore]] = {}
+    for (agent, _task_id), score in latest.items():
+        by_agent.setdefault(agent, []).append(score)
+
+    rows: list[AgentLeaderboardRow] = []
+    for agent, scores in by_agent.items():
+        mean = sum(s.score for s in scores) / len(scores)
+        best = max(scores, key=lambda s: (s.score, s.task_id))
+        worst = min(scores, key=lambda s: (s.score, s.task_id))
+        rows.append(
+            AgentLeaderboardRow(
+                agent=agent,
+                tasks_covered=len(scores),
+                mean_score=round(mean, 1),
+                best_task=best.task_id,
+                worst_task=worst.task_id,
+                total_runs=runs.get(agent, 0),
+            )
+        )
+    rows.sort(key=lambda r: (-r.mean_score, r.agent))
+    return rows

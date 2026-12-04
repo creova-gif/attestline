@@ -353,6 +353,29 @@ class AgentBenchHistoryResponse(BaseModel):
     entries: list[AgentBenchHistoryEntry] = Field(default_factory=list)
 
 
+class AgentLeaderboardRow(BaseModel):
+    """One agent's aggregated standing across benchmark tasks."""
+
+    model_config = ConfigDict(frozen=True)
+
+    agent: str
+    tasks_covered: int = Field(ge=0)
+    mean_score: float = Field(ge=0.0, le=100.0)
+    best_task: str = ""
+    worst_task: str = ""
+    total_runs: int = Field(ge=0)
+
+
+class AgentLeaderboardResponse(BaseModel):
+    """Cross-agent leaderboard aggregated from scoring history."""
+
+    model_config = ConfigDict(frozen=True)
+
+    configured: bool
+    rows: list[AgentLeaderboardRow] = Field(default_factory=list)
+    note: str = ""
+
+
 SemanticClaimKind = Literal["obligation", "prohibition", "threshold", "behavior"]
 SemanticVerdict = Literal["implemented", "partial", "missing", "unknown"]
 SemanticMethod = Literal["claude", "deterministic"]

@@ -2,6 +2,7 @@ import type {
   AgentBenchHistoryResponse,
   AgentBenchReport,
   AgentBenchTaskInfo,
+  AgentLeaderboardResponse,
   AgentRunResult,
   AgentTranscript,
   AgentWorkflowName,
@@ -618,6 +619,10 @@ export function scoreAgentBench(
 
 export function getAgentBenchHistory(): Promise<AgentBenchHistoryResponse> {
   return getJson<AgentBenchHistoryResponse>("bench/agents/history");
+}
+
+export function getAgentLeaderboard(): Promise<AgentLeaderboardResponse> {
+  return getJson<AgentLeaderboardResponse>("bench/agents/leaderboard");
 }
 
 export function getCommsEvents(

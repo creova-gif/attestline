@@ -11,6 +11,7 @@ from api.server import create_app
 from pmcursor.agent_bench import (
     BENCH_TASKS,
     bench_task_catalog,
+    build_agent_leaderboard,
     compute_ground_truth,
     get_bench_task,
     run_reference_agent,
@@ -21,7 +22,12 @@ from pmcursor.audit_log import FileAuditStore
 from pmcursor.eval_runner import SEEDED_PRD_MD, _build_eval_fixture
 from pmcursor.indexer import index_repository
 from pmcursor.mcp_server import PMCursorMCPServer
-from pmcursor.models import AgentToolCallRecord, AgentTranscript
+from pmcursor.models import (
+    AgentBenchHistoryEntry,
+    AgentTaskScore,
+    AgentToolCallRecord,
+    AgentTranscript,
+)
 from pmcursor.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
@@ -306,9 +312,68 @@ def test_endpoints_require_auth_and_score(tmp_path: Path) -> None:
     assert hbody["entries"][0]["task_id"] == "spec-drift-audit"
     assert hbody["entries"][0]["scores"][0]["agent"] == "pmcursor-reference"
 
+    board = client.get("/v1/bench/agents/leaderboard", headers=ADMIN)
+    assert board.status_code == 200
+    bbody = board.json()
+    assert bbody["configured"] is True
+    assert len(bbody["rows"]) == 1
+    assert bbody["rows"][0]["agent"] == "pmcursor-reference"
+    assert bbody["rows"][0]["mean_score"] == 100
+    assert bbody["rows"][0]["tasks_covered"] == 1
+
     bad = client.post(
         "/v1/bench/agents/reference",
         json={"task_id": "bogus", "repo_root": str(root)},
         headers=ADMIN,
     )
     assert bad.status_code == 404
+
+
+def test_leaderboard_latest_score_wins_and_ranks() -> None:
+    def score(agent: str, task: str, value: float) -> AgentTaskScore:
+        return AgentTaskScore(
+            task_id=task,
+            agent=agent,
+            score=int(value),
+            tool_coverage=1.0,
+            call_validity=1.0,
+            verdict_match=1.0,
+            efficiency=1.0,
+        )
+
+    entries = [
+        # newest-first: codex improved on task-a since the older 40
+        AgentBenchHistoryEntry(
+            timestamp="2026-01-02T00:00:00Z",
+            task_id="task-a",
+            transcript_count=1,
+            scores=[score("codex", "task-a", 90)],
+        ),
+        AgentBenchHistoryEntry(
+            timestamp="2026-01-01T00:00:00Z",
+            task_id="task-a",
+            transcript_count=1,
+            scores=[score("codex", "task-a", 40)],
+        ),
+        AgentBenchHistoryEntry(
+            timestamp="2026-01-02T00:00:00Z",
+            task_id="task-b",
+            transcript_count=1,
+            scores=[score("codex", "task-b", 60), score("claude", "task-b", 80)],
+        ),
+    ]
+    rows = build_agent_leaderboard(entries)
+    assert [r.agent for r in rows] == ["claude", "codex"]
+    codex = rows[1]
+    assert codex.tasks_covered == 2
+    assert codex.mean_score == 75.0  # latest task-a (90) + task-b (60)
+    assert codex.best_task == "task-a"
+    assert codex.worst_task == "task-b"
+    assert codex.total_runs == 3
+    claude = rows[0]
+    assert claude.mean_score == 80.0
+    assert claude.tasks_covered == 1
+
+
+def test_leaderboard_empty() -> None:
+    assert build_agent_leaderboard([]) == []
