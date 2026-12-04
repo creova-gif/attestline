@@ -115,6 +115,7 @@ from api import (
 )
 from pmcursor.agent_bench import (
     bench_task_catalog,
+    build_agent_leaderboard,
     compute_ground_truth,
     get_bench_task,
     run_reference_agent,
@@ -229,6 +230,7 @@ from pmcursor.models import (
     AgentBenchHistoryResponse,
     AgentBenchReport,
     AgentBenchTaskInfo,
+    AgentLeaderboardResponse,
     AgentTaskScore,
     AgentTranscript,
     DriftReport,
@@ -1941,6 +1943,59 @@ def create_app(
                 )
             )
         return AgentBenchHistoryResponse(configured=True, entries=entries)
+
+    @fastapi_app.get(
+        "/v1/bench/agents/leaderboard",
+        response_model=AgentLeaderboardResponse,
+    )
+    def agent_bench_leaderboard_endpoint(
+        limit: int = 200,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+    ) -> AgentLeaderboardResponse:
+        """Cross-agent leaderboard aggregated from scoring history.
+
+        Latest score per agent×task wins; rows rank by mean score across
+        covered tasks. History-derived — only recorded ``agent_bench_scored``
+        events count, nothing is estimated.
+        """
+        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        if resolved_audit_store is None:
+            return AgentLeaderboardResponse(
+                configured=False,
+                note="Audit log not configured on this deployment.",
+            )
+        events = resolved_audit_store.query(
+            org_id=org_id or None,
+            event="agent_bench_scored",
+            limit=max(1, min(limit, 500)),
+        )
+        entries: list[AgentBenchHistoryEntry] = []
+        for ev in events:
+            try:
+                scores = [
+                    AgentTaskScore.model_validate(item)
+                    for item in json.loads(ev.fields.get("scores", "[]"))
+                ]
+            except (ValueError, TypeError):
+                scores = []
+            entries.append(
+                AgentBenchHistoryEntry(
+                    timestamp=ev.timestamp,
+                    task_id=ev.fields.get("task_id", ""),
+                    transcript_count=int(ev.fields.get("transcripts", "0") or 0),
+                    scores=scores,
+                )
+            )
+        rows = build_agent_leaderboard(entries)
+        return AgentLeaderboardResponse(
+            configured=True,
+            rows=rows,
+            note=(
+                "Mean of each agent's latest score per task across recorded "
+                "runs; unconfigured audit log yields an empty board."
+            ),
+        )
 
     @fastapi_app.put("/v1/comms/opt-in", response_model=CommsOptIn)
     def comms_opt_in_endpoint(

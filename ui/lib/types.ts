@@ -873,6 +873,21 @@ export interface AgentBenchHistoryResponse {
   entries: AgentBenchHistoryEntry[];
 }
 
+export interface AgentLeaderboardRow {
+  agent: string;
+  tasks_covered: number;
+  mean_score: number;
+  best_task: string;
+  worst_task: string;
+  total_runs: number;
+}
+
+export interface AgentLeaderboardResponse {
+  configured: boolean;
+  rows: AgentLeaderboardRow[];
+  note: string;
+}
+
 export interface CommsOptInResult {
   org_id: string;
   opted_in: boolean;
