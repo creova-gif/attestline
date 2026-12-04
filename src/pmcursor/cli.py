@@ -29,6 +29,7 @@ from pmcursor.audit_log import FileAuditStore, default_audit_store
 from pmcursor.bench_runner import (
     agent_available,
     bench_agent_ids,
+    fetch_agent_leaderboard,
     run_external_agent,
     score_transcript_locally,
     submit_agent_score,
@@ -2470,6 +2471,41 @@ def main(argv: Sequence[str] | None = None) -> int:
             avg = sum(sc for _, sc in ranked_scores) / len(ranked_scores)
             print(f"  mean: {avg:.1f}/100 across {len(ranked_scores)} scored task(s)")
         return 0 if not had_error else 1
+
+    if args.command == "bench-leaderboard":
+        if not args.api_token:
+            print(
+                "Error: pass --api-token or set PMCURSOR_API_TOKEN",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            board = fetch_agent_leaderboard(
+                args.api_url,
+                args.api_token,
+                limit=args.limit,
+            )
+        except RuntimeError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(board.model_dump_json(indent=2))
+            return 0
+        if not board.configured:
+            print("Audit log not configured on this deployment.")
+            return 0
+        if not board.rows:
+            print("No scored runs recorded yet — submit transcripts via")
+            print("POST /v1/bench/agents/score or `bench-run --submit`.")
+            return 0
+        print(f"{'#':>2}  {'agent':<24} {'mean':>6} {'tasks':>6}  best / worst")
+        for i, row in enumerate(board.rows, start=1):
+            print(
+                f"{i:>2}  {row.agent:<24} {row.mean_score:>6.1f} "
+                f"{row.tasks_covered:>3}/8   {row.best_task or '—'} / "
+                f"{row.worst_task or '—'}  ({row.total_runs} runs)"
+            )
+        return 0
 
     return 2
 

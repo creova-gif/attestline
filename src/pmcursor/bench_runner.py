@@ -31,6 +31,7 @@ from pmcursor.agent_bench import (
 from pmcursor.indexer import index_repository
 from pmcursor.models import (
     AgentBenchReport,
+    AgentLeaderboardResponse,
     AgentToolCallRecord,
     AgentTranscript,
     RepoMap,
@@ -710,3 +711,27 @@ def submit_agent_score(
     except urllib.error.URLError as exc:
         raise RuntimeError(f"score submission failed: {exc.reason}") from exc
     return AgentBenchReport.model_validate(payload)
+
+
+def fetch_agent_leaderboard(
+    api_url: str,
+    api_token: str,
+    *,
+    limit: int = 200,
+    timeout: int = 30,
+) -> AgentLeaderboardResponse:
+    """GET ``/v1/bench/agents/leaderboard`` from a PMCursor API instance."""
+    request = urllib.request.Request(  # noqa: S310 — caller-supplied API base
+        f"{api_url.rstrip('/')}/v1/bench/agents/leaderboard?limit={limit}",
+        headers={"X-PMCursor-Token": api_token},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as resp:  # noqa: S310
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"leaderboard fetch failed: HTTP {exc.code} {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"leaderboard fetch failed: {exc.reason}") from exc
+    return AgentLeaderboardResponse.model_validate(payload)
