@@ -277,7 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
     ticket_parser = subparsers.add_parser(
         "ticket-sync",
         help="Audit a Linear or Jira ticket body against RepoMap contracts.",
-        epilog="Examples:\n  python3 -m pmcursor.cli ticket-sync --id ENG-42 --title \"Add auth\" --body-file ticket.md --repo .",
+        epilog='Examples:\n  python3 -m pmcursor.cli ticket-sync --id ENG-42 --title "Add auth" --body-file ticket.md --repo .',
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     ticket_parser.add_argument(
@@ -797,8 +797,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--quota",
         type=int,
         default=None,
-        help="Monthly metered-request quota for the org "
-        "(set-quota action; 0 = unlimited)",
+        help="Monthly metered-request quota for the org (set-quota action; 0 = unlimited)",
     )
     orgs_parser.add_argument(
         "--plan",
@@ -954,8 +953,7 @@ def build_parser() -> argparse.ArgumentParser:
     artifacts_parser.add_argument(
         "--ref",
         default="",
-        help="Evidence link target — artifact id, file:line, event name, URL "
-        "(link/unlink actions)",
+        help="Evidence link target — artifact id, file:line, event name, URL (link/unlink actions)",
     )
     artifacts_parser.add_argument(
         "--note",
@@ -984,8 +982,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--format",
         choices=["markdown", "text", "json", "csv"],
         default=None,
-        help="Feedback file format (ingest; default: inferred from --file "
-        "extension)",
+        help="Feedback file format (ingest; default: inferred from --file extension)",
     )
     artifacts_parser.add_argument(
         "--superseded-by",
@@ -1040,14 +1037,11 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     prd_sub = prd_parser.add_subparsers(dest="prd_action", required=True)
-    prd_draft = prd_sub.add_parser(
-        "draft", help="Render artifact graph as PRD markdown"
-    )
+    prd_draft = prd_sub.add_parser("draft", help="Render artifact graph as PRD markdown")
     prd_draft.add_argument(
         "--store",
         default=None,
-        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
-        ".pmcursor/artifacts.json)",
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or .pmcursor/artifacts.json)",
     )
     prd_draft.add_argument(
         "--backend",
@@ -1099,8 +1093,7 @@ def build_parser() -> argparse.ArgumentParser:
     handoff_parser.add_argument(
         "--store",
         default=None,
-        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
-        ".pmcursor/artifacts.json)",
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or .pmcursor/artifacts.json)",
     )
     handoff_parser.add_argument(
         "--backend",
@@ -1124,8 +1117,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="KEY=VALUE",
-        help="Extra tools/call argument (repeatable; JSON values parsed, "
-        "else string)",
+        help="Extra tools/call argument (repeatable; JSON values parsed, else string)",
     )
     handoff_parser.add_argument(
         "--json",
@@ -1135,8 +1127,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     roadmap_parser = subparsers.add_parser(
         "roadmap",
-        help="Show the org roadmap — horizon-grouped items with releases "
-        "and linked requirements.",
+        help="Show the org roadmap — horizon-grouped items with releases and linked requirements.",
         epilog=(
             "Examples:\n"
             "  python3 -m pmcursor.cli roadmap --org-id acme\n"
@@ -1147,8 +1138,7 @@ def build_parser() -> argparse.ArgumentParser:
     roadmap_parser.add_argument(
         "--store",
         default=None,
-        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
-        ".pmcursor/artifacts.json)",
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or .pmcursor/artifacts.json)",
     )
     roadmap_parser.add_argument(
         "--backend",
@@ -1174,8 +1164,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     onboard_parser = subparsers.add_parser(
         "onboard",
-        help="Show the org's onboarding checklist — funnel steps "
-        "computed from stored artifacts.",
+        help="Show the org's onboarding checklist — funnel steps computed from stored artifacts.",
         epilog=(
             "Examples:\n"
             "  python3 -m pmcursor.cli onboard --org-id acme\n"
@@ -1186,8 +1175,7 @@ def build_parser() -> argparse.ArgumentParser:
     onboard_parser.add_argument(
         "--store",
         default=None,
-        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
-        ".pmcursor/artifacts.json)",
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or .pmcursor/artifacts.json)",
     )
     onboard_parser.add_argument(
         "--backend",
@@ -1208,8 +1196,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     demo_parser = subparsers.add_parser(
         "demo",
-        help="Seed a demo org with the full evidence chain "
-        "(idempotent; default org 'demo').",
+        help="Seed a demo org with the full evidence chain (idempotent; default org 'demo').",
         epilog=(
             "Examples:\n"
             "  python3 -m pmcursor.cli demo\n"
@@ -1220,8 +1207,7 @@ def build_parser() -> argparse.ArgumentParser:
     demo_parser.add_argument(
         "--store",
         default=None,
-        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or "
-        ".pmcursor/artifacts.json)",
+        help="Artifact store path (default: PMCURSOR_ARTIFACT_STORE or .pmcursor/artifacts.json)",
     )
     demo_parser.add_argument(
         "--backend",
@@ -1293,6 +1279,99 @@ def build_parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="Emit JSON output",
+    )
+
+    bench_run_parser = subparsers.add_parser(
+        "bench-run",
+        help=(
+            "Run an external agent CLI (codex, claude) against an "
+            "agent-benchmark task and capture its transcript."
+        ),
+        epilog=(
+            "Examples:\n"
+            "  python3 -m pmcursor.cli bench-run --agent codex "
+            "--task repo-index-report --repo-root .\n"
+            "  python3 -m pmcursor.cli bench-run --agent claude "
+            "--task spec-drift-audit --repo-root . --prd-file PRD.md "
+            "--score-local --out transcript.json\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    bench_run_parser.add_argument(
+        "--agent",
+        required=True,
+        choices=["codex", "claude"],
+        help="External agent CLI to drive",
+    )
+    bench_run_parser.add_argument(
+        "--task",
+        required=True,
+        help="Benchmark task id (see GET /v1/bench/agents/tasks)",
+    )
+    bench_run_parser.add_argument(
+        "--repo-root",
+        type=Path,
+        default=Path("."),
+        help="Repository root the agent should audit (default: .)",
+    )
+    bench_run_parser.add_argument(
+        "--prd-file",
+        type=Path,
+        default=None,
+        help="Path to the PRD markdown file supplied to the task",
+    )
+    bench_run_parser.add_argument(
+        "--prd-path",
+        default="PRD.md",
+        help="Logical spec path reported to tools (default: PRD.md)",
+    )
+    bench_run_parser.add_argument("--ticket-id", default="")
+    bench_run_parser.add_argument("--ticket-title", default="")
+    bench_run_parser.add_argument("--ticket-description", default="")
+    bench_run_parser.add_argument(
+        "--provider",
+        choices=["linear", "jira"],
+        default="linear",
+    )
+    bench_run_parser.add_argument(
+        "--diff-file",
+        type=Path,
+        default=None,
+        help="Unified diff file for release-notes-coverage",
+    )
+    bench_run_parser.add_argument(
+        "--telemetry-file",
+        type=Path,
+        default=None,
+        help="JSON file with a list of telemetry event samples",
+    )
+    bench_run_parser.add_argument(
+        "--workdir",
+        type=Path,
+        default=None,
+        help="Working directory for the agent (default: temp dir)",
+    )
+    bench_run_parser.add_argument(
+        "--timeout",
+        type=int,
+        default=600,
+        help="Max seconds to wait for the agent (default: 600)",
+    )
+    bench_run_parser.add_argument(
+        "--score-local",
+        action="store_true",
+        help="Score the transcript locally against recomputed ground truth",
+    )
+    bench_run_parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Write the transcript JSON to this path",
+    )
+    bench_run_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the transcript (and score, with --score-local) as JSON",
     )
 
     return parser

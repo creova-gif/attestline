@@ -1,0 +1,193 @@
+"""Tests for the external-agent bench runner (no live agent CLIs)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from pmcursor.bench_runner import (
+    BENCH_AGENTS,
+    _parse_claude_events,
+    _parse_codex_events,
+    bench_agent_ids,
+    build_task_prompt,
+)
+from pmcursor.cli import main
+
+CODEX_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
+    [
+        '{"type":"thread.started","thread_id":"t1"}',
+        '{"type":"turn.started"}',
+        (
+            '{"type":"item.completed","item":{"id":"i1","type":"mcp_tool_call",'
+            '"server":"pmcursor","tool":"pmcursor_index",'
+            '"arguments":{"repo_root":"/repo"},"result":null,"error":null,'
+            '"status":"in_progress"}}'
+        ),
+        (
+            '{"type":"item.completed","item":{"id":"i1","type":"mcp_tool_call",'
+            '"server":"pmcursor","tool":"pmcursor_index",'
+            '"arguments":{"repo_root":"/repo"},"result":{"content":[]},'
+            '"error":null,"status":"completed"}}'
+        ),
+        (
+            '{"type":"item.completed","item":{"id":"i2","type":"mcp_tool_call",'
+            '"server":"pmcursor","tool":"pmcursor_drift",'
+            '"arguments":{"repo_root":"/repo","prd_markdown":"x"},'
+            '"result":null,"error":"boom","status":"failed"}}'
+        ),
+        '{"type":"item.completed","item":{"id":"i3","type":"agent_message","text":"first"}}',
+        '{"type":"item.completed","item":{"id":"i4","type":"agent_message","text":"final answer"}}',
+        "not json at all",
+        '{"type":"turn.completed","usage":{"input_tokens":1}}',
+    ]
+)
+
+CLAUDE_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
+    [
+        '{"type":"system","subtype":"init"}',
+        (
+            '{"type":"assistant","message":{"content":['
+            '{"type":"tool_use","id":"tu1","name":"mcp__pmcursor__pmcursor_index",'
+            '"input":{"repo_root":"/repo"}},'
+            '{"type":"tool_use","id":"tu2","name":"Bash","input":{"command":"ls"}}'
+            "]}}"
+        ),
+        (
+            '{"type":"user","message":{"content":['
+            '{"type":"tool_result","tool_use_id":"tu1","is_error":false,'
+            '"content":"ok"}'
+            "]}}"
+        ),
+        (
+            '{"type":"assistant","message":{"content":['
+            '{"type":"tool_use","id":"tu3","name":"mcp__pmcursor__pmcursor_drift",'
+            '"input":{"repo_root":"/repo","prd_markdown":"x"}}'
+            "]}}"
+        ),
+        (
+            '{"type":"user","message":{"content":['
+            '{"type":"tool_result","tool_use_id":"tu3","is_error":true,'
+            '"content":"err"}'
+            "]}}"
+        ),
+        (
+            '{"type":"result","subtype":"success","result":"done",'
+            '"total_cost_usd":0.0123,"duration_ms":4567}'
+        ),
+    ]
+)
+
+
+def test_agent_registry() -> None:
+    assert set(bench_agent_ids()) == {"claude", "codex"}
+    assert all(spec.id in BENCH_AGENTS for spec in BENCH_AGENTS.values())
+
+
+def test_build_task_prompt_includes_inputs() -> None:
+    prompt = build_task_prompt(
+        "spec-drift-audit",
+        repo_root=Path("/repo"),
+        prd_markdown="# Spec\n- thing",
+        prd_path="SPEC.md",
+    )
+    assert "spec-drift-audit" not in prompt  # prompt text, not id
+    assert "/repo" in prompt
+    assert "# Spec" in prompt
+    assert "SPEC.md" in prompt
+    assert "pmcursor" in prompt
+
+
+def test_build_task_prompt_unknown_task() -> None:
+    with pytest.raises(ValueError, match="Unknown benchmark task"):
+        build_task_prompt("nope", repo_root=Path("."))
+
+
+def test_parse_codex_events() -> None:
+    t = _parse_codex_events(CODEX_STREAM, agent="Codex CLI", task_id="repo-index-report")
+    # in_progress + completed for i1 dedupe to one call; i2 failed is an error
+    assert [c.tool for c in t.calls] == ["pmcursor_index", "pmcursor_drift"]
+    assert t.calls[0].is_error is False
+    assert t.calls[1].is_error is True
+    assert t.calls[0].arguments == {"repo_root": "/repo"}
+    assert t.final_answer == "final answer"  # last agent_message wins
+    assert t.latency_ms is None
+
+
+def test_parse_claude_events() -> None:
+    t = _parse_claude_events(CLAUDE_STREAM, agent="Claude Code", task_id="x")
+    # non-MCP tool_use (Bash) is excluded
+    assert [c.tool for c in t.calls] == ["pmcursor_index", "pmcursor_drift"]
+    assert t.calls[0].is_error is False
+    assert t.calls[1].is_error is True
+    assert t.final_answer == "done"
+    assert t.cost_usd == pytest.approx(0.0123)
+    assert t.latency_ms == 4567
+
+
+def test_parse_events_ignores_garbage() -> None:
+    t = _parse_codex_events("garbage\n{}\n[]\n", agent="a", task_id="t")
+    assert t.calls == []
+    assert t.final_answer == ""
+
+
+def test_cli_bench_run_unknown_agent_on_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    # 'codex' may exist on this machine; force unavailability deterministically.
+    monkeypatch.setattr("pmcursor.cli.agent_available", lambda _a: False)
+    code = main(
+        [
+            "bench-run",
+            "--agent",
+            "codex",
+            "--task",
+            "repo-index-report",
+            "--repo-root",
+            ".",
+        ]
+    )
+    assert code == 2
+
+
+def test_cli_bench_run_bad_repo_root() -> None:
+    code = main(
+        [
+            "bench-run",
+            "--agent",
+            "codex",
+            "--task",
+            "repo-index-report",
+            "--repo-root",
+            "/nonexistent-pmc-bench-root",
+        ]
+    )
+    assert code == 2
+
+
+def test_cli_bench_run_unknown_task_fails_cleanly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("pmcursor.cli.agent_available", lambda _a: True)
+    code = main(
+        [
+            "bench-run",
+            "--agent",
+            "codex",
+            "--task",
+            "bogus-task",
+            "--repo-root",
+            ".",
+        ]
+    )
+    assert code == 2
+
+
+def test_transcript_json_roundtrip(tmp_path: Path) -> None:
+    t = _parse_codex_events(CODEX_STREAM, agent="Codex CLI", task_id="repo-index-report")
+    out = tmp_path / "t.json"
+    out.write_text(t.model_dump_json())
+    payload = json.loads(out.read_text())
+    assert payload["agent"] == "Codex CLI"
+    assert payload["task_id"] == "repo-index-report"
+    assert len(payload["calls"]) == 2

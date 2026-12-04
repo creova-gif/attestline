@@ -25,6 +25,12 @@ from pmcursor.artifacts import (
     verify_evidence_link,
 )
 from pmcursor.audit_log import FileAuditStore, default_audit_store
+from pmcursor.bench_runner import (
+    agent_available,
+    bench_agent_ids,
+    run_external_agent,
+    score_transcript_locally,
+)
 from pmcursor.checklists import generate_edge_case_checklist
 from pmcursor.decisions import decision_log, supersede_decision
 from pmcursor.demo import seed_demo_workspace
@@ -195,19 +201,13 @@ def _run_doctor(repo_path: Path, *, emit_json: bool) -> int:
         "jira_webhook_secret_configured": bool(
             os.environ.get("PMCURSOR_JIRA_WEBHOOK_SECRET", "").strip()
         ),
-        "github_app_configured": bool(
-            os.environ.get("PMCURSOR_GITHUB_APP_ID", "").strip()
-        ),
-        "org_store_configured": bool(
-            os.environ.get("PMCURSOR_ORG_STORE", "").strip()
-        ),
+        "github_app_configured": bool(os.environ.get("PMCURSOR_GITHUB_APP_ID", "").strip()),
+        "org_store_configured": bool(os.environ.get("PMCURSOR_ORG_STORE", "").strip()),
         "sso_configured": default_sso_config(
             os.environ, os.environ.get("PMCURSOR_API_TOKEN") or None
         )
         is not None,
-        "audit_log_configured": bool(
-            os.environ.get("PMCURSOR_AUDIT_LOG", "").strip()
-        ),
+        "audit_log_configured": bool(os.environ.get("PMCURSOR_AUDIT_LOG", "").strip()),
     }
 
     if checks["org_store_configured"]:
@@ -346,7 +346,9 @@ def _run_publish(
                 dry_run=dry_run,
             )
         elif provider == "jira":
-            resolved_base_url = (jira_base_url or os.environ.get("PMCURSOR_JIRA_BASE_URL") or "").strip()
+            resolved_base_url = (
+                jira_base_url or os.environ.get("PMCURSOR_JIRA_BASE_URL") or ""
+            ).strip()
             if not resolved_base_url:
                 print(
                     "Error: Missing Jira base URL. Pass --jira-base-url or set PMCURSOR_JIRA_BASE_URL.",
@@ -376,7 +378,9 @@ def _run_publish(
         print(result.model_dump_json(indent=2))
     else:
         mode = "dry-run" if result.dry_run else "published"
-        print(f"[{mode}] {result.provider} {result.target_id} -> {result.url} (status={result.status_code})")
+        print(
+            f"[{mode}] {result.provider} {result.target_id} -> {result.url} (status={result.status_code})"
+        )
     return 0
 
 
@@ -524,7 +528,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f'"overall_score": {report.alignment_score.overall_score}}}'
             )
         else:
-            print(f"Canvas written to {output_path.as_posix()} (score: {report.alignment_score.overall_score}/100)")
+            print(
+                f"Canvas written to {output_path.as_posix()} (score: {report.alignment_score.overall_score}/100)"
+            )
         return 0
 
     if args.command == "checklist":
@@ -608,10 +614,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(suite.model_dump_json(indent=2))
         else:
             verdict = "PASS" if suite.passed else "FAIL"
-            print(
-                f"Eval Suite: {verdict} | "
-                f"{suite.cases_passed}/{suite.cases_total} cases"
-            )
+            print(f"Eval Suite: {verdict} | {suite.cases_passed}/{suite.cases_total} cases")
             for case in suite.cases:
                 mark = "PASS" if case.passed else "FAIL"
                 print(f"  [{mark}] {case.name} — {case.detail}")
@@ -623,14 +626,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not body_path.is_file():
             print(
                 f"Error: Ticket body file '{body_path}' not found.\n"
-                "  Try: python3 -m pmcursor.cli ticket-sync --id ENG-42 --title \"Spec\" --body-file ticket.md --repo .",
+                '  Try: python3 -m pmcursor.cli ticket-sync --id ENG-42 --title "Spec" --body-file ticket.md --repo .',
                 file=sys.stderr,
             )
             return 2
         if not repo_path.is_dir():
             print(
                 f"Error: Repository directory '{repo_path}' does not exist.\n"
-                "  Try: python3 -m pmcursor.cli ticket-sync --id ENG-42 --title \"Spec\" --body-file ticket.md --repo .",
+                '  Try: python3 -m pmcursor.cli ticket-sync --id ENG-42 --title "Spec" --body-file ticket.md --repo .',
                 file=sys.stderr,
             )
             return 2
@@ -707,9 +710,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             repo_root=resolved_repo,
         )
         output_text = (
-            release_report.model_dump_json(indent=2)
-            if args.json
-            else release_report.markdown
+            release_report.model_dump_json(indent=2) if args.json else release_report.markdown
         )
         if args.output is not None:
             output_path = args.output
@@ -846,9 +847,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 events = [
                     e.model_dump()
-                    for e in fetch_telemetry_events(
-                        args.source, limit=args.limit
-                    ).events
+                    for e in fetch_telemetry_events(args.source, limit=args.limit).events
                 ]
         except ConnectorFetchError as exc:
             print(f"Error: {exc}", file=sys.stderr)
@@ -1062,14 +1061,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "audit":
         store = (
-            FileAuditStore(Path(args.store).expanduser())
-            if args.store
-            else default_audit_store()
+            FileAuditStore(Path(args.store).expanduser()) if args.store else default_audit_store()
         )
         if store is None:
             print(
-                "Error: no audit log configured — set PMCURSOR_AUDIT_LOG "
-                "or pass --store.",
+                "Error: no audit log configured — set PMCURSOR_AUDIT_LOG or pass --store.",
                 file=sys.stderr,
             )
             return 2
@@ -1089,48 +1085,33 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json:
             print(
                 json.dumps(
-                    {
-                        "events": [
-                            e.model_dump(mode="json") for e in records
-                        ]
-                    },
+                    {"events": [e.model_dump(mode="json") for e in records]},
                     indent=2,
                 )
             )
         else:
             for record in records:
-                fields = " ".join(
-                    f"{k}={v}" for k, v in record.fields.items()
-                )
+                fields = " ".join(f"{k}={v}" for k, v in record.fields.items())
                 print(
                     f"{record.timestamp}\t{record.event}"
-                    f"\t{record.org_id or '-'}"
-                    + (f"\t{fields}" if fields else "")
+                    f"\t{record.org_id or '-'}" + (f"\t{fields}" if fields else "")
                 )
             if not records:
                 print("(no audit events)")
         return 0
 
     if args.command == "orgs":
-        org_backend = (
-            args.backend or os.environ.get(ENV_ORG_BACKEND, "")
-        ).strip().lower()
+        org_backend = (args.backend or os.environ.get(ENV_ORG_BACKEND, "")).strip().lower()
         store_arg = (
             args.store
             if args.store is not None
-            else (
-                os.environ.get(ENV_PG_DSN, "")
-                if org_backend == "postgres"
-                else ""
-            )
+            else (os.environ.get(ENV_PG_DSN, "") if org_backend == "postgres" else "")
             or os.environ.get(ENV_ORG_STORE, "")
             or str(DEFAULT_STORE_PATH)
         )
         # Path() would collapse the "://" in a Postgres DSN, so the store
         # argument only becomes a Path for the file/sqlite backends.
-        store_path = (
-            store_arg if org_backend == "postgres" else Path(store_arg)
-        )
+        store_path = store_arg if org_backend == "postgres" else Path(store_arg)
         try:
             registry = org_registry_for_path(store_path, args.backend)
             if args.action == "migrate":
@@ -1144,9 +1125,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                     return 2
                 dest = org_registry_for_path(
-                    args.to_store
-                    if args.to == "postgres"
-                    else Path(args.to_store),
+                    args.to_store if args.to == "postgres" else Path(args.to_store),
                     args.to,
                 )
                 imported = migrate_registry(registry, dest)
@@ -1176,9 +1155,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 2
-                org, api_key = registry.create_org(
-                    args.name, org_id=args.org_id or None
-                )
+                org, api_key = registry.create_org(args.name, org_id=args.org_id or None)
                 if args.json:
                     print(
                         json.dumps(
@@ -1198,11 +1175,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.json:
                     print(
                         json.dumps(
-                            {
-                                "orgs": [
-                                    o.model_dump(mode="json") for o in orgs
-                                ]
-                            },
+                            {"orgs": [o.model_dump(mode="json") for o in orgs]},
                             indent=2,
                         )
                     )
@@ -1233,24 +1206,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                     return 2
                 if args.json:
-                    print(
-                        json.dumps(shown.model_dump(mode="json"), indent=2)
-                    )
+                    print(json.dumps(shown.model_dump(mode="json"), indent=2))
                 else:
-                    print(
-                        f"{shown.org_id}\t{shown.name}"
-                        f"\tcreated {shown.created_at}"
-                    )
+                    print(f"{shown.org_id}\t{shown.name}\tcreated {shown.created_at}")
                     if shown.workspace_roots:
                         print("roots:")
                         for root in shown.workspace_roots:
                             print(f"  {root}")
                     print(
-                        "github_orgs: "
-                        + (
-                            ", ".join(shown.github_orgs)
-                            or "(none — SSO disabled)"
-                        )
+                        "github_orgs: " + (", ".join(shown.github_orgs) or "(none — SSO disabled)")
                     )
                     print("keys:")
                     for key in shown.keys:
@@ -1287,9 +1251,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 2
-                api_key = registry.issue_key(
-                    args.org_id, label=args.label, role=args.role
-                )
+                api_key = registry.issue_key(args.org_id, label=args.label, role=args.role)
                 if args.json:
                     print(
                         json.dumps(
@@ -1303,8 +1265,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.action in {"add-root", "remove-root"}:
                 if not args.org_id or not args.root:
                     print(
-                        "Error: --org-id and --root are required for the "
-                        f"{args.action} action.",
+                        f"Error: --org-id and --root are required for the {args.action} action.",
                         file=sys.stderr,
                     )
                     return 2
@@ -1315,10 +1276,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.json:
                     print(json.dumps(org.model_dump(mode="json"), indent=2))
                 else:
-                    print(
-                        f"{args.action} {args.org_id}: roots now "
-                        f"{org.workspace_roots}"
-                    )
+                    print(f"{args.action} {args.org_id}: roots now {org.workspace_roots}")
                 return 0
             if args.action == "set-github-orgs":
                 if not args.org_id:
@@ -1330,9 +1288,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 2
-                org = registry.set_github_orgs(
-                    args.org_id, list(args.github_org)
-                )
+                org = registry.set_github_orgs(args.org_id, list(args.github_org))
                 if args.json:
                     print(json.dumps(org.model_dump(mode="json"), indent=2))
                 else:
@@ -1415,23 +1371,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             or os.environ.get(ENV_ARTIFACT_BACKEND, "")
             or os.environ.get(ENV_ORG_BACKEND, "")
         ).strip().lower() or "file"
-        store_arg = (
-            args.store
-            if args.store is not None
-            else os.environ.get(ENV_ARTIFACT_STORE, "")
-        )
+        store_arg = args.store if args.store is not None else os.environ.get(ENV_ARTIFACT_STORE, "")
         if not store_arg and art_backend == "postgres":
-            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
-                ENV_ORG_STORE, ""
-            )
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(ENV_ORG_STORE, "")
         store_path = (
-            store_arg
-            if art_backend == "postgres"
-            else Path(store_arg) if store_arg else None
+            store_arg if art_backend == "postgres" else Path(store_arg) if store_arg else None
         )
-        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (
-            DEFAULT_ORG_ID
-        )
+        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (DEFAULT_ORG_ID)
         try:
             astore = artifact_store_for_path(store_path, art_backend)
         except ArtifactStoreError as exc:
@@ -1497,17 +1443,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 _emit(art)
                 return 0
             if args.action == "list":
-                arts = astore.list_artifacts(
-                    org_id, kind=args.kind, product=args.product
-                )
+                arts = astore.list_artifacts(org_id, kind=args.kind, product=args.product)
                 if args.json:
                     print(
                         json.dumps(
-                            {
-                                "artifacts": [
-                                    a.model_dump(mode="json") for a in arts
-                                ]
-                            },
+                            {"artifacts": [a.model_dump(mode="json") for a in arts]},
                             indent=2,
                         )
                     )
@@ -1526,8 +1466,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 and not args.artifact_id
             ):
                 print(
-                    f"Error: --artifact-id is required for the "
-                    f"{args.action} action.",
+                    f"Error: --artifact-id is required for the {args.action} action.",
                     file=sys.stderr,
                 )
                 return 2
@@ -1580,21 +1519,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.action == "link":
                 if not args.link_kind or not args.ref:
                     print(
-                        "Error: --link-kind and --ref are required for the "
-                        "link action.",
+                        "Error: --link-kind and --ref are required for the link action.",
                         file=sys.stderr,
                     )
                     return 2
-                link = EvidenceLink(
-                    kind=args.link_kind, ref=args.ref, note=args.note
-                )
+                link = EvidenceLink(kind=args.link_kind, ref=args.ref, note=args.note)
                 if args.verify:
                     try:
-                        vroot = (
-                            Path(args.repo_root).resolve()
-                            if args.repo_root
-                            else None
-                        )
+                        vroot = Path(args.repo_root).resolve() if args.repo_root else None
                         vmap = index_repository(vroot) if vroot else None
                         link = link.model_copy(
                             update={
@@ -1622,14 +1554,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.action == "unlink":
                 if not args.link_kind or not args.ref:
                     print(
-                        "Error: --link-kind and --ref are required for the "
-                        "unlink action.",
+                        "Error: --link-kind and --ref are required for the unlink action.",
                         file=sys.stderr,
                     )
                     return 2
-                unlinked = astore.remove_link(
-                    org_id, args.artifact_id, args.link_kind, args.ref
-                )
+                unlinked = astore.remove_link(org_id, args.artifact_id, args.link_kind, args.ref)
                 if unlinked is None:
                     print(
                         f"Error: artifact {args.artifact_id!r} not found.",
@@ -1655,15 +1584,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 fmt = args.format or format_for_filename(ingest_path.name)
                 if fmt is None:
                     print(
-                        "Error: cannot infer format from "
-                        f"{ingest_path.name!r} — pass --format.",
+                        f"Error: cannot infer format from {ingest_path.name!r} — pass --format.",
                         file=sys.stderr,
                     )
                     return 2
                 try:
-                    items = parse_feedback(
-                        ingest_path.read_text(encoding="utf-8"), fmt
-                    )
+                    items = parse_feedback(ingest_path.read_text(encoding="utf-8"), fmt)
                 except (IngestError, OSError) as exc:
                     print(f"Error: {exc}", file=sys.stderr)
                     return 2
@@ -1688,9 +1614,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         attrs.update(item["attrs"])
                         attrs["ingest_format"] = fmt
                         attrs["ingested_from"] = ingest_path.name
-                        attrs = coerce_attrs_for_fields(
-                            ingest_defs, ingest_product, attrs
-                        )
+                        attrs = coerce_attrs_for_fields(ingest_defs, ingest_product, attrs)
                         validate_attrs_against_fields(
                             effective_fields(ingest_defs, ingest_product),
                             attrs,
@@ -1713,13 +1637,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                     created_ids.append(art.artifact_id)
                 if args.json:
-                    print(json.dumps({"created": len(created_ids),
-                                      "artifact_ids": created_ids}, indent=2))
-                else:
                     print(
-                        f"ingested {len(created_ids)} source artifact(s) "
-                        f"from {ingest_path.name}"
+                        json.dumps(
+                            {"created": len(created_ids), "artifact_ids": created_ids}, indent=2
+                        )
                     )
+                else:
+                    print(f"ingested {len(created_ids)} source artifact(s) from {ingest_path.name}")
                     for cid in created_ids:
                         print(f"  {cid}")
                 return 0
@@ -1727,8 +1651,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.action == "score":
                     if not args.artifact_id:
                         print(
-                            "Error: --artifact-id is required for the "
-                            "score action.",
+                            "Error: --artifact-id is required for the score action.",
                             file=sys.stderr,
                         )
                         return 2
@@ -1743,9 +1666,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         sart.artifact_id,
                         sart.attrs,
                         link_count=len(sart.links),
-                        verified_links=sum(
-                            1 for link in sart.links if link.verified_at
-                        ),
+                        verified_links=sum(1 for link in sart.links if link.verified_at),
                     )
                     if args.json:
                         _emit(scored)
@@ -1758,26 +1679,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                         else:
                             print(
                                 f"{scored.artifact_id}\tscore={scored.score}\t"
-                                + " ".join(
-                                    f"{k}={v:g}"
-                                    for k, v in scored.factors.items()
-                                )
+                                + " ".join(f"{k}={v:g}" for k, v in scored.factors.items())
                                 + f"\t{scored.verified_links}/"
                                 f"{scored.link_count} links verified"
                             )
                     return 0
-                arts = astore.list_artifacts(
-                    org_id, kind=args.kind, product=args.product
-                )
+                arts = astore.list_artifacts(org_id, kind=args.kind, product=args.product)
                 ranked = sorted(
                     (
                         score_artifact(
                             a.artifact_id,
                             a.attrs,
                             link_count=len(a.links),
-                            verified_links=sum(
-                                1 for link in a.links if link.verified_at
-                            ),
+                            verified_links=sum(1 for link in a.links if link.verified_at),
                         )
                         for a in arts
                     ),
@@ -1829,16 +1743,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                         )
                         return 2
                     emap = index_repository(eroot)
-                erep = compute_experiment(
-                    eart, repo_map=emap, repo_root=eroot
-                )
+                erep = compute_experiment(eart, repo_map=emap, repo_root=eroot)
                 if args.json:
                     print(json.dumps(erep.model_dump(mode="json"), indent=2))
                 else:
-                    print(
-                        f"{erep.artifact_id}\t{erep.status}\t"
-                        f"{erep.detail}"
-                    )
+                    print(f"{erep.artifact_id}\t{erep.status}\t{erep.detail}")
                     for site in erep.flag_sites:
                         print(f"  flag:{erep.flag_key}\t{site}")
                     for m in erep.metrics_indexed:
@@ -1881,30 +1790,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.json:
                     print(json.dumps(rdy.model_dump(mode="json"), indent=2))
                 else:
-                    print(
-                        f"{rdy.artifact_id}\t{rdy.kind}\t"
-                        f"{rdy.verdict}\t{rdy.counts}"
-                    )
+                    print(f"{rdy.artifact_id}\t{rdy.kind}\t{rdy.verdict}\t{rdy.counts}")
                     for rq in rdy.requirements:
-                        ev = (
-                            f"v{rq.verified_links} s{rq.stale_links} "
-                            f"i{rq.inferred_links}"
-                        )
-                        score = (
-                            f" score={rq.score}"
-                            if rq.score is not None
-                            else " score=-"
-                        )
-                        print(
-                            f"  {rq.artifact_id}\t{rq.status}\t{ev}{score}"
-                            f"\t{rq.title}"
-                        )
+                        ev = f"v{rq.verified_links} s{rq.stale_links} i{rq.inferred_links}"
+                        score = f" score={rq.score}" if rq.score is not None else " score=-"
+                        print(f"  {rq.artifact_id}\t{rq.status}\t{ev}{score}\t{rq.title}")
                 return 0
             if args.action == "supersede":
                 if not args.artifact_id or not args.superseded_by:
                     print(
-                        "Error: --artifact-id and --superseded-by are "
-                        "required for supersede.",
+                        "Error: --artifact-id and --superseded-by are required for supersede.",
                         file=sys.stderr,
                     )
                     return 2
@@ -1929,31 +1824,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                         )
                     )
                 else:
-                    print(
-                        f"{old_dec.artifact_id}\tsuperseded\t"
-                        f"-> {new_dec.artifact_id}"
-                    )
+                    print(f"{old_dec.artifact_id}\tsuperseded\t-> {new_dec.artifact_id}")
                 return 0
             if args.action == "decisions":
-                dlog = decision_log(
-                    astore, org_id, product=args.product or ""
-                )
+                dlog = decision_log(astore, org_id, product=args.product or "")
                 if args.json:
                     print(json.dumps(dlog.model_dump(mode="json"), indent=2))
                 else:
-                    print(
-                        f"{dlog.org_id}\t{dlog.counts}"
-                    )
+                    print(f"{dlog.org_id}\t{dlog.counts}")
                     for e in dlog.entries:
                         chain = ""
                         if e.superseded_by:
                             chain = f" -> {e.superseded_by}"
                         elif e.supersedes:
                             chain = f" <- {', '.join(e.supersedes)}"
-                        print(
-                            f"  {e.artifact_id}\t{e.status}\t"
-                            f"{e.title}{chain}"
-                        )
+                        print(f"  {e.artifact_id}\t{e.status}\t{e.title}{chain}")
                 return 0
             if args.action == "freshness":
                 if not args.artifact_id:
@@ -1996,27 +1881,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                     if args.json:
                         continue
                     detail = f" — {fr.detail}" if fr.detail else ""
-                    print(
-                        f"{fr.link.kind}:{fr.link.ref}\t{fr.status}{detail}"
-                    )
+                    print(f"{fr.link.kind}:{fr.link.ref}\t{fr.status}{detail}")
                 if args.json:
                     print(
                         json.dumps(
                             {
                                 "artifact_id": fart.artifact_id,
                                 "counts": counts,
-                                "links": [
-                                    fr.model_dump(mode="json")
-                                    for fr in results
-                                ],
+                                "links": [fr.model_dump(mode="json") for fr in results],
                             },
                             indent=2,
                         )
                     )
                 else:
-                    fsummary = "  ".join(
-                        f"{k}={v}" for k, v in sorted(counts.items())
-                    )
+                    fsummary = "  ".join(f"{k}={v}" for k, v in sorted(counts.items()))
                     print(f"{fart.artifact_id}\t{fsummary}")
                 return 0
             if args.action == "field-list":
@@ -2034,11 +1912,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     for fdef in defs:
                         scope = f" [{fdef.product}]" if fdef.product else ""
                         req = " required" if fdef.required else ""
-                        opts = (
-                            f" options={','.join(fdef.options)}"
-                            if fdef.options
-                            else ""
-                        )
+                        opts = f" options={','.join(fdef.options)}" if fdef.options else ""
                         print(
                             f"{fdef.key}{scope}\t{fdef.field_type}{req}"
                             f"{opts}\t{fdef.label or fdef.description}"
@@ -2053,11 +1927,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 2
-                options = [
-                    o.strip()
-                    for o in args.field_options.split(",")
-                    if o.strip()
-                ]
+                options = [o.strip() for o in args.field_options.split(",") if o.strip()]
                 field = FieldDefinition(
                     org_id=org_id,
                     product=args.product or "",
@@ -2089,9 +1959,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 2
-                if not astore.delete_field_def(
-                    org_id, args.product or "", args.field_key
-                ):
+                if not astore.delete_field_def(org_id, args.product or "", args.field_key):
                     print(
                         f"Error: field {args.field_key!r} not found.",
                         file=sys.stderr,
@@ -2124,32 +1992,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             or os.environ.get(ENV_ARTIFACT_BACKEND, "")
             or os.environ.get(ENV_ORG_BACKEND, "")
         ).strip().lower() or "file"
-        store_arg = (
-            args.store
-            if args.store is not None
-            else os.environ.get(ENV_ARTIFACT_STORE, "")
-        )
+        store_arg = args.store if args.store is not None else os.environ.get(ENV_ARTIFACT_STORE, "")
         if not store_arg and art_backend == "postgres":
-            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
-                ENV_ORG_STORE, ""
-            )
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(ENV_ORG_STORE, "")
         store_path = (
-            store_arg
-            if art_backend == "postgres"
-            else Path(store_arg) if store_arg else None
+            store_arg if art_backend == "postgres" else Path(store_arg) if store_arg else None
         )
-        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (
-            DEFAULT_ORG_ID
-        )
+        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (DEFAULT_ORG_ID)
         try:
             astore = artifact_store_for_path(store_path, art_backend)
         except ArtifactStoreError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2
         llm = default_llm_client() if args.llm else None
-        draft = draft_prd(
-            astore, org_id, product=args.product or "", llm_client=llm
-        )
+        draft = draft_prd(astore, org_id, product=args.product or "", llm_client=llm)
         if args.out:
             Path(args.out).write_text(draft.markdown, encoding="utf-8")
             print(
@@ -2170,23 +2026,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             or os.environ.get(ENV_ARTIFACT_BACKEND, "")
             or os.environ.get(ENV_ORG_BACKEND, "")
         ).strip().lower() or "file"
-        store_arg = (
-            args.store
-            if args.store is not None
-            else os.environ.get(ENV_ARTIFACT_STORE, "")
-        )
+        store_arg = args.store if args.store is not None else os.environ.get(ENV_ARTIFACT_STORE, "")
         if not store_arg and art_backend == "postgres":
-            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
-                ENV_ORG_STORE, ""
-            )
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(ENV_ORG_STORE, "")
         store_path = (
-            store_arg
-            if art_backend == "postgres"
-            else Path(store_arg) if store_arg else None
+            store_arg if art_backend == "postgres" else Path(store_arg) if store_arg else None
         )
-        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (
-            DEFAULT_ORG_ID
-        )
+        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (DEFAULT_ORG_ID)
         try:
             astore = artifact_store_for_path(store_path, art_backend)
         except ArtifactStoreError as exc:
@@ -2222,9 +2068,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 gateway=gateway,
                 tool=tool,
                 extra_arguments=extra or None,
-                gateway_label=(
-                    gateway.endpoint if hasattr(gateway, "endpoint") else ""
-                ),
+                gateway_label=(gateway.endpoint if hasattr(gateway, "endpoint") else ""),
             )
         except (ArtifactStoreError, HandoffError) as exc:
             print(f"Error: {exc}", file=sys.stderr)
@@ -2233,8 +2077,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps(receipt.model_dump(mode="json"), indent=2))
         else:
             print(
-                f"{receipt.artifact_id}\t{receipt.status}\t"
-                f"{receipt.tool}\ttrace={receipt.trace_id}"
+                f"{receipt.artifact_id}\t{receipt.status}\t{receipt.tool}\ttrace={receipt.trace_id}"
             )
             if receipt.detail:
                 print(f"  {receipt.detail}")
@@ -2246,23 +2089,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             or os.environ.get(ENV_ARTIFACT_BACKEND, "")
             or os.environ.get(ENV_ORG_BACKEND, "")
         ).strip().lower() or "file"
-        store_arg = (
-            args.store
-            if args.store is not None
-            else os.environ.get(ENV_ARTIFACT_STORE, "")
-        )
+        store_arg = args.store if args.store is not None else os.environ.get(ENV_ARTIFACT_STORE, "")
         if not store_arg and art_backend == "postgres":
-            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
-                ENV_ORG_STORE, ""
-            )
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(ENV_ORG_STORE, "")
         store_path = (
-            store_arg
-            if art_backend == "postgres"
-            else Path(store_arg) if store_arg else None
+            store_arg if art_backend == "postgres" else Path(store_arg) if store_arg else None
         )
-        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (
-            DEFAULT_ORG_ID
-        )
+        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (DEFAULT_ORG_ID)
         try:
             astore = artifact_store_for_path(store_path, art_backend)
         except ArtifactStoreError as exc:
@@ -2274,17 +2107,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         print(f"{view.org_id}\titems={len(view.items)}\t{view.counts}")
         for ritem in view.items:
-            rel = (
-                f" -> {ritem.release_title}"
-                if ritem.release_title
-                else ""
-            )
+            rel = f" -> {ritem.release_title}" if ritem.release_title else ""
             reqs = ", ".join(r.title for r in ritem.requirements)
-            score_txt = (
-                f"score={ritem.score}"
-                if ritem.score is not None
-                else "unscored"
-            )
+            score_txt = f"score={ritem.score}" if ritem.score is not None else "unscored"
             print(
                 f"  [{ritem.horizon}] {ritem.artifact_id}\t{ritem.title}"
                 f"{rel}\t{score_txt}\tverified={ritem.verified_links}/"
@@ -2300,23 +2125,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             or os.environ.get(ENV_ARTIFACT_BACKEND, "")
             or os.environ.get(ENV_ORG_BACKEND, "")
         ).strip().lower() or "file"
-        store_arg = (
-            args.store
-            if args.store is not None
-            else os.environ.get(ENV_ARTIFACT_STORE, "")
-        )
+        store_arg = args.store if args.store is not None else os.environ.get(ENV_ARTIFACT_STORE, "")
         if not store_arg and art_backend == "postgres":
-            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
-                ENV_ORG_STORE, ""
-            )
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(ENV_ORG_STORE, "")
         store_path = (
-            store_arg
-            if art_backend == "postgres"
-            else Path(store_arg) if store_arg else None
+            store_arg if art_backend == "postgres" else Path(store_arg) if store_arg else None
         )
-        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (
-            DEFAULT_ORG_ID
-        )
+        org_id = args.org_id or os.environ.get("PMCURSOR_ORG_ID", "") or (DEFAULT_ORG_ID)
         try:
             astore = artifact_store_for_path(store_path, art_backend)
         except ArtifactStoreError as exc:
@@ -2326,9 +2141,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json:
             print(json.dumps(ostat.model_dump(mode="json"), indent=2))
             return 0
-        print(
-            f"{ostat.org_id}\t{ostat.complete}/{ostat.total} steps"
-        )
+        print(f"{ostat.org_id}\t{ostat.complete}/{ostat.total} steps")
         for step in ostat.steps:
             mark = "x" if step.done else " "
             detail = f"\t{step.detail}" if step.detail else ""
@@ -2344,19 +2157,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             or os.environ.get(ENV_ARTIFACT_BACKEND, "")
             or os.environ.get(ENV_ORG_BACKEND, "")
         ).strip().lower() or "file"
-        store_arg = (
-            args.store
-            if args.store is not None
-            else os.environ.get(ENV_ARTIFACT_STORE, "")
-        )
+        store_arg = args.store if args.store is not None else os.environ.get(ENV_ARTIFACT_STORE, "")
         if not store_arg and art_backend == "postgres":
-            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(
-                ENV_ORG_STORE, ""
-            )
+            store_arg = os.environ.get(ENV_PG_DSN, "") or os.environ.get(ENV_ORG_STORE, "")
         store_path = (
-            store_arg
-            if art_backend == "postgres"
-            else Path(store_arg) if store_arg else None
+            store_arg if art_backend == "postgres" else Path(store_arg) if store_arg else None
         )
         try:
             astore = artifact_store_for_path(store_path, art_backend)
@@ -2399,10 +2204,133 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"  {dkey}\t{daid}")
         if dseed.onboarding is not None:
             onb = dseed.onboarding
+            print(f"onboarding: {onb.complete}/{onb.total}\tnext: {onb.next_step or 'complete'}")
+        return 0
+
+    if args.command == "bench-run":
+        repo_root = Path(args.repo_root)
+        if not repo_root.is_dir():
             print(
-                f"onboarding: {onb.complete}/{onb.total}\tnext: "
-                f"{onb.next_step or 'complete'}"
+                f"Error: repo root {repo_root} is not a directory",
+                file=sys.stderr,
             )
+            return 2
+        prd_markdown = ""
+        if args.prd_file is not None:
+            prd_path_file = Path(args.prd_file)
+            if not prd_path_file.is_file():
+                print(
+                    f"Error: PRD file {prd_path_file} not found",
+                    file=sys.stderr,
+                )
+                return 2
+            prd_markdown = prd_path_file.read_text()
+        diff_text = ""
+        if args.diff_file is not None:
+            diff_path = Path(args.diff_file)
+            if not diff_path.is_file():
+                print(
+                    f"Error: diff file {diff_path} not found",
+                    file=sys.stderr,
+                )
+                return 2
+            diff_text = diff_path.read_text()
+        telemetry_events: list[dict[str, Any]] = []
+        if args.telemetry_file is not None:
+            tel_path = Path(args.telemetry_file)
+            if not tel_path.is_file():
+                print(
+                    f"Error: telemetry file {tel_path} not found",
+                    file=sys.stderr,
+                )
+                return 2
+            try:
+                raw_tel = json.loads(tel_path.read_text())
+            except json.JSONDecodeError as exc:
+                print(f"Error: invalid telemetry JSON: {exc}", file=sys.stderr)
+                return 2
+            if not isinstance(raw_tel, list):
+                print(
+                    "Error: telemetry file must contain a JSON list",
+                    file=sys.stderr,
+                )
+                return 2
+            telemetry_events = [item for item in raw_tel if isinstance(item, dict)]
+        if not agent_available(args.agent):
+            print(
+                f"Error: agent CLI for '{args.agent}' not found on PATH "
+                f"(supported: {', '.join(bench_agent_ids())})",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            transcript = run_external_agent(
+                args.agent,
+                args.task,
+                repo_root=repo_root,
+                workdir=args.workdir,
+                timeout=args.timeout,
+                prd_markdown=prd_markdown,
+                prd_path=args.prd_path,
+                ticket_id=args.ticket_id,
+                ticket_title=args.ticket_title,
+                ticket_description=args.ticket_description,
+                provider=args.provider,
+                diff_text=diff_text,
+                telemetry_events=telemetry_events or None,
+            )
+        except (ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        bench_report = None
+        if args.score_local:
+            try:
+                bench_report = score_transcript_locally(
+                    transcript,
+                    repo_root=repo_root,
+                    prd_markdown=prd_markdown,
+                    prd_path=args.prd_path,
+                    ticket_id=args.ticket_id,
+                    ticket_title=args.ticket_title,
+                    ticket_description=args.ticket_description,
+                    provider=args.provider,
+                    diff_text=diff_text,
+                    telemetry_events=telemetry_events or None,
+                )
+            except Exception as exc:  # noqa: BLE001 — report, don't crash
+                print(f"Warning: local scoring failed: {exc}", file=sys.stderr)
+        if args.out is not None:
+            args.out.write_text(transcript.model_dump_json(indent=2))
+        if args.json:
+            bench_payload: dict[str, Any] = {"transcript": transcript.model_dump(mode="json")}
+            if bench_report is not None:
+                bench_payload["score"] = bench_report.model_dump(mode="json")
+            print(json.dumps(bench_payload, indent=2))
+            return 0
+        print(f"agent: {transcript.agent}")
+        print(f"task:  {transcript.task_id}")
+        print(f"calls: {len(transcript.calls)}")
+        for call in transcript.calls:
+            call_flag = "ERROR" if call.is_error else "ok"
+            print(f"  [{call_flag}] {call.tool}")
+        print(f"latency_ms: {transcript.latency_ms}")
+        if transcript.cost_usd is not None:
+            print(f"cost_usd: {transcript.cost_usd:.4f}")
+        print("final_answer:")
+        print(transcript.final_answer)
+        if bench_report is not None and bench_report.scores:
+            bench_score = bench_report.scores[0]
+            print(
+                f"score: {bench_score.score}/100 "
+                f"(coverage {bench_score.tool_coverage:.0%}, "
+                f"validity {bench_score.call_validity:.0%}, "
+                f"verdict {bench_score.verdict_match:.0%}, "
+                f"efficiency {bench_score.efficiency:.0%})"
+            )
+            for note in bench_score.notes:
+                print(f"  note: {note}")
+        else:
+            print("Submit via POST /v1/bench/agents/score or rerun with --score-local.")
         return 0
 
     return 2

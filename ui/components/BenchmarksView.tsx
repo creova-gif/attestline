@@ -332,7 +332,7 @@ export default function BenchmarksView({
           Score any agent that drives the PMCursor tool surface
         </div>
         <div className="ver-sub">
-          Six deterministic tasks covering six of the eight MCP tools.
+          Seven deterministic tasks covering seven of the eight MCP tools.
           Ground truth is recomputed server-side from the same engines the
           tools wrap; each transcript is scored on tool coverage, call
           validity, verdict match, and efficiency. External agents submit
