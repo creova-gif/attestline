@@ -722,6 +722,7 @@ def build_agent_leaderboard(
                 best_task=best.task_id,
                 worst_task=worst.task_id,
                 total_runs=runs.get(agent, 0),
+                task_scores={s.task_id: s.score for s in scores},
             )
         )
     rows.sort(key=lambda r: (-r.mean_score, r.agent))

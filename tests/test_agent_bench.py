@@ -370,9 +370,11 @@ def test_leaderboard_latest_score_wins_and_ranks() -> None:
     assert codex.best_task == "task-a"
     assert codex.worst_task == "task-b"
     assert codex.total_runs == 3
+    assert codex.task_scores == {"task-a": 90, "task-b": 60}
     claude = rows[0]
     assert claude.mean_score == 80.0
     assert claude.tasks_covered == 1
+    assert claude.task_scores == {"task-b": 80}
 
 
 def test_leaderboard_empty() -> None:

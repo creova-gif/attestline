@@ -880,6 +880,7 @@ export interface AgentLeaderboardRow {
   best_task: string;
   worst_task: string;
   total_runs: number;
+  task_scores: Record<string, number>;
 }
 
 export interface AgentLeaderboardResponse {
