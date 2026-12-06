@@ -436,3 +436,52 @@ def test_bench_leaderboard_cli_requires_token(
     rc = main(["bench-leaderboard", "--api-token", ""])
     assert rc == 2
     assert "PMCURSOR_API_TOKEN" in capsys.readouterr().err
+
+
+def test_bench_run_runs_requires_all_tasks(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import pmcursor.cli as cli_mod
+
+    monkeypatch.setattr(cli_mod, "agent_available", lambda _a: True)
+    rc = main(
+        [
+            "bench-run",
+            "--agent",
+            "codex",
+            "--task",
+            "repo-index-report",
+            "--repo-root",
+            str(tmp_path),
+            "--runs",
+            "3",
+        ]
+    )
+    assert rc == 2
+    assert "--all-tasks" in capsys.readouterr().err
+
+
+def test_bench_run_runs_must_be_positive(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import pmcursor.cli as cli_mod
+
+    monkeypatch.setattr(cli_mod, "agent_available", lambda _a: True)
+    rc = main(
+        [
+            "bench-run",
+            "--agent",
+            "codex",
+            "--all-tasks",
+            "--repo-root",
+            str(tmp_path),
+            "--runs",
+            "0",
+        ]
+    )
+    assert rc == 2
+    assert ">= 1" in capsys.readouterr().err

@@ -1397,6 +1397,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Emit the transcript (and score, with --score-local) as JSON",
     )
+    bench_run_parser.add_argument(
+        "--runs",
+        type=int,
+        default=1,
+        metavar="N",
+        help=(
+            "Repeat each task N times and report mean/spread per task "
+            "(requires --all-tasks; default: 1)"
+        ),
+    )
 
     bench_leaderboard_parser = subparsers.add_parser(
         "bench-leaderboard",

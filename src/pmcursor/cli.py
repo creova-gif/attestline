@@ -2276,6 +2276,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
+        if args.runs < 1:
+            print("Error: --runs must be >= 1", file=sys.stderr)
+            return 2
+        if args.runs > 1 and not args.all_tasks:
+            print("Error: --runs requires --all-tasks", file=sys.stderr)
+            return 2
 
         # Index once for the whole batch when scoring locally.
         shared_repo_map: RepoMap | None = None
@@ -2299,10 +2305,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             "telemetry_events": telemetry_events or None,
         }
         transcripts: list[AgentTranscript] = []
-        task_scores: list[tuple[str, int | None]] = []
+        scored_runs: list[tuple[str, int]] = []
+        failed_counts: dict[str, int] = {}
         reports: list[AgentBenchReport] = []
         had_error = False
-        for task_id in task_ids:
+        run_plan = [(tid, r) for tid in task_ids for r in range(args.runs)]
+        for task_id, run_idx in run_plan:
+            run_label = f"{task_id} (run {run_idx + 1}/{args.runs})" if args.runs > 1 else task_id
             try:
                 transcript = run_external_agent(
                     args.agent,
@@ -2317,8 +2326,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 RuntimeError,
                 subprocess.TimeoutExpired,
             ) as exc:
-                print(f"=== {task_id}: ERROR {exc}", file=sys.stderr)
-                task_scores.append((task_id, None))
+                print(f"=== {run_label}: ERROR {exc}", file=sys.stderr)
+                failed_counts[task_id] = failed_counts.get(task_id, 0) + 1
                 had_error = True
                 continue
             transcripts.append(transcript)
@@ -2379,9 +2388,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                         server_report.scores[0] if server_report and server_report.scores else None
                     )
                 )
-                task_scores.append((task_id, bench_score.score if bench_score else None))
+                if bench_score is not None:
+                    scored_runs.append((task_id, bench_score.score))
                 print(
-                    f"=== {task_id}: {len(transcript.calls)} call(s), "
+                    f"=== {run_label}: {len(transcript.calls)} call(s), "
                     f"score {bench_score.score if bench_score else '—'}/100"
                 )
                 continue
@@ -2430,6 +2440,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 json.dumps(
                     {
                         "agent": args.agent,
+                        "runs_per_task": args.runs,
                         "transcripts": [t.model_dump(mode="json") for t in transcripts],
                         "scores": [
                             {
@@ -2447,6 +2458,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 json.dumps(
                     {
                         "agent": args.agent,
+                        "runs_per_task": args.runs,
                         "transcripts": [t.model_dump(mode="json") for t in transcripts],
                         "scores": [
                             {
@@ -2461,15 +2473,32 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             return 0 if not had_error else 1
         print("\nLeaderboard:")
-        ranked_scores = [(tid, sc) for tid, sc in task_scores if sc is not None]
-        for tid, sc in sorted(ranked_scores, key=lambda kv: (-(kv[1] or 0), kv[0])):
-            print(f"  {sc:>3}/100  {tid}")
-        for tid, missing_sc in task_scores:
-            if missing_sc is None:
-                print(f"    n/a    {tid} (no score)")
-        if ranked_scores:
-            avg = sum(sc for _, sc in ranked_scores) / len(ranked_scores)
-            print(f"  mean: {avg:.1f}/100 across {len(ranked_scores)} scored task(s)")
+        task_stats: list[tuple[str, float | None, int, int, int, int]] = []
+        for tid in task_ids:
+            vals = [sc for t, sc in scored_runs if t == tid]
+            failed = failed_counts.get(tid, 0)
+            if vals:
+                task_stats.append(
+                    (tid, sum(vals) / len(vals), min(vals), max(vals), len(vals), failed)
+                )
+            else:
+                task_stats.append((tid, None, 0, 0, 0, failed))
+        scored_stats = [t for t in task_stats if t[1] is not None]
+        for tid, mean, lo, hi, n_scored, n_failed in sorted(
+            task_stats, key=lambda t: (-(t[1] if t[1] is not None else -1.0), t[0])
+        ):
+            if mean is None:
+                print(f"    n/a    {tid} ({n_failed} failed run(s), no score)")
+            elif args.runs > 1:
+                print(
+                    f"  {mean:>5.1f}/100  {tid}  "
+                    f"({n_scored} run(s), spread {lo}–{hi}, {n_failed} failed)"
+                )
+            else:
+                print(f"  {mean:>5.1f}/100  {tid}")
+        if scored_stats:
+            avg = sum(t[1] or 0.0 for t in scored_stats) / len(scored_stats)
+            print(f"  mean: {avg:.1f}/100 across {len(scored_stats)} scored task(s)")
         return 0 if not had_error else 1
 
     if args.command == "bench-leaderboard":
