@@ -44,6 +44,23 @@ const EMPTY_EXT_FORM: ExtForm = {
   inputsJson: "",
 };
 
+function taskWinners(
+  rows: { agent: string; task_scores: Record<string, number> }[],
+): { task: string; agent: string; score: number }[] {
+  const best = new Map<string, { agent: string; score: number }>();
+  for (const row of rows) {
+    for (const [task, score] of Object.entries(row.task_scores ?? {})) {
+      const cur = best.get(task);
+      if (!cur || score > cur.score || (score === cur.score && row.agent < cur.agent)) {
+        best.set(task, { agent: row.agent, score });
+      }
+    }
+  }
+  return [...best.entries()]
+    .map(([task, v]) => ({ task, ...v }))
+    .sort((a, b) => a.task.localeCompare(b.task));
+}
+
 function parseTaskInputs(raw: string): {
   diff_text: string;
   telemetry_events: Record<string, unknown>[];
@@ -508,6 +525,17 @@ export default function BenchmarksView({
                 </span>
               </div>
             ))}
+            {taskWinners(leaderboard.rows).length > 0 ? (
+              <div className="ab-history-row mono">
+                <span className="ab-history-task">best per task</span>
+                <span className="ab-history-scores">
+                  {taskWinners(leaderboard.rows)
+                    .map((w) => `${w.task}: ${w.agent} ${w.score}`)
+                    .join(" · ")}
+                </span>
+                <span className="ab-history-meta">latest score wins</span>
+              </div>
+            ) : null}
           </div>
         ) : null}
         {history && history.configured && history.entries.length > 0 ? (

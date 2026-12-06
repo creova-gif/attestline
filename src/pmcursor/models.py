@@ -364,6 +364,7 @@ class AgentLeaderboardRow(BaseModel):
     best_task: str = ""
     worst_task: str = ""
     total_runs: int = Field(ge=0)
+    task_scores: dict[str, int] = Field(default_factory=dict)
 
 
 class AgentLeaderboardResponse(BaseModel):
