@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from textwrap import dedent
 
-from pmcursor.drift import check_spec_drift
-from pmcursor.indexer import index_repository
+from attestline.drift import check_spec_drift
+from attestline.indexer import index_repository
 
 
 def test_prisma_model_extraction(tmp_path: Path) -> None:

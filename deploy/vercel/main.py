@@ -1,6 +1,6 @@
-"""Vercel entrypoint — exposes the PMCursor FastAPI app.
+"""Vercel entrypoint — exposes the Attestline FastAPI app.
 
-Installed via the pinned pmcursor package; env config (PMCURSOR_*)
+Installed via the pinned attestline package; env config (ATTESTLINE_*)
 is read at app construction on each cold start.
 """
 

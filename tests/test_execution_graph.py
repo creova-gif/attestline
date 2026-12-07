@@ -5,9 +5,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import Artifact, EvidenceLink
-from pmcursor.execution_graph import build_execution_graph
-from pmcursor.models import (
+from attestline.artifacts import Artifact, EvidenceLink
+from attestline.execution_graph import build_execution_graph
+from attestline.models import (
     ADRContract,
     DriftFinding,
     DriftReport,
@@ -167,8 +167,7 @@ def test_execution_graph_endpoint(tmp_path: Path) -> None:
     repo_root = tmp_path / "repo"
     (repo_root / "app").mkdir(parents=True)
     (repo_root / "app" / "models.py").write_text(
-        "from pydantic import BaseModel\n\n"
-        "class Order(BaseModel):\n    order_id: str\n",
+        "from pydantic import BaseModel\n\nclass Order(BaseModel):\n    order_id: str\n",
         encoding="utf-8",
     )
     app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)

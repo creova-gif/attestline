@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "pmcursor": {
+    "attestline": {
       "command": "python3",
-      "args": ["-m", "pmcursor.cli", "mcp"],
+      "args": ["-m", "attestline.cli", "mcp"],
       "env": {
         "PYTHONPATH": "src"
       }

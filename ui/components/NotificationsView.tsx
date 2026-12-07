@@ -5,7 +5,7 @@ import { getAuditLog, getAuditRuns } from "@/lib/api";
 import type { AuditEvent, AuditRunRecord, DriftReport, RepoMap } from "@/lib/types";
 import type { View } from "@/components/Workspace";
 
-const DISMISS_KEY = "pmcursor:notifications-dismissed";
+const DISMISS_KEY = "attestline:notifications-dismissed";
 
 function loadJson<T>(key: string, fallback: T): T {
   try {

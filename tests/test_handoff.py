@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     Artifact,
     ArtifactStore,
     ArtifactStoreError,
@@ -19,12 +19,12 @@ from pmcursor.artifacts import (
     FileArtifactStore,
     SQLiteArtifactStore,
 )
-from pmcursor.handoff import (
+from attestline.handoff import (
     HandoffError,
     build_task_arguments,
     handoff_requirement,
 )
-from pmcursor.tenancy import OrgRegistry
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -40,12 +40,8 @@ class FakeGateway:
         )
         self.calls: list[dict[str, Any]] = []
 
-    def call_tool(
-        self, name: str, arguments: dict[str, Any], trace_id: str
-    ) -> dict[str, Any]:
-        self.calls.append(
-            {"name": name, "arguments": arguments, "trace_id": trace_id}
-        )
+    def call_tool(self, name: str, arguments: dict[str, Any], trace_id: str) -> dict[str, Any]:
+        self.calls.append({"name": name, "arguments": arguments, "trace_id": trace_id})
         if isinstance(self.response, Exception):
             raise self.response
         return self.response
@@ -67,16 +63,18 @@ def store(request: Any, tmp_path: Path) -> ArtifactStore:
 
 def _req(store: ArtifactStore, org: str = "acme", title: str = "req") -> Artifact:
     art = store.create_artifact(
-        org, "requirement", title, product="web", body="do the thing",
+        org,
+        "requirement",
+        title,
+        product="web",
+        body="do the thing",
         attrs={"reach": 100, "impact": 2, "confidence": 0.5, "effort": 1},
         created_by="t",
     )
     store.add_link(
         org,
         art.artifact_id,
-        EvidenceLink(
-            kind="contract", ref="src/x.py:10", verified_at="2026-01-01T00:00:00Z"
-        ),
+        EvidenceLink(kind="contract", ref="src/x.py:10", verified_at="2026-01-01T00:00:00Z"),
     )
     return art
 
@@ -85,8 +83,11 @@ def test_handoff_dispatched_stamps_receipt(store: ArtifactStore) -> None:
     art = _req(store)
     gw = FakeGateway()
     receipt = handoff_requirement(
-        store, "acme", art.artifact_id,
-        gateway=gw, tool="tasks__create_task",
+        store,
+        "acme",
+        art.artifact_id,
+        gateway=gw,
+        tool="tasks__create_task",
     )
     assert receipt.status == "dispatched"
     assert receipt.trace_id and len(receipt.trace_id) == 32
@@ -108,8 +109,7 @@ def test_handoff_dispatched_stamps_receipt(store: ArtifactStore) -> None:
     assert task["evidence"][0]["verified_at"] == "2026-01-01T00:00:00Z"
     assert call["trace_id"] == receipt.trace_id
     assert any(
-        l.kind == "external" and l.ref == f"keelway:{receipt.trace_id}"
-        for l in updated.links
+        l.kind == "external" and l.ref == f"keelway:{receipt.trace_id}" for l in updated.links
     )
 
 
@@ -185,8 +185,11 @@ def test_handoff_rejects_non_requirement(store: ArtifactStore) -> None:
     art = store.create_artifact("acme", "source", "feedback", created_by="t")
     with pytest.raises(ArtifactStoreError, match="not requirement"):
         handoff_requirement(
-            store, "acme", art.artifact_id,
-            gateway=FakeGateway(), tool="tasks__create_task",
+            store,
+            "acme",
+            art.artifact_id,
+            gateway=FakeGateway(),
+            tool="tasks__create_task",
         )
 
 
@@ -194,16 +197,22 @@ def test_handoff_rejects_missing_tool(store: ArtifactStore) -> None:
     art = _req(store)
     with pytest.raises(HandoffError, match="no keelway tool"):
         handoff_requirement(
-            store, "acme", art.artifact_id,
-            gateway=FakeGateway(), tool="  ",
+            store,
+            "acme",
+            art.artifact_id,
+            gateway=FakeGateway(),
+            tool="  ",
         )
 
 
 def test_handoff_missing_artifact(store: ArtifactStore) -> None:
     with pytest.raises(ArtifactStoreError, match="not found"):
         handoff_requirement(
-            store, "acme", "REQ-ghost",
-            gateway=FakeGateway(), tool="tasks__create_task",
+            store,
+            "acme",
+            "REQ-ghost",
+            gateway=FakeGateway(),
+            tool="tasks__create_task",
         )
 
 
@@ -248,9 +257,7 @@ def test_api_handoff(tmp_path: Path) -> None:
     assert body["tool"] == "tasks__create_task"
 
     # artifact now carries the handoff stamp + receipt link
-    got = client.get(
-        f"/v1/artifacts/{art.artifact_id}?org_id=acme", headers=ADMIN
-    )
+    got = client.get(f"/v1/artifacts/{art.artifact_id}?org_id=acme", headers=ADMIN)
     assert got.status_code == 200
     view = got.json()
     assert view["attrs"]["handoff"]["status"] == "dispatched"
@@ -262,8 +269,8 @@ def test_api_handoff_unconfigured(tmp_path: Path) -> None:
     art = _req(store)
     client = _api_client(OrgRegistry(tmp_path / "orgs.json"), store, None)
     # keelway_gateway=None → falls back to env; ensure env is clean
-    old_url = os.environ.pop("PMCURSOR_KEELWAY_URL", None)
-    old_tok = os.environ.pop("PMCURSOR_KEELWAY_TOKEN", None)
+    old_url = os.environ.pop("ATTESTLINE_KEELWAY_URL", None)
+    old_tok = os.environ.pop("ATTESTLINE_KEELWAY_TOKEN", None)
     try:
         resp = client.post(
             f"/v1/artifacts/{art.artifact_id}/handoff?org_id=acme",
@@ -272,9 +279,9 @@ def test_api_handoff_unconfigured(tmp_path: Path) -> None:
         )
     finally:
         if old_url is not None:
-            os.environ["PMCURSOR_KEELWAY_URL"] = old_url
+            os.environ["ATTESTLINE_KEELWAY_URL"] = old_url
         if old_tok is not None:
-            os.environ["PMCURSOR_KEELWAY_TOKEN"] = old_tok
+            os.environ["ATTESTLINE_KEELWAY_TOKEN"] = old_tok
     assert resp.status_code == 503
     assert "not configured" in resp.json()["detail"]
 
@@ -282,9 +289,7 @@ def test_api_handoff_unconfigured(tmp_path: Path) -> None:
 def test_api_handoff_wrong_kind(tmp_path: Path) -> None:
     store = FileArtifactStore(tmp_path / "artifacts.json")
     art = store.create_artifact("acme", "source", "fb", created_by="t")
-    client = _api_client(
-        OrgRegistry(tmp_path / "orgs.json"), store, FakeGateway()
-    )
+    client = _api_client(OrgRegistry(tmp_path / "orgs.json"), store, FakeGateway())
     resp = client.post(
         f"/v1/artifacts/{art.artifact_id}/handoff?org_id=acme",
         json={"tool": "tasks__create_task"},
@@ -297,9 +302,7 @@ def test_api_handoff_wrong_kind(tmp_path: Path) -> None:
 def test_api_handoff_requires_auth(tmp_path: Path) -> None:
     store = FileArtifactStore(tmp_path / "artifacts.json")
     art = _req(store)
-    client = _api_client(
-        OrgRegistry(tmp_path / "orgs.json"), store, FakeGateway()
-    )
+    client = _api_client(OrgRegistry(tmp_path / "orgs.json"), store, FakeGateway())
     resp = client.post(
         f"/v1/artifacts/{art.artifact_id}/handoff?org_id=acme",
         json={"tool": "tasks__create_task"},
@@ -307,13 +310,11 @@ def test_api_handoff_requires_auth(tmp_path: Path) -> None:
     assert resp.status_code == 401
 
 
-def test_http_gateway_request_shape(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_http_gateway_request_shape(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """HttpKeelwayGateway emits a well-formed MCP tools/call envelope."""
     import urllib.request
 
-    from pmcursor.handoff import HttpKeelwayGateway
+    from attestline.handoff import HttpKeelwayGateway
 
     captured: dict[str, Any] = {}
 
@@ -325,9 +326,7 @@ def test_http_gateway_request_shape(
             return None
 
         def read(self, n: int = -1) -> bytes:
-            return json.dumps(
-                {"jsonrpc": "2.0", "id": "x", "result": {"ok": True}}
-            ).encode()
+            return json.dumps({"jsonrpc": "2.0", "id": "x", "result": {"ok": True}}).encode()
 
     def fake_urlopen(req: urllib.request.Request, timeout: float = 0) -> _Resp:
         captured["url"] = req.full_url

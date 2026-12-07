@@ -16,7 +16,7 @@ from api import (
     verify_linear_signature,
 )
 from api.server import create_app
-from pmcursor.tickets import TicketSyncReport
+from attestline.tickets import TicketSyncReport
 
 
 def _create_sample_repo(base: Path) -> Path:
@@ -261,7 +261,7 @@ def test_jira_webhook_bearer_fallback_when_secret_unset(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_JIRA_WEBHOOK_SECRET", raising=False)
+    monkeypatch.delenv("ATTESTLINE_JIRA_WEBHOOK_SECRET", raising=False)
     repo_root = _create_sample_repo(tmp_path)
     app = create_app(api_token="jira-bearer-token", allowed_workspace_root=tmp_path)
     client = TestClient(app)

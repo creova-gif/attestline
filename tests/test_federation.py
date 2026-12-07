@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from pmcursor.cli import main
-from pmcursor.drift import check_spec_drift
-from pmcursor.federation import index_federated_repos, merge_repo_maps
-from pmcursor.models import (
+from attestline.cli import main
+from attestline.drift import check_spec_drift
+from attestline.federation import index_federated_repos, merge_repo_maps
+from attestline.models import (
     ADRContract,
     FieldContract,
     ModelContract,

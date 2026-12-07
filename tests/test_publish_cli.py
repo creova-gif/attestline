@@ -5,10 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from pmcursor.cli import main
+from attestline.cli import main
 
 
-def test_publish_cli_github_dry_run_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_publish_cli_github_dry_run_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     body_file = tmp_path / "comment.md"
     body_file.write_text("PR impact looks clean.", encoding="utf-8")
 
@@ -18,7 +20,7 @@ def test_publish_cli_github_dry_run_json(tmp_path: Path, capsys: pytest.CaptureF
             "--provider",
             "github",
             "--target",
-            "acme/pmcursor#42",
+            "acme/attestline#42",
             "--body-file",
             str(body_file),
             "--dry-run",
@@ -29,10 +31,10 @@ def test_publish_cli_github_dry_run_json(tmp_path: Path, capsys: pytest.CaptureF
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["provider"] == "github"
-    assert payload["target_id"] == "acme/pmcursor#42"
+    assert payload["target_id"] == "acme/attestline#42"
     assert payload["dry_run"] is True
     assert payload["status_code"] == 0
-    assert payload["url"] == "https://api.github.com/repos/acme/pmcursor/issues/42/comments"
+    assert payload["url"] == "https://api.github.com/repos/acme/attestline/issues/42/comments"
     assert payload["body_preview"] == "PR impact looks clean."
 
 
@@ -91,7 +93,7 @@ def test_publish_cli_jira_dry_run_with_flag_and_env(
     assert payload["target_id"] == "PM-7"
     assert payload["url"] == "https://jira.example.com/rest/api/2/issue/PM-7/comment"
 
-    monkeypatch.setenv("PMCURSOR_JIRA_BASE_URL", "https://env-jira.example.com")
+    monkeypatch.setenv("ATTESTLINE_JIRA_BASE_URL", "https://env-jira.example.com")
     code_env = main(
         [
             "publish",
@@ -161,7 +163,7 @@ def test_publish_cli_missing_jira_base_url_returns_2(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_JIRA_BASE_URL", raising=False)
+    monkeypatch.delenv("ATTESTLINE_JIRA_BASE_URL", raising=False)
     body_file = tmp_path / "jira.md"
     body_file.write_text("hello", encoding="utf-8")
 

@@ -1,0 +1,9 @@
+{
+  "python_version": "3.11.7",
+  "server_extra_available": true,
+  "plugin_valid": true,
+  "api_token_configured": false,
+  "github_webhook_secret_configured": false,
+  "linear_webhook_secret_configured": false,
+  "jira_webhook_secret_configured": false
+}

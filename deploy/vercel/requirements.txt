@@ -1,1 +1,1 @@
-pmcursor[server,postgres] @ git+https://github.com/creova-gif/pmcursor.git@main
+attestline[server,postgres] @ git+https://github.com/creova-gif/attestline.git@main

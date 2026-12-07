@@ -16,7 +16,7 @@ treat as table stakes for a "workspace," not a "document store."
 
 ## Decision
 
-`src/pmcursor/fields.py` adds field definitions scoped to
+`src/attestline/fields.py` adds field definitions scoped to
 `(org_id, product, key)`:
 
 - **Types**: `string`, `number` (bool explicitly rejected — it is an
@@ -47,7 +47,7 @@ API surface: `GET /v1/fields` (any org credential), `PUT /v1/fields/{key}`
 and `DELETE /v1/fields/{key}` (`product`/`org_id` query params) gated by
 `_require_org_admin` — definitions change what every subsequent write
 must satisfy, so they are org-admin operations like key issuance.
-CLI: `pmcursor artifacts field-list|field-set|field-delete` reusing the
+CLI: `attestline artifacts field-list|field-set|field-delete` reusing the
 artifact store resolution (`--store`/`--backend`/`--org-id`).
 
 ## Consequences

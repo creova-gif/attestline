@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pmcursor.checklists import generate_edge_case_checklist
-from pmcursor.indexer import index_repository
+from attestline.checklists import generate_edge_case_checklist
+from attestline.indexer import index_repository
 
 
 def _write_sample_repo(tmp_path: Path) -> Path:
@@ -111,10 +111,8 @@ def test_checklist_markdown_renders_valid_checkbox_lines_with_citations(
 
     checklist = generate_edge_case_checklist(repo_map, repo_root=repo_root)
 
-    assert checklist.markdown.startswith("## PMCursor Edge-Case Checklist\n")
-    checkbox_lines = [
-        line for line in checklist.markdown.splitlines() if line.startswith("- [ ] ")
-    ]
+    assert checklist.markdown.startswith("## Attestline Edge-Case Checklist\n")
+    checkbox_lines = [line for line in checklist.markdown.splitlines() if line.startswith("- [ ] ")]
     assert len(checkbox_lines) == checklist.total_items
     for item, line in zip(checklist.items, checkbox_lines, strict=True):
         assert f"**[{item.priority}]**" in line

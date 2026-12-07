@@ -48,12 +48,12 @@ self-serve, Enterprise custom via sales — was made and is now encoded.
 - **Plan quotas become real entitlements — only when billing is
   configured.** Effective quota = explicit org `monthly_request_quota`
   if > 0, else the plan's quota (community 10k, team 100k, enterprise
-  unlimited), gated on `PMCURSOR_STRIPE_SECRET_KEY` being set so
+  unlimited), gated on `ATTESTLINE_STRIPE_SECRET_KEY` being set so
   self-hosted deployments without Stripe keep explicit-quota-only
   enforcement. `_enforce_quota_for_org` applies the plan quota through
   the same 429 + `quota_exceeded` audit path.
 - **Fail closed, fail honest.** Every billing write path returns 503
-  until `PMCURSOR_STRIPE_*` env is configured; webhook signature
+  until `ATTESTLINE_STRIPE_*` env is configured; webhook signature
   verification (HMAC-SHA256, 300s tolerance) is unchanged; portal/
   cancel/resume return 409 when the org has no Stripe linkage.
 - **UI.** Workspace gains a **Billing** view under Account: plan cards
@@ -66,12 +66,12 @@ self-serve, Enterprise custom via sales — was made and is now encoded.
 - The full commercial loop is now code-complete: register org → use
   community → upgrade via Checkout → webhook confirms → plan quota
   enforced → cancel at period end → webhook downgrades.
-- Deployment requires three env vars (`PMCURSOR_STRIPE_SECRET_KEY`,
-  `PMCURSOR_STRIPE_WEBHOOK_SECRET`, `PMCURSOR_STRIPE_PRICE_TEAM`) plus
+- Deployment requires three env vars (`ATTESTLINE_STRIPE_SECRET_KEY`,
+  `ATTESTLINE_STRIPE_WEBHOOK_SECRET`, `ATTESTLINE_STRIPE_PRICE_TEAM`) plus
   a Stripe webhook subscription and a $29/mo recurring Price — all
   documented in `docs/DEPLOYMENT.md` §6.
 - `past_due` keeps the plan (dunning grace); a subscription that never
   recovers transitions to `unpaid`/`canceled` and downgrades — Stripe
-  remains the source of truth for billing state, pmcursor mirrors it.
-- No card data ever touches pmcursor — Checkout and the portal are
+  remains the source of truth for billing state, attestline mirrors it.
+- No card data ever touches attestline — Checkout and the portal are
   Stripe-hosted (SAQ A scope).

@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
+Non-trivial design choices for Attestline are recorded here per `AGENTS.md`. Use
 `000-template.md` for new entries and number them sequentially.
 
 | ADR | Decision |
@@ -17,7 +17,7 @@ Non-trivial design choices for PMCursor are recorded here per `AGENTS.md`. Use
 | [010](010-per-org-workspace-roots.md) | Per-org workspace roots — least-privilege repo access for org keys |
 | [011](011-sqlite-org-registry-backend.md) | SQLite org-registry backend for multi-writer deployments |
 | [012](012-org-registry-backend-migration.md) | Org-registry backend migration preserving key hashes |
-| [013](013-ui-design-token-adoption.md) | UI design-token adoption (PMCursor brand) |
+| [013](013-ui-design-token-adoption.md) | UI design-token adoption (Attestline brand) |
 | [014](014-persisted-audit-log.md) | Persisted audit log store and org-scoped /v1/audit-log |
 | [015](015-org-admin-api.md) | Admin-gated org management API (/v1/orgs*) |
 | [016](016-org-key-roles.md) | Roles on org API keys (admin / member) |

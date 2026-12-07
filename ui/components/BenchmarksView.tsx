@@ -356,7 +356,7 @@ export default function BenchmarksView({
       <div className="ab-block">
         <div className="ver-eyebrow mono">Agent benchmark</div>
         <div className="ver-title" style={{ fontSize: 15 }}>
-          Score any agent that drives the PMCursor tool surface
+          Score any agent that drives the Attestline tool surface
         </div>
         <div className="ver-sub">
           Eight deterministic tasks covering all eight MCP tools. The
@@ -456,7 +456,7 @@ export default function BenchmarksView({
                       className="dec-input dec-textarea mono"
                       rows={7}
                       placeholder={
-                        '{"calls":[{"tool":"pmcursor_drift","arguments":{"repo_root":".","prd_markdown":"..."}}],"final_answer":"...","latency_ms":1234,"cost_usd":0.01}'
+                        '{"calls":[{"tool":"attestline_drift","arguments":{"repo_root":".","prd_markdown":"..."}}],"final_answer":"...","latency_ms":1234,"cost_usd":0.01}'
                       }
                       value={(extForms[t.id] ?? EMPTY_EXT_FORM).transcriptJson}
                       onChange={(e) =>

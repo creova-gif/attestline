@@ -6,7 +6,7 @@ Accepted — M41.
 
 ## Context
 
-The CREOVA directive expands PMCursor from a verification engine into an
+The CREOVA directive expands Attestline from a verification engine into an
 evidence-native PM workspace. The audit (`docs/product/CURRENT_STATE_AUDIT.md`)
 found the load-bearing gap: **orgs persist, but nothing a PM produces is a
 durable org-owned entity** — specs, findings and releases are computed
@@ -21,7 +21,7 @@ requirement boundary; our links keep the chain alive into implementation.
 
 ## Decision
 
-`src/pmcursor/artifacts.py` defines:
+`src/attestline/artifacts.py` defines:
 
 - **`Artifact`** — `artifact_id` (`KIND-hex`, e.g. `REQ-9f3a2b`), `org_id`,
   `kind` (source | insight | opportunity | requirement | roadmap_item |
@@ -40,15 +40,15 @@ requirement boundary; our links keep the chain alive into implementation.
   (WAL, `BEGIN IMMEDIATE`, links in a child table with `ON DELETE CASCADE`),
   `PostgresArtifactStore` (`pg_artifacts.py`, same DSN family — shares the
   org store's database in sibling tables).
-- **Selection**: `PMCURSOR_ARTIFACT_BACKEND` → falls back to
-  `PMCURSOR_ORG_BACKEND` → `file`. Enabled whenever the org registry is
+- **Selection**: `ATTESTLINE_ARTIFACT_BACKEND` → falls back to
+  `ATTESTLINE_ORG_BACKEND` → `file`. Enabled whenever the org registry is
   configured or the store env is set — artifacts ride the tenancy floor.
 - **API** (`/v1/artifacts*`): CRUD + link/unlink, org-key and `pms_` session
   bound to their own org (requested `org_id` ignored — no cross-tenant
   escape), deployment admin targets any org via body/query `org_id` or the
   `default` org. All mutations audit (`artifact_created/updated/deleted/
   linked/unlinked`); all traffic rides existing metering/quota.
-- **CLI**: `pmcursor artifacts create|list|show|update|link|unlink|delete`
+- **CLI**: `attestline artifacts create|list|show|update|link|unlink|delete`
   with `--store/--backend` matching `orgs` conventions.
 
 ## Traceability mapping (directive chain)

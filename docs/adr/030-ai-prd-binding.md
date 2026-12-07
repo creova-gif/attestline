@@ -17,7 +17,7 @@ real links; the model may only narrate.
 
 ## Decision
 
-`src/pmcursor/prd.py` `draft_prd` renders org artifacts into PRD
+`src/attestline/prd.py` `draft_prd` renders org artifacts into PRD
 markdown:
 
 - Sections per kind (insights → opportunities → requirements → roadmap
@@ -31,7 +31,7 @@ markdown:
   back to deterministic; `method` stamps which path produced the draft.
 
 Surfaces: `GET /v1/prd/draft?product=&org_id=&use_llm=` and
-`pmcursor prd draft [--product] [--llm] [--out FILE] [--json]`.
+`attestline prd draft [--product] [--llm] [--out FILE] [--json]`.
 
 ## Consequences
 

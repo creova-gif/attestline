@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from pmcursor.cli import main
-from pmcursor.models import DriftFinding, DriftReport, SpecAlignmentScore
-from pmcursor.sarif import SARIF_SCHEMA_URL, drift_report_to_sarif
+from attestline.cli import main
+from attestline.models import DriftFinding, DriftReport, SpecAlignmentScore
+from attestline.sarif import SARIF_SCHEMA_URL, drift_report_to_sarif
 
 
 def _make_alignment_score() -> SpecAlignmentScore:
@@ -83,8 +83,8 @@ def test_drift_report_to_sarif_with_findings() -> None:
 
     run = sarif["runs"][0]
     driver = run["tool"]["driver"]
-    assert driver["name"] == "PMCursor"
-    assert driver["informationUri"] == "https://github.com/creova-gif/pmcursor"
+    assert driver["name"] == "Attestline"
+    assert driver["informationUri"] == "https://github.com/creova-gif/attestline"
     assert driver["version"] == "0.5.1"
 
     rule_ids = [rule["id"] for rule in driver["rules"]]
@@ -175,5 +175,5 @@ def test_cli_drift_sarif(
     payload = json.loads(captured.out)
     assert payload["version"] == "2.1.0"
     assert payload["$schema"] == SARIF_SCHEMA_URL
-    assert payload["runs"][0]["tool"]["driver"]["name"] == "PMCursor"
+    assert payload["runs"][0]["tool"]["driver"]["name"] == "Attestline"
     assert len(payload["runs"][0]["results"]) >= 1

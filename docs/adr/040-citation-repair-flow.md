@@ -6,10 +6,10 @@ Accepted — M59.
 
 ## Context
 
-`PMCURSOR_EVIDENCE_INSPECTOR_UX.md` §4 specs the citation-repair flow as
+`ATTESTLINE_EVIDENCE_INSPECTOR_UX.md` §4 specs the citation-repair flow as
 the design audit's top coverage gap: original → proposed correction →
 evidence inspection → user approval, and never silently modify specs.
-The engine existed CLI-side (`pmcursor fix-prd`, `fix_prd_markdown`,
+The engine existed CLI-side (`attestline fix-prd`, `fix_prd_markdown`,
 `FixPrdResult` with `applied: false` by default) but had no `/v1` route
 and no screen — the API→UI mapping table listed both as missing.
 

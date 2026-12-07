@@ -8,13 +8,13 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.models import DriftFinding, DriftReport, SpecAlignmentScore
-from pmcursor.run_history import (
+from attestline.models import DriftFinding, DriftReport, SpecAlignmentScore
+from attestline.run_history import (
     AuditRunRecord,
     FileRunHistoryStore,
     record_from_drift_report,
 )
-from pmcursor.tenancy import OrgRegistry
+from attestline.tenancy import OrgRegistry
 
 
 def _store(tmp_path: Path) -> FileRunHistoryStore:
@@ -88,9 +88,7 @@ def test_record_from_drift_report_maps_fields() -> None:
             ),
         ],
     )
-    record = record_from_drift_report(
-        report, org_id="acme", repo_root="/repo", prd_path="PRD.md"
-    )
+    record = record_from_drift_report(report, org_id="acme", repo_root="/repo", prd_path="PRD.md")
     assert record.score == 76
     assert record.status == "DONE_WITH_CONCERNS"
     assert record.findings_total == 2
@@ -112,9 +110,7 @@ def test_endpoint_returns_runs_newest_first(tmp_path: Path) -> None:
     store.append(_record(score=70))
     store.append(_record(score=90))
     client = TestClient(create_app(api_token="admintoken", run_history_store=store))
-    resp = client.get(
-        "/v1/audit-runs", headers={"Authorization": "Bearer admintoken"}
-    )
+    resp = client.get("/v1/audit-runs", headers={"Authorization": "Bearer admintoken"})
     assert resp.status_code == 200
     body = resp.json()
     assert body["configured"] is True
@@ -128,12 +124,8 @@ def test_endpoint_scopes_org_keys(tmp_path: Path) -> None:
     store.append(_record(org_id="acme"))
     store.append(_record(org_id="beta"))
 
-    client = TestClient(
-        create_app(org_registry=registry, run_history_store=store)
-    )
-    resp = client.get(
-        "/v1/audit-runs", headers={"Authorization": f"Bearer {acme_key}"}
-    )
+    client = TestClient(create_app(org_registry=registry, run_history_store=store))
+    resp = client.get("/v1/audit-runs", headers={"Authorization": f"Bearer {acme_key}"})
     assert resp.status_code == 200
     assert {r["org_id"] for r in resp.json()["runs"]} == {"acme"}
 
@@ -167,9 +159,7 @@ def test_drift_audit_records_run(tmp_path: Path) -> None:
     assert runs[0].findings_total >= 0
 
 
-def test_drift_audit_survives_history_failure(
-    tmp_path: Path, monkeypatch: Any
-) -> None:
+def test_drift_audit_survives_history_failure(tmp_path: Path, monkeypatch: Any) -> None:
     repo = _create_sample_repo(tmp_path)
 
     class FailingStore:

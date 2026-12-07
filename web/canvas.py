@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import html
 
-from pmcursor.checklists import EdgeCaseChecklist
-from pmcursor.models import (
+from attestline.checklists import EdgeCaseChecklist
+from attestline.models import (
     ADRContract,
     CompletionStatus,
     DriftFinding,
@@ -506,7 +506,7 @@ def _render_header(report: DriftReport) -> str:
     return (
         '<header class="canvas-header" role="banner">'
         '<div class="header-title-group">'
-        '<span class="header-kicker">PMCursor Spec Canvas</span>'
+        '<span class="header-kicker">Attestline Spec Canvas</span>'
         f'<span class="header-path">{_esc(report.prd_path)}</span>'
         "</div>"
         '<div class="header-metrics">'
@@ -604,7 +604,9 @@ def _render_findings_table(findings: list[DriftFinding]) -> str:
 
 def _render_model_card(model: ModelContract) -> str:
     field_tokens = " ".join(f"{f.name} {f.type_annotation}" for f in model.fields)
-    search_blob = f"{model.name} {model.citation} {' '.join(model.base_classes)} {field_tokens}".lower()
+    search_blob = (
+        f"{model.name} {model.citation} {' '.join(model.base_classes)} {field_tokens}".lower()
+    )
     fields_html = "".join(
         f'<li class="field-pill">{_esc(f.name)}: {_esc(f.type_annotation)}</li>'
         for f in model.fields
@@ -639,7 +641,7 @@ def _render_route_card(route: RouteContract) -> str:
     ).lower()
     meta_html = (
         f'<div class="contract-meta mono">{_esc(route.function_name)}'
-        f'{(" · " + _esc(models_str)) if models_str else ""}</div>'
+        f"{(' · ' + _esc(models_str)) if models_str else ''}</div>"
     )
     return (
         f'<article class="contract-card" data-search="{_esc(search_blob)}">'
@@ -808,7 +810,7 @@ def render_split_pane_canvas(
         "<head>"
         '<meta charset="utf-8" />'
         '<meta name="viewport" content="width=device-width, initial-scale=1" />'
-        f"<title>PMCursor Spec Canvas — {_esc(report.prd_path)}</title>"
+        f"<title>Attestline Spec Canvas — {_esc(report.prd_path)}</title>"
         f"<style>{_STYLES}</style>"
         "</head>"
         "<body>"

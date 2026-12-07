@@ -1,0 +1,565 @@
+{
+  "version": "v0.2.0",
+  "prd_path": "PROJECT_SPEC.md",
+  "drift_status": "DONE",
+  "alignment_score": 76,
+  "changed_files_count": 114,
+  "entries": [
+    {
+      "contract_kind": "model",
+      "name": "DriftAuditRequest",
+      "citation": "api/__init__.py:25",
+      "covered_in_prd": false,
+      "summary": "Model DriftAuditRequest (3 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "IndexRequest",
+      "citation": "api/__init__.py:31",
+      "covered_in_prd": false,
+      "summary": "Model IndexRequest (1 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "SummarizeRequest",
+      "citation": "api/__init__.py:35",
+      "covered_in_prd": false,
+      "summary": "Model SummarizeRequest (4 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "TicketAuditRequest",
+      "citation": "api/__init__.py:42",
+      "covered_in_prd": false,
+      "summary": "Model TicketAuditRequest (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "ChecklistRequest",
+      "citation": "api/__init__.py:50",
+      "covered_in_prd": false,
+      "summary": "Model ChecklistRequest (2 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "CanvasRequest",
+      "citation": "api/__init__.py:55",
+      "covered_in_prd": false,
+      "summary": "Model CanvasRequest (3 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "ReleaseNotesRequest",
+      "citation": "api/__init__.py:61",
+      "covered_in_prd": false,
+      "summary": "Model ReleaseNotesRequest (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "FlagAuditRequest",
+      "citation": "api/__init__.py:69",
+      "covered_in_prd": false,
+      "summary": "Model FlagAuditRequest (2 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryVerifyRequest",
+      "citation": "api/__init__.py:74",
+      "covered_in_prd": false,
+      "summary": "Model TelemetryVerifyRequest (4 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "GitHubManifestConversionRequest",
+      "citation": "api/__init__.py:81",
+      "covered_in_prd": false,
+      "summary": "Model GitHubManifestConversionRequest (1 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "OrgDashboardSummary",
+      "citation": "api/__init__.py:85",
+      "covered_in_prd": false,
+      "summary": "Model OrgDashboardSummary (10 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "GitHubWebhookPayload",
+      "citation": "api/__init__.py:100",
+      "covered_in_prd": false,
+      "summary": "Model GitHubWebhookPayload (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "PublishCommentRequest",
+      "citation": "api/__init__.py:108",
+      "covered_in_prd": false,
+      "summary": "Model PublishCommentRequest (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "PerformanceBenchmarkResult",
+      "citation": "evals/benchmark.py:19",
+      "covered_in_prd": false,
+      "summary": "Model PerformanceBenchmarkResult (7 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "EdgeCaseItem",
+      "citation": "src/pmcursor/checklists.py:24",
+      "covered_in_prd": false,
+      "summary": "Model EdgeCaseItem (6 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "EdgeCaseChecklist",
+      "citation": "src/pmcursor/checklists.py:37",
+      "covered_in_prd": false,
+      "summary": "Model EdgeCaseChecklist (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "FeatureFlagContract",
+      "citation": "src/pmcursor/feature_flags.py:67",
+      "covered_in_prd": false,
+      "summary": "Model FeatureFlagContract (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "FlagAuditReport",
+      "citation": "src/pmcursor/feature_flags.py:83",
+      "covered_in_prd": false,
+      "summary": "Model FlagAuditReport (6 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "GitHubAppCredentials",
+      "citation": "src/pmcursor/github_app.py:28",
+      "covered_in_prd": false,
+      "summary": "Model GitHubAppCredentials (7 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "GitHubInstallationToken",
+      "citation": "src/pmcursor/github_app.py:45",
+      "covered_in_prd": false,
+      "summary": "Model GitHubInstallationToken (3 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "PullRequestAutomationResult",
+      "citation": "src/pmcursor/github_pr_automation.py:48",
+      "covered_in_prd": false,
+      "summary": "Model PullRequestAutomationResult (8 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "PMDriftSummary",
+      "citation": "src/pmcursor/llm.py:33",
+      "covered_in_prd": false,
+      "summary": "Model PMDriftSummary (9 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "PublishResult",
+      "citation": "src/pmcursor/publisher.py:26",
+      "covered_in_prd": false,
+      "summary": "Model PublishResult (6 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "ScopeCoverageReport",
+      "citation": "src/pmcursor/release_notes.py:22",
+      "covered_in_prd": false,
+      "summary": "Model ScopeCoverageReport (7 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "ReleaseNotesEntry",
+      "citation": "src/pmcursor/release_notes.py:36",
+      "covered_in_prd": false,
+      "summary": "Model ReleaseNotesEntry (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "ReleaseNotesReport",
+      "citation": "src/pmcursor/release_notes.py:48",
+      "covered_in_prd": false,
+      "summary": "Model ReleaseNotesReport (8 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryConnectorResult",
+      "citation": "src/pmcursor/telemetry_connectors.py:40",
+      "covered_in_prd": false,
+      "summary": "Model TelemetryConnectorResult (4 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "ObservedTelemetryEvent",
+      "citation": "src/pmcursor/telemetry_verify.py:18",
+      "covered_in_prd": false,
+      "summary": "Model ObservedTelemetryEvent (3 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryDriftItem",
+      "citation": "src/pmcursor/telemetry_verify.py:26",
+      "covered_in_prd": false,
+      "summary": "Model TelemetryDriftItem (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryVerificationReport",
+      "citation": "src/pmcursor/telemetry_verify.py:36",
+      "covered_in_prd": false,
+      "summary": "Model TelemetryVerificationReport (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "TicketSyncReport",
+      "citation": "src/pmcursor/tickets.py:14",
+      "covered_in_prd": false,
+      "summary": "Model TicketSyncReport (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "FieldContract",
+      "citation": "ui/lib/types.ts:38",
+      "covered_in_prd": false,
+      "summary": "Model FieldContract (4 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "ModelContract",
+      "citation": "ui/lib/types.ts:45",
+      "covered_in_prd": false,
+      "summary": "Model ModelContract (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "RouteContract",
+      "citation": "ui/lib/types.ts:53",
+      "covered_in_prd": false,
+      "summary": "Model RouteContract (7 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryContract",
+      "citation": "ui/lib/types.ts:63",
+      "covered_in_prd": false,
+      "summary": "Model TelemetryContract (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "ADRContract",
+      "citation": "ui/lib/types.ts:71",
+      "covered_in_prd": false,
+      "summary": "Model ADRContract (5 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "RepoMap",
+      "citation": "ui/lib/types.ts:79",
+      "covered_in_prd": false,
+      "summary": "Model RepoMap (6 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "SpecAlignmentScore",
+      "citation": "ui/lib/types.ts:88",
+      "covered_in_prd": false,
+      "summary": "Model SpecAlignmentScore (7 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "DriftFinding",
+      "citation": "ui/lib/types.ts:98",
+      "covered_in_prd": false,
+      "summary": "Model DriftFinding (6 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "DriftReport",
+      "citation": "ui/lib/types.ts:107",
+      "covered_in_prd": false,
+      "summary": "Model DriftReport (8 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "EdgeCaseItem",
+      "citation": "ui/lib/types.ts:118",
+      "covered_in_prd": false,
+      "summary": "Model EdgeCaseItem (6 fields)"
+    },
+    {
+      "contract_kind": "model",
+      "name": "EdgeCaseChecklist",
+      "citation": "ui/lib/types.ts:127",
+      "covered_in_prd": false,
+      "summary": "Model EdgeCaseChecklist (5 fields)"
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /health",
+      "citation": "api/server.py:560",
+      "covered_in_prd": false,
+      "summary": "Route GET /health -> health"
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /readyz",
+      "citation": "api/server.py:564",
+      "covered_in_prd": false,
+      "summary": "Route GET /readyz -> readyz"
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /metrics",
+      "citation": "api/server.py:568",
+      "covered_in_prd": false,
+      "summary": "Route GET /metrics -> metrics"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/cache/clear",
+      "citation": "api/server.py:605",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/cache/clear -> clear_cache"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/index",
+      "citation": "api/server.py:615",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/index -> index_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/drift/audit",
+      "citation": "api/server.py:625",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/drift/audit -> drift_audit"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/summarize",
+      "citation": "api/server.py:641",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/summarize -> summarize_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/tickets/audit",
+      "citation": "api/server.py:659",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/tickets/audit -> tickets_audit"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/checklist",
+      "citation": "api/server.py:677",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/checklist -> checklist_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/canvas",
+      "citation": "api/server.py:692",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/canvas -> canvas_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/release-notes",
+      "citation": "api/server.py:710",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/release-notes -> release_notes_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/flags/audit",
+      "citation": "api/server.py:728",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/flags/audit -> flags_audit_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/telemetry/verify",
+      "citation": "api/server.py:738",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/telemetry/verify -> telemetry_verify_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /v1/github-app/manifest",
+      "citation": "api/server.py:762",
+      "covered_in_prd": false,
+      "summary": "Route GET /v1/github-app/manifest -> github_app_manifest_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/github-app/manifest/conversions",
+      "citation": "api/server.py:789",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/github-app/manifest/conversions -> github_app_manifest_conversion_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/github-app/installations/{installation_id}/token",
+      "citation": "api/server.py:804",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/github-app/installations/{installation_id}/token -> github_app_installation_token_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /v1/dashboard",
+      "citation": "api/server.py:824",
+      "covered_in_prd": false,
+      "summary": "Route GET /v1/dashboard -> dashboard_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/publish",
+      "citation": "api/server.py:866",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/publish -> publish_endpoint"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/webhooks/github",
+      "citation": "api/server.py:880",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/webhooks/github -> github_webhook"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/webhooks/linear",
+      "citation": "api/server.py:999",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/webhooks/linear -> linear_webhook"
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/webhooks/jira",
+      "citation": "api/server.py:1036",
+      "covered_in_prd": false,
+      "summary": "Route POST /v1/webhooks/jira -> jira_webhook"
+    },
+    {
+      "contract_kind": "adr",
+      "name": "ADR-003",
+      "citation": "docs/adr/003-fastapi-webhook-server-and-github-action.md:1",
+      "covered_in_prd": false,
+      "summary": "ADR ADR-003: FastAPI webhook server and composite GitHub Action [Accepted]"
+    },
+    {
+      "contract_kind": "adr",
+      "name": "ADR-004",
+      "citation": "docs/adr/004-github-app-pull-request-automation.md:1",
+      "covered_in_prd": false,
+      "summary": "ADR ADR-004: GitHub App pull-request automation pipeline [Accepted]"
+    },
+    {
+      "contract_kind": "adr",
+      "name": "ADR-005",
+      "citation": "docs/adr/005-pr-automation-merge-queue-rerun-and-comments.md:1",
+      "covered_in_prd": false,
+      "summary": "ADR ADR-005: PR automation — merge queue, check-run reruns, and failure comments [Accepted]"
+    }
+  ],
+  "scope_coverage": {
+    "total_repo_contracts": 82,
+    "covered_contracts": 1,
+    "coverage_percent": 1.2,
+    "uncovered_models": [
+      "DriftAuditRequest (api/__init__.py:25)",
+      "IndexRequest (api/__init__.py:31)",
+      "SummarizeRequest (api/__init__.py:35)",
+      "TicketAuditRequest (api/__init__.py:42)",
+      "ChecklistRequest (api/__init__.py:50)",
+      "CanvasRequest (api/__init__.py:55)",
+      "ReleaseNotesRequest (api/__init__.py:61)",
+      "FlagAuditRequest (api/__init__.py:69)",
+      "TelemetryVerifyRequest (api/__init__.py:74)",
+      "GitHubManifestConversionRequest (api/__init__.py:81)",
+      "OrgDashboardSummary (api/__init__.py:85)",
+      "GitHubWebhookPayload (api/__init__.py:100)",
+      "PublishCommentRequest (api/__init__.py:108)",
+      "PerformanceBenchmarkResult (evals/benchmark.py:19)",
+      "EdgeCaseItem (src/pmcursor/checklists.py:24)",
+      "EdgeCaseChecklist (src/pmcursor/checklists.py:37)",
+      "FeatureFlagContract (src/pmcursor/feature_flags.py:67)",
+      "FlagAuditReport (src/pmcursor/feature_flags.py:83)",
+      "GitHubAppCredentials (src/pmcursor/github_app.py:28)",
+      "GitHubInstallationToken (src/pmcursor/github_app.py:45)",
+      "PullRequestAutomationResult (src/pmcursor/github_pr_automation.py:48)",
+      "PMDriftSummary (src/pmcursor/llm.py:33)",
+      "FieldContract (src/pmcursor/models.py:32)",
+      "ModelContract (src/pmcursor/models.py:41)",
+      "RouteContract (src/pmcursor/models.py:55)",
+      "TelemetryContract (src/pmcursor/models.py:71)",
+      "ADRContract (src/pmcursor/models.py:85)",
+      "RepoMap (src/pmcursor/models.py:99)",
+      "DriftFinding (src/pmcursor/models.py:110)",
+      "SpecAlignmentScore (src/pmcursor/models.py:121)",
+      "DriftReport (src/pmcursor/models.py:133)",
+      "FixPrdResult (src/pmcursor/models.py:146)",
+      "PRImpactItem (src/pmcursor/models.py:156)",
+      "PRImpactReport (src/pmcursor/models.py:165)",
+      "PluginValidationResult (src/pmcursor/models.py:176)",
+      "EvalBenchmarkResult (src/pmcursor/models.py:186)",
+      "PublishResult (src/pmcursor/publisher.py:26)",
+      "ScopeCoverageReport (src/pmcursor/release_notes.py:22)",
+      "ReleaseNotesEntry (src/pmcursor/release_notes.py:36)",
+      "ReleaseNotesReport (src/pmcursor/release_notes.py:48)",
+      "TelemetryConnectorResult (src/pmcursor/telemetry_connectors.py:40)",
+      "ObservedTelemetryEvent (src/pmcursor/telemetry_verify.py:18)",
+      "TelemetryDriftItem (src/pmcursor/telemetry_verify.py:26)",
+      "TelemetryVerificationReport (src/pmcursor/telemetry_verify.py:36)",
+      "TicketSyncReport (src/pmcursor/tickets.py:14)",
+      "FieldContract (ui/lib/types.ts:38)",
+      "ModelContract (ui/lib/types.ts:45)",
+      "RouteContract (ui/lib/types.ts:53)",
+      "TelemetryContract (ui/lib/types.ts:63)",
+      "ADRContract (ui/lib/types.ts:71)",
+      "RepoMap (ui/lib/types.ts:79)",
+      "SpecAlignmentScore (ui/lib/types.ts:88)",
+      "DriftFinding (ui/lib/types.ts:98)",
+      "DriftReport (ui/lib/types.ts:107)",
+      "EdgeCaseItem (ui/lib/types.ts:118)",
+      "EdgeCaseChecklist (ui/lib/types.ts:127)"
+    ],
+    "uncovered_routes": [
+      "GET /health (api/server.py:560)",
+      "GET /readyz (api/server.py:564)",
+      "GET /metrics (api/server.py:568)",
+      "POST /v1/cache/clear (api/server.py:605)",
+      "POST /v1/index (api/server.py:615)",
+      "POST /v1/drift/audit (api/server.py:625)",
+      "POST /v1/summarize (api/server.py:641)",
+      "POST /v1/tickets/audit (api/server.py:659)",
+      "POST /v1/checklist (api/server.py:677)",
+      "POST /v1/canvas (api/server.py:692)",
+      "POST /v1/release-notes (api/server.py:710)",
+      "POST /v1/flags/audit (api/server.py:728)",
+      "POST /v1/telemetry/verify (api/server.py:738)",
+      "GET /v1/github-app/manifest (api/server.py:762)",
+      "POST /v1/github-app/manifest/conversions (api/server.py:789)",
+      "POST /v1/github-app/installations/{installation_id}/token (api/server.py:804)",
+      "GET /v1/dashboard (api/server.py:824)",
+      "POST /v1/publish (api/server.py:866)",
+      "POST /v1/webhooks/github (api/server.py:880)",
+      "POST /v1/webhooks/linear (api/server.py:999)",
+      "POST /v1/webhooks/jira (api/server.py:1036)"
+    ],
+    "uncovered_telemetry": [],
+    "uncovered_adrs": [
+      "ADR-002 (docs/adr/002-cursor-plugin-and-gstack-skill-architecture.md:1)",
+      "ADR-003 (docs/adr/003-fastapi-webhook-server-and-github-action.md:1)",
+      "ADR-004 (docs/adr/004-github-app-pull-request-automation.md:1)",
+      "ADR-005 (docs/adr/005-pr-automation-merge-queue-rerun-and-comments.md:1)"
+    ]
+  },
+  "markdown": "## Release Notes — v0.2.0\n\n- **PRD:** `PROJECT_SPEC.md`\n- **Drift status:** `DONE` (alignment score: **76/100**)\n- **Scope coverage:** 1/82 (1.2%)\n- **Changed files:** 114\n\n### Changed Contracts\n- `DriftAuditRequest` (model, undocumented) — Model DriftAuditRequest (3 fields) [`api/__init__.py:25`]\n- `IndexRequest` (model, undocumented) — Model IndexRequest (1 fields) [`api/__init__.py:31`]\n- `SummarizeRequest` (model, undocumented) — Model SummarizeRequest (4 fields) [`api/__init__.py:35`]\n- `TicketAuditRequest` (model, undocumented) — Model TicketAuditRequest (5 fields) [`api/__init__.py:42`]\n- `ChecklistRequest` (model, undocumented) — Model ChecklistRequest (2 fields) [`api/__init__.py:50`]\n- `CanvasRequest` (model, undocumented) — Model CanvasRequest (3 fields) [`api/__init__.py:55`]\n- `ReleaseNotesRequest` (model, undocumented) — Model ReleaseNotesRequest (5 fields) [`api/__init__.py:61`]\n- `FlagAuditRequest` (model, undocumented) — Model FlagAuditRequest (2 fields) [`api/__init__.py:69`]\n- `TelemetryVerifyRequest` (model, undocumented) — Model TelemetryVerifyRequest (4 fields) [`api/__init__.py:74`]\n- `GitHubManifestConversionRequest` (model, undocumented) — Model GitHubManifestConversionRequest (1 fields) [`api/__init__.py:81`]\n- `OrgDashboardSummary` (model, undocumented) — Model OrgDashboardSummary (10 fields) [`api/__init__.py:85`]\n- `GitHubWebhookPayload` (model, undocumented) — Model GitHubWebhookPayload (5 fields) [`api/__init__.py:100`]\n- `PublishCommentRequest` (model, undocumented) — Model PublishCommentRequest (5 fields) [`api/__init__.py:108`]\n- `PerformanceBenchmarkResult` (model, undocumented) — Model PerformanceBenchmarkResult (7 fields) [`evals/benchmark.py:19`]\n- `EdgeCaseItem` (model, undocumented) — Model EdgeCaseItem (6 fields) [`src/pmcursor/checklists.py:24`]\n- `EdgeCaseChecklist` (model, undocumented) — Model EdgeCaseChecklist (5 fields) [`src/pmcursor/checklists.py:37`]\n- `FeatureFlagContract` (model, undocumented) — Model FeatureFlagContract (5 fields) [`src/pmcursor/feature_flags.py:67`]\n- `FlagAuditReport` (model, undocumented) — Model FlagAuditReport (6 fields) [`src/pmcursor/feature_flags.py:83`]\n- `GitHubAppCredentials` (model, undocumented) — Model GitHubAppCredentials (7 fields) [`src/pmcursor/github_app.py:28`]\n- `GitHubInstallationToken` (model, undocumented) — Model GitHubInstallationToken (3 fields) [`src/pmcursor/github_app.py:45`]\n- `PullRequestAutomationResult` (model, undocumented) — Model PullRequestAutomationResult (8 fields) [`src/pmcursor/github_pr_automation.py:48`]\n- `PMDriftSummary` (model, undocumented) — Model PMDriftSummary (9 fields) [`src/pmcursor/llm.py:33`]\n- `PublishResult` (model, undocumented) — Model PublishResult (6 fields) [`src/pmcursor/publisher.py:26`]\n- `ScopeCoverageReport` (model, undocumented) — Model ScopeCoverageReport (7 fields) [`src/pmcursor/release_notes.py:22`]\n- `ReleaseNotesEntry` (model, undocumented) — Model ReleaseNotesEntry (5 fields) [`src/pmcursor/release_notes.py:36`]\n- `ReleaseNotesReport` (model, undocumented) — Model ReleaseNotesReport (8 fields) [`src/pmcursor/release_notes.py:48`]\n- `TelemetryConnectorResult` (model, undocumented) — Model TelemetryConnectorResult (4 fields) [`src/pmcursor/telemetry_connectors.py:40`]\n- `ObservedTelemetryEvent` (model, undocumented) — Model ObservedTelemetryEvent (3 fields) [`src/pmcursor/telemetry_verify.py:18`]\n- `TelemetryDriftItem` (model, undocumented) — Model TelemetryDriftItem (5 fields) [`src/pmcursor/telemetry_verify.py:26`]\n- `TelemetryVerificationReport` (model, undocumented) — Model TelemetryVerificationReport (5 fields) [`src/pmcursor/telemetry_verify.py:36`]\n- `TicketSyncReport` (model, undocumented) — Model TicketSyncReport (5 fields) [`src/pmcursor/tickets.py:14`]\n- `FieldContract` (model, undocumented) — Model FieldContract (4 fields) [`ui/lib/types.ts:38`]\n- `ModelContract` (model, undocumented) — Model ModelContract (5 fields) [`ui/lib/types.ts:45`]\n- `RouteContract` (model, undocumented) — Model RouteContract (7 fields) [`ui/lib/types.ts:53`]\n- `TelemetryContract` (model, undocumented) — Model TelemetryContract (5 fields) [`ui/lib/types.ts:63`]\n- `ADRContract` (model, undocumented) — Model ADRContract (5 fields) [`ui/lib/types.ts:71`]\n- `RepoMap` (model, undocumented) — Model RepoMap (6 fields) [`ui/lib/types.ts:79`]\n- `SpecAlignmentScore` (model, undocumented) — Model SpecAlignmentScore (7 fields) [`ui/lib/types.ts:88`]\n- `DriftFinding` (model, undocumented) — Model DriftFinding (6 fields) [`ui/lib/types.ts:98`]\n- `DriftReport` (model, undocumented) — Model DriftReport (8 fields) [`ui/lib/types.ts:107`]\n- `EdgeCaseItem` (model, undocumented) — Model EdgeCaseItem (6 fields) [`ui/lib/types.ts:118`]\n- `EdgeCaseChecklist` (model, undocumented) — Model EdgeCaseChecklist (5 fields) [`ui/lib/types.ts:127`]\n- `GET /health` (route, undocumented) — Route GET /health -> health [`api/server.py:560`]\n- `GET /readyz` (route, undocumented) — Route GET /readyz -> readyz [`api/server.py:564`]\n- `GET /metrics` (route, undocumented) — Route GET /metrics -> metrics [`api/server.py:568`]\n- `POST /v1/cache/clear` (route, undocumented) — Route POST /v1/cache/clear -> clear_cache [`api/server.py:605`]\n- `POST /v1/index` (route, undocumented) — Route POST /v1/index -> index_endpoint [`api/server.py:615`]\n- `POST /v1/drift/audit` (route, undocumented) — Route POST /v1/drift/audit -> drift_audit [`api/server.py:625`]\n- `POST /v1/summarize` (route, undocumented) — Route POST /v1/summarize -> summarize_endpoint [`api/server.py:641`]\n- `POST /v1/tickets/audit` (route, undocumented) — Route POST /v1/tickets/audit -> tickets_audit [`api/server.py:659`]\n- `POST /v1/checklist` (route, undocumented) — Route POST /v1/checklist -> checklist_endpoint [`api/server.py:677`]\n- `POST /v1/canvas` (route, undocumented) — Route POST /v1/canvas -> canvas_endpoint [`api/server.py:692`]\n- `POST /v1/release-notes` (route, undocumented) — Route POST /v1/release-notes -> release_notes_endpoint [`api/server.py:710`]\n- `POST /v1/flags/audit` (route, undocumented) — Route POST /v1/flags/audit -> flags_audit_endpoint [`api/server.py:728`]\n- `POST /v1/telemetry/verify` (route, undocumented) — Route POST /v1/telemetry/verify -> telemetry_verify_endpoint [`api/server.py:738`]\n- `GET /v1/github-app/manifest` (route, undocumented) — Route GET /v1/github-app/manifest -> github_app_manifest_endpoint [`api/server.py:762`]\n- `POST /v1/github-app/manifest/conversions` (route, undocumented) — Route POST /v1/github-app/manifest/conversions -> github_app_manifest_conversion_endpoint [`api/server.py:789`]\n- `POST /v1/github-app/installations/{installation_id}/token` (route, undocumented) — Route POST /v1/github-app/installations/{installation_id}/token -> github_app_installation_token_endpoint [`api/server.py:804`]\n- `GET /v1/dashboard` (route, undocumented) — Route GET /v1/dashboard -> dashboard_endpoint [`api/server.py:824`]\n- `POST /v1/publish` (route, undocumented) — Route POST /v1/publish -> publish_endpoint [`api/server.py:866`]\n- `POST /v1/webhooks/github` (route, undocumented) — Route POST /v1/webhooks/github -> github_webhook [`api/server.py:880`]\n- `POST /v1/webhooks/linear` (route, undocumented) — Route POST /v1/webhooks/linear -> linear_webhook [`api/server.py:999`]\n- `POST /v1/webhooks/jira` (route, undocumented) — Route POST /v1/webhooks/jira -> jira_webhook [`api/server.py:1036`]\n- `ADR-003` (adr, undocumented) — ADR ADR-003: FastAPI webhook server and composite GitHub Action [Accepted] [`docs/adr/003-fastapi-webhook-server-and-github-action.md:1`]\n- `ADR-004` (adr, undocumented) — ADR ADR-004: GitHub App pull-request automation pipeline [Accepted] [`docs/adr/004-github-app-pull-request-automation.md:1`]\n- `ADR-005` (adr, undocumented) — ADR ADR-005: PR automation — merge queue, check-run reruns, and failure comments [Accepted] [`docs/adr/005-pr-automation-merge-queue-rerun-and-comments.md:1`]\n\n### Undocumented Code Contracts\n- DriftAuditRequest (api/__init__.py:25)\n- IndexRequest (api/__init__.py:31)\n- SummarizeRequest (api/__init__.py:35)\n- TicketAuditRequest (api/__init__.py:42)\n- ChecklistRequest (api/__init__.py:50)\n- CanvasRequest (api/__init__.py:55)\n- ReleaseNotesRequest (api/__init__.py:61)\n- FlagAuditRequest (api/__init__.py:69)\n- TelemetryVerifyRequest (api/__init__.py:74)\n- GitHubManifestConversionRequest (api/__init__.py:81)\n- OrgDashboardSummary (api/__init__.py:85)\n- GitHubWebhookPayload (api/__init__.py:100)\n- PublishCommentRequest (api/__init__.py:108)\n- PerformanceBenchmarkResult (evals/benchmark.py:19)\n- EdgeCaseItem (src/pmcursor/checklists.py:24)\n- EdgeCaseChecklist (src/pmcursor/checklists.py:37)\n- FeatureFlagContract (src/pmcursor/feature_flags.py:67)\n- FlagAuditReport (src/pmcursor/feature_flags.py:83)\n- GitHubAppCredentials (src/pmcursor/github_app.py:28)\n- GitHubInstallationToken (src/pmcursor/github_app.py:45)\n- PullRequestAutomationResult (src/pmcursor/github_pr_automation.py:48)\n- PMDriftSummary (src/pmcursor/llm.py:33)\n- FieldContract (src/pmcursor/models.py:32)\n- ModelContract (src/pmcursor/models.py:41)\n- RouteContract (src/pmcursor/models.py:55)\n- TelemetryContract (src/pmcursor/models.py:71)\n- ADRContract (src/pmcursor/models.py:85)\n- RepoMap (src/pmcursor/models.py:99)\n- DriftFinding (src/pmcursor/models.py:110)\n- SpecAlignmentScore (src/pmcursor/models.py:121)\n- DriftReport (src/pmcursor/models.py:133)\n- FixPrdResult (src/pmcursor/models.py:146)\n- PRImpactItem (src/pmcursor/models.py:156)\n- PRImpactReport (src/pmcursor/models.py:165)\n- PluginValidationResult (src/pmcursor/models.py:176)\n- EvalBenchmarkResult (src/pmcursor/models.py:186)\n- PublishResult (src/pmcursor/publisher.py:26)\n- ScopeCoverageReport (src/pmcursor/release_notes.py:22)\n- ReleaseNotesEntry (src/pmcursor/release_notes.py:36)\n- ReleaseNotesReport (src/pmcursor/release_notes.py:48)\n- TelemetryConnectorResult (src/pmcursor/telemetry_connectors.py:40)\n- ObservedTelemetryEvent (src/pmcursor/telemetry_verify.py:18)\n- TelemetryDriftItem (src/pmcursor/telemetry_verify.py:26)\n- TelemetryVerificationReport (src/pmcursor/telemetry_verify.py:36)\n- TicketSyncReport (src/pmcursor/tickets.py:14)\n- FieldContract (ui/lib/types.ts:38)\n- ModelContract (ui/lib/types.ts:45)\n- RouteContract (ui/lib/types.ts:53)\n- TelemetryContract (ui/lib/types.ts:63)\n- ADRContract (ui/lib/types.ts:71)\n- RepoMap (ui/lib/types.ts:79)\n- SpecAlignmentScore (ui/lib/types.ts:88)\n- DriftFinding (ui/lib/types.ts:98)\n- DriftReport (ui/lib/types.ts:107)\n- EdgeCaseItem (ui/lib/types.ts:118)\n- EdgeCaseChecklist (ui/lib/types.ts:127)\n- GET /health (api/server.py:560)\n- GET /readyz (api/server.py:564)\n- GET /metrics (api/server.py:568)\n- POST /v1/cache/clear (api/server.py:605)\n- POST /v1/index (api/server.py:615)\n- POST /v1/drift/audit (api/server.py:625)\n- POST /v1/summarize (api/server.py:641)\n- POST /v1/tickets/audit (api/server.py:659)\n- POST /v1/checklist (api/server.py:677)\n- POST /v1/canvas (api/server.py:692)\n- POST /v1/release-notes (api/server.py:710)\n- POST /v1/flags/audit (api/server.py:728)\n- POST /v1/telemetry/verify (api/server.py:738)\n- GET /v1/github-app/manifest (api/server.py:762)\n- POST /v1/github-app/manifest/conversions (api/server.py:789)\n- POST /v1/github-app/installations/{installation_id}/token (api/server.py:804)\n- GET /v1/dashboard (api/server.py:824)\n- POST /v1/publish (api/server.py:866)\n- POST /v1/webhooks/github (api/server.py:880)\n- POST /v1/webhooks/linear (api/server.py:999)\n- POST /v1/webhooks/jira (api/server.py:1036)\n- ADR-002 (docs/adr/002-cursor-plugin-and-gstack-skill-architecture.md:1)\n- ADR-003 (docs/adr/003-fastapi-webhook-server-and-github-action.md:1)\n- ADR-004 (docs/adr/004-github-app-pull-request-automation.md:1)\n- ADR-005 (docs/adr/005-pr-automation-merge-queue-rerun-and-comments.md:1)"
+}

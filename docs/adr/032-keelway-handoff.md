@@ -6,7 +6,7 @@ Accepted — M51.
 
 ## Context
 
-The evidence chain ended at the requirement: PMCursor could prove a
+The evidence chain ended at the requirement: Attestline could prove a
 requirement was real, scored, fresh, and release-ready — but turning
 "approved requirement" into "engineering task" was a manual copy-paste
 into a tracker, severing the evidence chain exactly where the
@@ -17,13 +17,13 @@ execution tape recording every decision.
 
 ## Decision
 
-`src/pmcursor/handoff.py` bridges requirement artifacts to Keelway:
+`src/attestline/handoff.py` bridges requirement artifacts to Keelway:
 
 - `handoff_requirement` packages the artifact — title, body, attrs,
   and the full stored evidence-link snapshot (kind/ref/verified_at) —
   as the `task` argument of an MCP `tools/call` against
-  `{PMCURSOR_KEELWAY_URL}/mcp` with `PMCURSOR_KEELWAY_TOKEN` bearer
-  auth. The federated tool name comes from `PMCURSOR_KEELWAY_TOOL`
+  `{ATTESTLINE_KEELWAY_URL}/mcp` with `ATTESTLINE_KEELWAY_TOKEN` bearer
+  auth. The federated tool name comes from `ATTESTLINE_KEELWAY_TOOL`
   (e.g. `tasks__create_task`) or `--tool`.
 - Every call sends a W3C `traceparent` header; the trace ID is
   recorded in `attrs.handoff` and returned as the receipt handle —
@@ -37,7 +37,7 @@ execution tape recording every decision.
   `keelway:<trace_id>` — unverifiable by construction, which is the
   honest label for a remote receipt.
 - Surfaces: `POST /v1/artifacts/{id}/handoff` (503 when gateway
-  unconfigured) and `pmcursor handoff <artifact_id>` (exit 0 only on
+  unconfigured) and `attestline handoff <artifact_id>` (exit 0 only on
   `dispatched`).
 
 ## Consequences
@@ -45,7 +45,7 @@ execution tape recording every decision.
 - The moat completes its loop: feedback → insight → requirement →
   verified code evidence → score → freshness → release gate →
   **Keelway-gated engineering task with a hash-chained tape receipt**.
-- PMCursor never asserts the task exists — it records exactly what
+- Attestline never asserts the task exists — it records exactly what
   the gateway decided, with the trace ID needed to audit the tape.
 - Denied/failed handoffs are first-class recorded states on the
   artifact, not silent errors.

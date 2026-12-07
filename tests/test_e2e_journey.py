@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     ArtifactStore,
     EvidenceLink,
     FileArtifactStore,
@@ -28,14 +28,14 @@ from pmcursor.artifacts import (
     check_link_freshness,
     verify_evidence_link,
 )
-from pmcursor.decisions import decision_log, supersede_decision
-from pmcursor.experiments import compute_experiment
-from pmcursor.handoff import handoff_requirement
-from pmcursor.ingest import parse_feedback
-from pmcursor.models import RepoMap, TelemetryContract
-from pmcursor.prd import draft_prd
-from pmcursor.readiness import compute_readiness
-from pmcursor.scoring import score_artifact
+from attestline.decisions import decision_log, supersede_decision
+from attestline.experiments import compute_experiment
+from attestline.handoff import handoff_requirement
+from attestline.ingest import parse_feedback
+from attestline.models import RepoMap, TelemetryContract
+from attestline.prd import draft_prd
+from attestline.readiness import compute_readiness
+from attestline.scoring import score_artifact
 
 ORG = "acme"
 
@@ -44,12 +44,8 @@ class _FakeGateway:
     def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
 
-    def call_tool(
-        self, name: str, arguments: dict[str, Any], trace_id: str
-    ) -> dict[str, Any]:
-        self.calls.append(
-            {"name": name, "arguments": arguments, "trace_id": trace_id}
-        )
+    def call_tool(self, name: str, arguments: dict[str, Any], trace_id: str) -> dict[str, Any]:
+        self.calls.append({"name": name, "arguments": arguments, "trace_id": trace_id})
         return {
             "jsonrpc": "2.0",
             "id": "e2e",
@@ -105,11 +101,11 @@ def _verified_link(
     repo_root: Path | None = None,
 ) -> None:
     link = EvidenceLink(kind=kind, ref=ref)  # type: ignore[arg-type]
-    stamp = verify_evidence_link(
-        store, org, link, repo_map=repo_map, repo_root=repo_root
-    )
+    stamp = verify_evidence_link(store, org, link, repo_map=repo_map, repo_root=repo_root)
     store.add_link(
-        org, art_id, EvidenceLink(kind=kind, ref=ref, verified_at=stamp)  # type: ignore[arg-type]
+        org,
+        art_id,
+        EvidenceLink(kind=kind, ref=ref, verified_at=stamp),  # type: ignore[arg-type]
     )
 
 
@@ -140,22 +136,30 @@ def test_full_evidence_journey(store: ArtifactStore, repo: tuple[RepoMap, Path])
 
     # ── 2. insight → opportunity → requirement (verified artifact links)
     insight = store.create_artifact(
-        ORG, "insight", "Annual-plan invoicing is broken",
+        ORG,
+        "insight",
+        "Annual-plan invoicing is broken",
         body="Two independent tickets cite the same failure",
-        product="web", created_by="t",
+        product="web",
+        created_by="t",
     )
     for src in sources:
         _verified_link(store, ORG, insight.artifact_id, "artifact", src.artifact_id)
 
     opp = store.create_artifact(
-        ORG, "opportunity", "Fix annual-plan billing",
+        ORG,
+        "opportunity",
+        "Fix annual-plan billing",
         body="Recover revenue + trust",
-        product="web", created_by="t",
+        product="web",
+        created_by="t",
     )
     _verified_link(store, ORG, opp.artifact_id, "artifact", insight.artifact_id)
 
     req = store.create_artifact(
-        ORG, "requirement", "REQ-annual-billing",
+        ORG,
+        "requirement",
+        "REQ-annual-billing",
         body="Annual plans must invoice correctly and include tax IDs",
         product="web",
         attrs={"reach": 1200, "impact": 2, "confidence": 85, "effort": 2},
@@ -166,12 +170,22 @@ def test_full_evidence_journey(store: ArtifactStore, repo: tuple[RepoMap, Path])
 
     # ── 3. Verified code + telemetry evidence ──────────────────────────
     _verified_link(
-        store, ORG, req.artifact_id, "contract",
-        "src/billing.py:1", repo_map=rmap, repo_root=root,
+        store,
+        ORG,
+        req.artifact_id,
+        "contract",
+        "src/billing.py:1",
+        repo_map=rmap,
+        repo_root=root,
     )
     _verified_link(
-        store, ORG, req.artifact_id, "telemetry",
-        "invoice_paid", repo_map=rmap, repo_root=root,
+        store,
+        ORG,
+        req.artifact_id,
+        "telemetry",
+        "invoice_paid",
+        repo_map=rmap,
+        repo_root=root,
     )
 
     req_now = store.get_artifact(ORG, req.artifact_id)
@@ -181,22 +195,24 @@ def test_full_evidence_journey(store: ArtifactStore, repo: tuple[RepoMap, Path])
 
     # ── 4. Score + freshness ───────────────────────────────────────────
     score = score_artifact(
-        req.artifact_id, req_now.attrs,
-        link_count=len(req_now.links), verified_links=len(verified),
+        req.artifact_id,
+        req_now.attrs,
+        link_count=len(req_now.links),
+        verified_links=len(verified),
     )
     assert score.score == pytest.approx(1020.0)  # 1200*2*0.85/2
 
     verdicts = [
-        check_link_freshness(
-            store, ORG, link, repo_map=rmap, repo_root=root
-        )
+        check_link_freshness(store, ORG, link, repo_map=rmap, repo_root=root)
         for link in req_now.links
     ]
     assert all(v.status == "verified" for v in verdicts)
 
     # ── 5. Experiment binding (flag absent → honest unbound) ───────────
     exp = store.create_artifact(
-        ORG, "experiment", "EXP-invoice-metric",
+        ORG,
+        "experiment",
+        "EXP-invoice-metric",
         body="Measure invoice_paid lift",
         product="web",
         attrs={"flag_key": "annual_billing_v2", "metrics": ["invoice_paid"]},
@@ -209,24 +225,28 @@ def test_full_evidence_journey(store: ArtifactStore, repo: tuple[RepoMap, Path])
 
     # ── 6. Release readiness over the requirement ──────────────────────
     rel = store.create_artifact(
-        ORG, "release", "v2.4 — billing fixes",
+        ORG,
+        "release",
+        "v2.4 — billing fixes",
         body="Ship annual-plan billing",
-        product="web", created_by="t",
+        product="web",
+        created_by="t",
     )
     _verified_link(store, ORG, rel.artifact_id, "artifact", req.artifact_id)
     rel_now = store.get_artifact(ORG, rel.artifact_id)
     assert rel_now is not None
-    readiness = compute_readiness(
-        store, ORG, rel_now, repo_map=rmap, repo_root=root
-    )
+    readiness = compute_readiness(store, ORG, rel_now, repo_map=rmap, repo_root=root)
     assert readiness.verdict == "ready"
     assert readiness.counts == {"ready": 1}
 
     # ── 7. Keelway handoff — gated task + tape trace ───────────────────
     gw = _FakeGateway()
     receipt = handoff_requirement(
-        store, ORG, req.artifact_id,
-        gateway=gw, tool="tasks__create_task",
+        store,
+        ORG,
+        req.artifact_id,
+        gateway=gw,
+        tool="tasks__create_task",
     )
     assert receipt.status == "dispatched"
     assert receipt.trace_id
@@ -240,12 +260,20 @@ def test_full_evidence_journey(store: ArtifactStore, repo: tuple[RepoMap, Path])
 
     # ── 8. Decision log — the call that shipped it ─────────────────────
     dec_old = store.create_artifact(
-        ORG, "decision", "Ship billing fix in v2.4",
-        product="web", attrs={"status": "accepted"}, created_by="t",
+        ORG,
+        "decision",
+        "Ship billing fix in v2.4",
+        product="web",
+        attrs={"status": "accepted"},
+        created_by="t",
     )
     dec_new = store.create_artifact(
-        ORG, "decision", "Ship billing fix in v2.4 hotfix",
-        product="web", attrs={"status": "proposed"}, created_by="t",
+        ORG,
+        "decision",
+        "Ship billing fix in v2.4 hotfix",
+        product="web",
+        attrs={"status": "proposed"},
+        created_by="t",
     )
     supersede_decision(store, ORG, dec_old.artifact_id, dec_new.artifact_id)
     log = decision_log(store, ORG)
@@ -268,6 +296,9 @@ def test_journey_rejects_unverified_handoff_target(
     src = store.create_artifact(ORG, "source", "raw feedback", created_by="t")
     with pytest.raises(Exception, match="not requirement"):
         handoff_requirement(
-            store, ORG, src.artifact_id,
-            gateway=_FakeGateway(), tool="tasks__create_task",
+            store,
+            ORG,
+            src.artifact_id,
+            gateway=_FakeGateway(),
+            tool="tasks__create_task",
         )

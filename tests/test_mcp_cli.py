@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-import pmcursor
-import pmcursor.cli as cli_module
+import attestline
+import attestline.cli as cli_module
 
 
 def test_mcp_parser_workspace_root() -> None:
@@ -44,16 +44,16 @@ def test_mcp_main_passes_workspace_root(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_top_level_mcp_exports() -> None:
-    for symbol in ("PMCursorMCPServer", "RepoIndexCache", "run_mcp_server"):
-        assert hasattr(pmcursor, symbol)
-        assert symbol in pmcursor.__all__
+    for symbol in ("AttestlineMCPServer", "RepoIndexCache", "run_mcp_server"):
+        assert hasattr(attestline, symbol)
+        assert symbol in attestline.__all__
 
 
 def test_mcp_json_config() -> None:
     mcp_json_path = Path(".mcp.json")
     data = json.loads(mcp_json_path.read_text(encoding="utf-8"))
-    server = data["mcpServers"]["pmcursor"]
+    server = data["mcpServers"]["attestline"]
     assert server["command"] == "python3"
-    assert "pmcursor.cli" in server["args"]
+    assert "attestline.cli" in server["args"]
     assert "mcp" in server["args"]
     assert server["env"]["PYTHONPATH"] == "src"

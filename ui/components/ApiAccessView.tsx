@@ -580,7 +580,7 @@ export default function ApiAccessView({
                         OpenAPI spec:{" "}
                         <a
                           className="dash-action"
-                          href="/api/pmcursor/v1/openapi.json"
+                          href="/api/attestline/v1/openapi.json"
                           target="_blank"
                           rel="noreferrer"
                         >
@@ -589,7 +589,7 @@ export default function ApiAccessView({
                       </p>
                       <p className="field-note">
                         Self-hosted deployments expose the same REST surface
-                        locally via <span className="mono">pmcursor serve</span>.
+                        locally via <span className="mono">attestline serve</span>.
                       </p>
                     </div>
                   </>

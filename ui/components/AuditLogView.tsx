@@ -137,7 +137,7 @@ function exportCsv(events: AuditEvent[]) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "pmcursor-audit-log.csv";
+  a.download = "attestline-audit-log.csv";
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -265,9 +265,9 @@ export default function AuditLogView() {
         ) : !result.configured ? (
           <p className="empty-note">
             No audit store configured — set{" "}
-            <span className="mono">PMCURSOR_AUDIT_LOG</span> to a JSONL path to
+            <span className="mono">ATTESTLINE_AUDIT_LOG</span> to a JSONL path to
             persist security events. Events still emit on the{" "}
-            <span className="mono">pmcursor.audit</span> logger.
+            <span className="mono">attestline.audit</span> logger.
           </p>
         ) : result.events.length === 0 ? (
           <p className="empty-note">

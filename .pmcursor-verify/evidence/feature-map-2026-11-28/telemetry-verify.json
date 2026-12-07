@@ -1,0 +1,17 @@
+{
+  "total_code_events": 0,
+  "total_observed_events": 1,
+  "matched_events": 0,
+  "items": [
+    {
+      "event_name": "spec_viewed",
+      "citation": "runtime:unindexed",
+      "status": "unindexed_event",
+      "missing_properties": [],
+      "extra_properties": [
+        "user_id"
+      ]
+    }
+  ],
+  "markdown": "## Telemetry Sample Verification\n\n- Code events: 0\n- Observed events: 1\n- Matched events: 0\n\n| Event | Status | Citation | Missing Props | Extra Props |\n| --- | --- | --- | --- | --- |\n| `spec_viewed` | `unindexed_event` | `runtime:unindexed` | - | user_id |"
+}

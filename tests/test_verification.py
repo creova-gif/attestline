@@ -5,9 +5,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import Artifact, EvidenceLink
-from pmcursor.models import RepoMap
-from pmcursor.verification import verify_progress
+from attestline.artifacts import Artifact, EvidenceLink
+from attestline.models import RepoMap
+from attestline.verification import verify_progress
 
 
 def _repo_map() -> RepoMap:
@@ -130,7 +130,7 @@ def test_artifact_without_done_marker_is_ignored() -> None:
 
 
 def test_route_citation_resolves_against_route_contract() -> None:
-    from pmcursor.models import RouteContract
+    from attestline.models import RouteContract
 
     repo_map = RepoMap(
         repo_root="/repo",
@@ -154,12 +154,8 @@ def test_route_citation_resolves_against_route_contract() -> None:
 def test_progress_endpoint_requires_auth_and_returns_report(tmp_path: Path) -> None:
     repo_root = tmp_path / "repo"
     (repo_root / "app").mkdir(parents=True)
-    (repo_root / "app" / "models.py").write_text(
-        "class Order:\n    pass\n", encoding="utf-8"
-    )
-    app = create_app(
-        api_token="secret-token", allowed_workspace_root=tmp_path
-    )
+    (repo_root / "app" / "models.py").write_text("class Order:\n    pass\n", encoding="utf-8")
+    app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
     client = TestClient(app)
     headers = {"Authorization": "Bearer secret-token"}
 

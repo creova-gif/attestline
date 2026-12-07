@@ -6,11 +6,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import pmcursor
+import attestline
 from api import OrgDashboardSummary
 from api.server import create_app
-from pmcursor.cli import main
-from pmcursor.telemetry_verify import TelemetryVerificationReport
+from attestline.cli import main
+from attestline.telemetry_verify import TelemetryVerificationReport
 
 
 def _create_sample_repo(base: Path) -> Path:
@@ -111,7 +111,7 @@ def test_dashboard_endpoint_401_403_and_200(tmp_path: Path) -> None:
     wrong_auth_resp = client.get(
         "/v1/dashboard",
         params={"repo_root": str(repo_root)},
-        headers={"X-PMCursor-Token": "wrong"},
+        headers={"X-Attestline-Token": "wrong"},
     )
     assert wrong_auth_resp.status_code == 401
 
@@ -227,7 +227,7 @@ def test_cli_dashboard_json_and_markdown(
     )
     assert rc_md == 0
     md_out = capsys.readouterr().out
-    assert "## PMCursor Org Alignment Dashboard" in md_out
+    assert "## Attestline Org Alignment Dashboard" in md_out
     assert "1 models, 1 routes, 1 telemetry" in md_out
 
 
@@ -243,6 +243,6 @@ def test_new_top_level_exports() -> None:
         "verify_telemetry_samples",
     ]
     for name in expected:
-        assert hasattr(pmcursor, name)
-        assert name in pmcursor.__all__
-    assert pmcursor.__all__ == sorted(pmcursor.__all__)
+        assert hasattr(attestline, name)
+        assert name in attestline.__all__
+    assert attestline.__all__ == sorted(attestline.__all__)

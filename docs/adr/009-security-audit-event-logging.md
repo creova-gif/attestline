@@ -4,10 +4,10 @@
 - **Owner:** Justin Mafie
 
 ## Context
-Before this change the deployment had security *controls* (auth, signature verification, rate limiting, admin gating) but no security *trail*: a brute-force against `PMCURSOR_API_TOKEN`, an org key probing admin endpoints, a flood of invalid webhook signatures, or rate-limit throttling produced only anonymous aggregate counters on `/metrics`. An enterprise deployer or SOC cannot answer "was anyone denied, when, and from which class of caller?" — a baseline audit requirement for any authenticated service.
+Before this change the deployment had security *controls* (auth, signature verification, rate limiting, admin gating) but no security *trail*: a brute-force against `ATTESTLINE_API_TOKEN`, an org key probing admin endpoints, a flood of invalid webhook signatures, or rate-limit throttling produced only anonymous aggregate counters on `/metrics`. An enterprise deployer or SOC cannot answer "was anyone denied, when, and from which class of caller?" — a baseline audit requirement for any authenticated service.
 
 ## Decision
-Emit structured audit lines on a dedicated `pmcursor.audit` logger at every security-decision point:
+Emit structured audit lines on a dedicated `attestline.audit` logger at every security-decision point:
 
 | Event | Site | Level |
 |-------|------|-------|

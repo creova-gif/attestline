@@ -7,15 +7,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.cli import main as cli_main
-from pmcursor.llm import (
+from attestline.cli import main as cli_main
+from attestline.llm import (
     AnthropicLLMClient,
     LLMUnavailableError,
     PMDriftSummary,
     default_llm_client,
     summarize_drift_report,
 )
-from pmcursor.models import (
+from attestline.models import (
     CompletionStatus,
     DriftFinding,
     DriftReport,
@@ -102,15 +102,11 @@ def test_deterministic_summary_ship_on_clean_report() -> None:
 
 
 def test_deterministic_summary_hold_on_critical_finding() -> None:
-    summary = summarize_drift_report(
-        _report(findings=[_finding("critical")], status="BLOCKED")
-    )
+    summary = summarize_drift_report(_report(findings=[_finding("critical")], status="BLOCKED"))
     assert summary.ship_recommendation == "hold"
     assert summary.top_risks[0].startswith("[critical] type_mismatch")
     assert "app/models.py:5" in summary.top_risks[0]
-    assert summary.suggested_spec_edits == [
-        "Update the spec to `int` or fix the model"
-    ]
+    assert summary.suggested_spec_edits == ["Update the spec to `int` or fix the model"]
 
 
 def test_deterministic_summary_hold_on_fabricated_citations() -> None:
@@ -162,9 +158,7 @@ def test_cli_summarize_offline_json(tmp_path: Path, capsys: pytest.CaptureFixtur
     repo = _create_sample_repo(tmp_path / "repo")
     prd = tmp_path / "PRD.md"
     prd.write_text("# Spec\n", encoding="utf-8")
-    rc = cli_main(
-        ["summarize", "--prd", str(prd), "--repo", str(repo), "--offline", "--json"]
-    )
+    rc = cli_main(["summarize", "--prd", str(prd), "--repo", str(repo), "--offline", "--json"])
     assert rc == 0
     payload = json.loads(capsys.readouterr().out)
     summary = PMDriftSummary.model_validate(payload)

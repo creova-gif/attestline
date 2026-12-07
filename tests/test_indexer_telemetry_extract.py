@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pmcursor.indexer import index_repository
+from attestline.indexer import index_repository
 
 
 def _events(repo: Path) -> dict[str, list[str]]:

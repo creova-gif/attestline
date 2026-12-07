@@ -1,0 +1,23 @@
+{
+  "name": "pmcursor-drift",
+  "url": "https://github.com/creova-gif/pmcursor",
+  "description": "PMCursor spec-vs-code drift audits: posts drift findings and checklist evidence on pull requests.",
+  "public": false,
+  "hook_attributes": {
+    "url": "https://pm.example.com/v1/webhooks/github",
+    "active": true
+  },
+  "default_permissions": {
+    "contents": "read",
+    "pull_requests": "write",
+    "issues": "write",
+    "checks": "write",
+    "merge_queues": "read"
+  },
+  "default_events": [
+    "pull_request",
+    "push",
+    "check_run",
+    "merge_group"
+  ]
+}

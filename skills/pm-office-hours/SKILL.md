@@ -14,7 +14,7 @@ Do not write implementation code during `pm-office-hours`. Output a problem and 
 Before asking questions, index the repository contracts so you do not ask questions the codebase already answers:
 
 ```bash
-python3 -m pmcursor.cli index --repo . --json
+python3 -m attestline.cli index --repo . --json
 ```
 
 Cite existing models, API routes, and ADRs (`docs/adr/*.md`) in your opening summary.
@@ -36,4 +36,4 @@ Write the product memo with:
 - Impacted code contracts with `file:line` citations.
 - Implementation options with effort estimates per component.
 - Completion status: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, or `NEEDS_CONTEXT`.
-- Next step: run `/pm-spec` to draft the PRD and verify it with `pmcursor drift`.
+- Next step: run `/pm-spec` to draft the PRD and verify it with `attestline drift`.

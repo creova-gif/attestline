@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.agent_bench import (
+from attestline.agent_bench import (
     BENCH_TASKS,
     bench_task_catalog,
     build_agent_leaderboard,
@@ -18,17 +18,17 @@ from pmcursor.agent_bench import (
     score_agent_runs,
     score_transcript,
 )
-from pmcursor.audit_log import FileAuditStore
-from pmcursor.eval_runner import SEEDED_PRD_MD, _build_eval_fixture
-from pmcursor.indexer import index_repository
-from pmcursor.mcp_server import PMCursorMCPServer
-from pmcursor.models import (
+from attestline.audit_log import FileAuditStore
+from attestline.eval_runner import SEEDED_PRD_MD, _build_eval_fixture
+from attestline.indexer import index_repository
+from attestline.mcp_server import AttestlineMCPServer
+from attestline.models import (
     AgentBenchHistoryEntry,
     AgentTaskScore,
     AgentToolCallRecord,
     AgentTranscript,
 )
-from pmcursor.tenancy import OrgRegistry
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -49,7 +49,7 @@ def test_catalog_lists_all_tasks() -> None:
 
 def test_reference_agent_new_tasks(tmp_path: Path) -> None:
     root, _repo_map = _fixture(tmp_path)
-    server = PMCursorMCPServer()
+    server = AttestlineMCPServer()
 
     rn = run_reference_agent(
         "release-notes-coverage",
@@ -64,7 +64,7 @@ def test_reference_agent_new_tasks(tmp_path: Path) -> None:
         ),
         server=server,
     )
-    assert "pmcursor_release_notes" in [c.tool for c in rn.calls]
+    assert "attestline_release_notes" in [c.tool for c in rn.calls]
     assert rn.final_answer
     assert not any(c.is_error for c in rn.calls)
 
@@ -74,7 +74,7 @@ def test_reference_agent_new_tasks(tmp_path: Path) -> None:
         prd_markdown=SEEDED_PRD_MD,
         server=server,
     )
-    assert [c.tool for c in flags.calls] == ["pmcursor_flags"]
+    assert [c.tool for c in flags.calls] == ["attestline_flags"]
     assert "Rollback ready:" in flags.final_answer
 
     tel = run_reference_agent(
@@ -83,7 +83,7 @@ def test_reference_agent_new_tasks(tmp_path: Path) -> None:
         telemetry_events=[{"event_name": "plan_viewed", "properties": {}}],
         server=server,
     )
-    assert "pmcursor_telemetry_verify" in [c.tool for c in tel.calls]
+    assert "attestline_telemetry_verify" in [c.tool for c in tel.calls]
     assert tel.final_answer
 
     idx = run_reference_agent(
@@ -91,7 +91,7 @@ def test_reference_agent_new_tasks(tmp_path: Path) -> None:
         repo_root=root,
         server=server,
     )
-    assert [c.tool for c in idx.calls] == ["pmcursor_index"]
+    assert [c.tool for c in idx.calls] == ["attestline_index"]
     assert "Repo index:" in idx.final_answer
     assert not any(c.is_error for c in idx.calls)
 
@@ -102,14 +102,14 @@ def test_reference_agent_new_tasks(tmp_path: Path) -> None:
         prd_path="eval.md",
         server=server,
     )
-    assert [c.tool for c in sem.calls] == ["pmcursor_index", "pmcursor_semantic_audit"]
+    assert [c.tool for c in sem.calls] == ["attestline_index", "attestline_semantic_audit"]
     assert "Semantic audit:" in sem.final_answer
     assert not any(c.is_error for c in sem.calls)
 
 
 def test_reference_agent_scores_100_on_drift_task(tmp_path: Path) -> None:
     root, repo_map = _fixture(tmp_path)
-    server = PMCursorMCPServer()
+    server = AttestlineMCPServer()
     transcript = run_reference_agent(
         "spec-drift-audit",
         repo_root=root,
@@ -117,10 +117,10 @@ def test_reference_agent_scores_100_on_drift_task(tmp_path: Path) -> None:
         prd_path="eval.md",
         server=server,
     )
-    assert transcript.agent == "pmcursor-reference"
+    assert transcript.agent == "attestline-reference"
     assert transcript.task_id == "spec-drift-audit"
     tools = [c.tool for c in transcript.calls]
-    assert "pmcursor_drift" in tools
+    assert "attestline_drift" in tools
     assert all(not c.is_error for c in transcript.calls)
     assert "hold" in transcript.final_answer.lower()
 
@@ -143,7 +143,7 @@ def test_reference_agent_scores_100_on_drift_task(tmp_path: Path) -> None:
 
 def test_semantic_task_scores_100_for_reference(tmp_path: Path) -> None:
     root, repo_map = _fixture(tmp_path)
-    server = PMCursorMCPServer()
+    server = AttestlineMCPServer()
     transcript = run_reference_agent(
         "semantic-coverage-audit",
         repo_root=root,
@@ -186,8 +186,8 @@ def test_weak_transcript_scores_low(tmp_path: Path) -> None:
         agent="external-agent",
         task_id="spec-drift-audit",
         calls=[
-            AgentToolCallRecord(tool="pmcursor_index", is_error=False),
-            AgentToolCallRecord(tool="pmcursor_semantic_audit", is_error=True),
+            AgentToolCallRecord(tool="attestline_index", is_error=False),
+            AgentToolCallRecord(tool="attestline_semantic_audit", is_error=True),
         ],
         final_answer="I think it is probably fine, ship it.",
     )
@@ -200,7 +200,7 @@ def test_weak_transcript_scores_low(tmp_path: Path) -> None:
 
 def test_score_agent_runs_ranking(tmp_path: Path) -> None:
     root, repo_map = _fixture(tmp_path)
-    server = PMCursorMCPServer()
+    server = AttestlineMCPServer()
     ref = run_reference_agent(
         "edge-case-checklist",
         repo_root=root,
@@ -226,10 +226,10 @@ def test_score_agent_runs_ranking(tmp_path: Path) -> None:
         final_answer="no idea",
     )
     report = score_agent_runs("edge-case-checklist", [ref, weak], truth)
-    assert report.ranking[0] == "pmcursor-reference"
+    assert report.ranking[0] == "attestline-reference"
     assert report.ground_truth["total_items"] == truth["total_items"]
     by_agent = {s.agent: s for s in report.scores}
-    assert by_agent["pmcursor-reference"].score == 100
+    assert by_agent["attestline-reference"].score == 100
     assert by_agent["weak-agent"].score < 50
 
 
@@ -242,9 +242,9 @@ def test_ticket_sync_reference_agent(tmp_path: Path) -> None:
         ticket_title="Add billing export",
         ticket_description=SEEDED_PRD_MD,
         provider="linear",
-        server=PMCursorMCPServer(),
+        server=AttestlineMCPServer(),
     )
-    assert "pmcursor_ticket_sync" in [c.tool for c in transcript.calls]
+    assert "attestline_ticket_sync" in [c.tool for c in transcript.calls]
     assert transcript.final_answer
 
 
@@ -286,7 +286,7 @@ def test_endpoints_require_auth_and_score(tmp_path: Path) -> None:
     )
     assert ref.status_code == 200
     transcript = ref.json()
-    assert transcript["agent"] == "pmcursor-reference"
+    assert transcript["agent"] == "attestline-reference"
 
     scored = client.post(
         "/v1/bench/agents/score",
@@ -301,7 +301,7 @@ def test_endpoints_require_auth_and_score(tmp_path: Path) -> None:
     )
     assert scored.status_code == 200
     body = scored.json()
-    assert body["ranking"] == ["pmcursor-reference"]
+    assert body["ranking"] == ["attestline-reference"]
     assert body["scores"][0]["score"] == 100
 
     history = client.get("/v1/bench/agents/history", headers=ADMIN)
@@ -310,14 +310,14 @@ def test_endpoints_require_auth_and_score(tmp_path: Path) -> None:
     assert hbody["configured"] is True
     assert len(hbody["entries"]) == 1
     assert hbody["entries"][0]["task_id"] == "spec-drift-audit"
-    assert hbody["entries"][0]["scores"][0]["agent"] == "pmcursor-reference"
+    assert hbody["entries"][0]["scores"][0]["agent"] == "attestline-reference"
 
     board = client.get("/v1/bench/agents/leaderboard", headers=ADMIN)
     assert board.status_code == 200
     bbody = board.json()
     assert bbody["configured"] is True
     assert len(bbody["rows"]) == 1
-    assert bbody["rows"][0]["agent"] == "pmcursor-reference"
+    assert bbody["rows"][0]["agent"] == "attestline-reference"
     assert bbody["rows"][0]["mean_score"] == 100
     assert bbody["rows"][0]["tasks_covered"] == 1
 

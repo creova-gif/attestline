@@ -1,0 +1,8 @@
+{
+  "provider": "github",
+  "target_id": "creova-gif/pmcursor#38",
+  "dry_run": true,
+  "status_code": 0,
+  "url": "https://api.github.com/repos/creova-gif/pmcursor/issues/38/comments",
+  "body_preview": "Add a UserProfile model with email field and a POST /v1/profiles route.\nSee src/pmcursor/models.py:1 for the contract.\n"
+}

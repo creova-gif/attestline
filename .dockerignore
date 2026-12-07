@@ -12,7 +12,7 @@ tests/
 .env
 .env.*
 !.env.example
-.pmcursor/
-.pmcursor-verify/
+.attestline/
+.attestline-verify/
 ui/node_modules/
 ui/.next/

@@ -16,14 +16,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.telemetry_connectors import (
+from attestline.telemetry_connectors import (
     BigQueryConnector,
     ConnectorFetchError,
     LangfuseConnector,
     TelemetryConnectorResult,
     fetch_telemetry_events,
 )
-from pmcursor.telemetry_verify import (
+from attestline.telemetry_verify import (
     ObservedTelemetryEvent,
     TelemetryVerificationReport,
 )
@@ -35,9 +35,7 @@ def _langfuse_payload(observations: list[dict[str, Any]], total_pages: int = 1) 
     ).encode("utf-8")
 
 
-def _urlopen_returning(
-    pages: list[bytes], calls: list[urllib.request.Request]
-) -> Any:
+def _urlopen_returning(pages: list[bytes], calls: list[urllib.request.Request]) -> Any:
     def fake_urlopen(req: urllib.request.Request, timeout: float = 15.0) -> MagicMock:
         calls.append(req)
         resp = MagicMock()
@@ -137,9 +135,7 @@ def test_langfuse_uses_env_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_langfuse_http_error_wrapped(monkeypatch: pytest.MonkeyPatch) -> None:
     def fail_urlopen(req: urllib.request.Request, timeout: float = 15.0) -> Any:
-        raise urllib.error.HTTPError(
-            req.full_url, 401, "Unauthorized", Message(), io.BytesIO(b"")
-        )
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", Message(), io.BytesIO(b""))
 
     monkeypatch.setattr(urllib.request, "urlopen", fail_urlopen)
     connector = LangfuseConnector(
@@ -153,9 +149,7 @@ def test_langfuse_http_error_wrapped(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_langfuse_rejects_private_host_by_default() -> None:
-    connector = LangfuseConnector(
-        host="http://localhost:3000", public_key="pk", secret_key="sk"
-    )
+    connector = LangfuseConnector(host="http://localhost:3000", public_key="pk", secret_key="sk")
     with pytest.raises(ValueError, match="https"):
         connector.fetch_events(limit=5)
 
@@ -198,21 +192,19 @@ def test_fetch_telemetry_events_warns_on_empty(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_bigquery_missing_target_config(monkeypatch: pytest.MonkeyPatch) -> None:
-    for var in ("PMCURSOR_BQ_PROJECT", "PMCURSOR_BQ_DATASET", "PMCURSOR_BQ_TABLE"):
+    for var in ("ATTESTLINE_BQ_PROJECT", "ATTESTLINE_BQ_DATASET", "ATTESTLINE_BQ_TABLE"):
         monkeypatch.delenv(var, raising=False)
-    with pytest.raises(ConnectorFetchError, match="PMCURSOR_BQ_PROJECT"):
+    with pytest.raises(ConnectorFetchError, match="ATTESTLINE_BQ_PROJECT"):
         BigQueryConnector()
 
 
 def test_bigquery_missing_extra_raises() -> None:
     connector = BigQueryConnector(project="my-proj", dataset="ds", table="tbl")
-    with pytest.raises(ConnectorFetchError, match=r"pmcursor\[bigquery\]"):
+    with pytest.raises(ConnectorFetchError, match=r"attestline\[bigquery\]"):
         connector.fetch_events(limit=5)
 
 
-def _install_fake_bigquery(
-    monkeypatch: pytest.MonkeyPatch, rows: list[dict[str, Any]]
-) -> None:
+def _install_fake_bigquery(monkeypatch: pytest.MonkeyPatch, rows: list[dict[str, Any]]) -> None:
     google = types.ModuleType("google")
     cloud = types.ModuleType("google.cloud")
     bq = types.ModuleType("google.cloud.bigquery")
@@ -289,7 +281,7 @@ def _telemetry_repo(base: Path) -> Path:
     app_dir = base / "app"
     app_dir.mkdir(parents=True, exist_ok=True)
     (app_dir / "events.py").write_text(
-        "from pmcursor import track_event\n\n"
+        "from attestline import track_event\n\n"
         "@track_event('checkout_started', properties=['cart_id'])\n"
         "def checkout():\n"
         "    pass\n",
@@ -298,9 +290,7 @@ def _telemetry_repo(base: Path) -> Path:
     return base
 
 
-def test_api_telemetry_verify_with_source(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_api_telemetry_verify_with_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repo = _telemetry_repo(tmp_path / "repo")
     fetched = TelemetryConnectorResult(
         source_kind="langfuse",

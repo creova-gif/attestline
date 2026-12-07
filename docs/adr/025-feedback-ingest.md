@@ -14,7 +14,7 @@ items land as *verbatim* source artifacts, not AI-rewritten summaries.
 
 ## Decision
 
-`src/pmcursor/ingest.py` parses feedback files into `{title, body, attrs}`
+`src/attestline/ingest.py` parses feedback files into `{title, body, attrs}`
 items — a pure function, no store dependency, so API and CLI share one
 semantics:
 
@@ -35,7 +35,7 @@ titles / 200KB bodies per ingest, matching `ArtifactCreateRequest` limits.
 - `POST /v1/artifacts/ingest` (`format`, `content`, `product`) — same
   org-scoping as create (org keys bind; admin via `org_id`), 422 on parse
   failure, audits `artifact_ingested` with count + format.
-- `pmcursor artifacts ingest --file <path>` — format inferred from the
+- `attestline artifacts ingest --file <path>` — format inferred from the
   extension (`--format` overrides), prints created ids, `--json` for
   scripting.
 

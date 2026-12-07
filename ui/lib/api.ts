@@ -60,7 +60,7 @@ import type {
   EvidenceLinkKind,
 } from "@/lib/types";
 
-const ORG_KEY_STORAGE = "pmcursor_org_key";
+const ORG_KEY_STORAGE = "attestline_org_key";
 
 /** Per-user org key (pmk_…) stored client-side and sent on every request.
  *  The proxy prefers a caller-supplied Authorization header over the
@@ -106,11 +106,11 @@ async function checkResponse(resp: Response): Promise<Response> {
   } catch {
     // keep raw text
   }
-  throw new ApiError(resp.status, `PMCursor API ${resp.status}: ${detail}`);
+  throw new ApiError(resp.status, `Attestline API ${resp.status}: ${detail}`);
 }
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const resp = await fetch(`/api/pmcursor/${path}`, {
+  const resp = await fetch(`/api/attestline/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
@@ -120,7 +120,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const resp = await fetch(`/api/pmcursor/${path}`, {
+  const resp = await fetch(`/api/attestline/${path}`, {
     cache: "no-store",
     headers: authHeaders(),
   });
@@ -128,7 +128,7 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 async function putJson<T>(path: string, body: unknown): Promise<T> {
-  const resp = await fetch(`/api/pmcursor/${path}`, {
+  const resp = await fetch(`/api/attestline/${path}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
@@ -420,7 +420,7 @@ export function selectSSOOrg(args: {
 }
 
 async function delJson<T>(path: string): Promise<T> {
-  const resp = await fetch(`/api/pmcursor/${path}`, {
+  const resp = await fetch(`/api/attestline/${path}`, {
     method: "DELETE",
     headers: authHeaders(),
     cache: "no-store",
@@ -490,7 +490,7 @@ export function supersedeDecision(args: {
 
 export async function deleteArtifact(artifactId: string): Promise<void> {
   const resp = await fetch(
-    `/api/pmcursor/artifacts/${encodeURIComponent(artifactId)}`,
+    `/api/attestline/artifacts/${encodeURIComponent(artifactId)}`,
     { method: "DELETE", headers: authHeaders(), cache: "no-store" },
   );
   await checkResponse(resp);

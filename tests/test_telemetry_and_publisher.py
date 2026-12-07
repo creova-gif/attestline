@@ -9,13 +9,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from pmcursor.models import RepoMap, TelemetryContract
-from pmcursor.publisher import (
+from attestline.models import RepoMap, TelemetryContract
+from attestline.publisher import (
     publish_github_pr_comment,
     publish_jira_comment,
     publish_linear_comment,
 )
-from pmcursor.telemetry_verify import ObservedTelemetryEvent, verify_telemetry_samples
+from attestline.telemetry_verify import ObservedTelemetryEvent, verify_telemetry_samples
 
 
 def _sample_repo_map() -> RepoMap:

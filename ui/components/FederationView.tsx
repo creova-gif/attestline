@@ -434,7 +434,7 @@ export default function FederationView({
                 <span>{drift.findings.length} spec findings</span>
               ) : null}
               <span className="tv-cli">
-                pmcursor federate --repos api=./backend web=./frontend
+                attestline federate --repos api=./backend web=./frontend
               </span>
             </div>
           </>

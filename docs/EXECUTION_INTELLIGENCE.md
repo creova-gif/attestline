@@ -1,7 +1,7 @@
 # Execution Intelligence Moat — Strategic Initiative
 
 **Status:** Direction approved by product owner; phased build-out pending.
-**Goal:** Transform PMCursor from a spec-vs-code drift tool into an AI-native
+**Goal:** Transform Attestline from a spec-vs-code drift tool into an AI-native
 project *execution intelligence* platform — differentiated by accumulated
 execution knowledge, predictive intelligence, and verified outcomes that
 generic task-management competitors cannot immediately reproduce.
@@ -10,7 +10,7 @@ generic task-management competitors cannot immediately reproduce.
 
 Researched set: Linear, Jira, Asana, ClickUp, Monday.com, Motion, and emerging
 AI PM tools. None combine a verified code/spec evidence layer with project
-execution history. PMCursor's wedge is that it already indexes the *engineering
+execution history. Attestline's wedge is that it already indexes the *engineering
 substrate* (contracts, requirements, ADRs, drift findings) — the execution
 graph can be grounded in demonstrable facts rather than self-reported status.
 

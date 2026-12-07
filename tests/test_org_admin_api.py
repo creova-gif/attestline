@@ -8,8 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.audit_log import FileAuditStore
-from pmcursor.tenancy import OrgRegistry
+from attestline.audit_log import FileAuditStore
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -32,9 +32,7 @@ def _registry(tmp_path: Path) -> OrgRegistry:
 
 def test_admin_creates_and_lists_org(tmp_path: Path) -> None:
     client = _client(tmp_path, _registry(tmp_path))
-    created = client.post(
-        "/v1/orgs", json={"name": "Acme Corp"}, headers=ADMIN
-    )
+    created = client.post("/v1/orgs", json={"name": "Acme Corp"}, headers=ADMIN)
     assert created.status_code == 201
     body = created.json()
     assert body["org"]["org_id"] == "acme-corp"
@@ -58,19 +56,9 @@ def test_org_key_cannot_use_admin_endpoints(tmp_path: Path) -> None:
 
     # Deployment-admin endpoints stay off-limits even to org-admin keys.
     assert client.get("/v1/orgs", headers=org_headers).status_code == 403
-    assert (
-        client.post(
-            "/v1/orgs", json={"name": "Evil"}, headers=org_headers
-        ).status_code
-        == 403
-    )
+    assert client.post("/v1/orgs", json={"name": "Evil"}, headers=org_headers).status_code == 403
     # Org-admin keys manage only their own org — cross-org is still denied.
-    assert (
-        client.post(
-            "/v1/orgs/beta/keys", json={}, headers=org_headers
-        ).status_code
-        == 403
-    )
+    assert client.post("/v1/orgs/beta/keys", json={}, headers=org_headers).status_code == 403
 
 
 def test_org_key_reads_own_org(tmp_path: Path) -> None:
@@ -94,9 +82,7 @@ def test_issue_and_revoke_key(tmp_path: Path) -> None:
     registry.create_org("Acme", org_id="acme")
     client = _client(tmp_path, registry)
 
-    issued = client.post(
-        "/v1/orgs/acme/keys", json={"label": "ci"}, headers=ADMIN
-    )
+    issued = client.post("/v1/orgs/acme/keys", json={"label": "ci"}, headers=ADMIN)
     assert issued.status_code == 201
     body = issued.json()
     assert body["api_key"].startswith("pmk_")
@@ -109,9 +95,7 @@ def test_issue_and_revoke_key(tmp_path: Path) -> None:
     )
     assert whoami.json()["org_id"] == "acme"
 
-    revoked = client.post(
-        f"/v1/orgs/acme/keys/{body['key_id']}/revoke", headers=ADMIN
-    )
+    revoked = client.post(f"/v1/orgs/acme/keys/{body['key_id']}/revoke", headers=ADMIN)
     assert revoked.status_code == 200
     assert revoked.json() == {"revoked": True, "key_id": body["key_id"]}
 
@@ -125,15 +109,9 @@ def test_issue_and_revoke_key(tmp_path: Path) -> None:
 
     # Second revoke is a 409, unknown key a 404.
     assert (
-        client.post(
-            f"/v1/orgs/acme/keys/{body['key_id']}/revoke", headers=ADMIN
-        ).status_code
-        == 409
+        client.post(f"/v1/orgs/acme/keys/{body['key_id']}/revoke", headers=ADMIN).status_code == 409
     )
-    assert (
-        client.post("/v1/orgs/acme/keys/nope/revoke", headers=ADMIN).status_code
-        == 404
-    )
+    assert client.post("/v1/orgs/acme/keys/nope/revoke", headers=ADMIN).status_code == 404
 
 
 def test_revoke_scoped_to_org(tmp_path: Path) -> None:
@@ -144,9 +122,7 @@ def test_revoke_scoped_to_org(tmp_path: Path) -> None:
     client = _client(tmp_path, registry)
 
     # Beta's key id under the acme path → 404, and beta's key still works.
-    resp = client.post(
-        f"/v1/orgs/acme/keys/{beta_key_id}/revoke", headers=ADMIN
-    )
+    resp = client.post(f"/v1/orgs/acme/keys/{beta_key_id}/revoke", headers=ADMIN)
     assert resp.status_code == 404
 
 
@@ -243,9 +219,7 @@ def test_org_admin_key_manages_own_org(tmp_path: Path) -> None:
     assert me.json()["expires_at"] is None
 
     # Org-admin can manage its own org's keys.
-    issued = client.post(
-        "/v1/orgs/acme/keys", json={"label": "ci"}, headers=org_admin
-    )
+    issued = client.post("/v1/orgs/acme/keys", json={"label": "ci"}, headers=org_admin)
     assert issued.status_code == 201
 
     # But not the tenant boundary — roots are deployment-admin only, so an
@@ -261,10 +235,7 @@ def test_org_admin_key_manages_own_org(tmp_path: Path) -> None:
     assert put.status_code == 403
 
     # But not a foreign org, and never the deployment-level endpoints.
-    assert (
-        client.post("/v1/orgs/beta/keys", json={}, headers=org_admin).status_code
-        == 403
-    )
+    assert client.post("/v1/orgs/beta/keys", json={}, headers=org_admin).status_code == 403
     assert (
         client.put(
             "/v1/orgs/beta/roots",
@@ -274,10 +245,7 @@ def test_org_admin_key_manages_own_org(tmp_path: Path) -> None:
         == 403
     )
     assert client.get("/v1/orgs", headers=org_admin).status_code == 403
-    assert (
-        client.post("/v1/orgs", json={"name": "Evil"}, headers=org_admin).status_code
-        == 403
-    )
+    assert client.post("/v1/orgs", json={"name": "Evil"}, headers=org_admin).status_code == 403
 
 
 def test_member_key_cannot_manage_org(tmp_path: Path) -> None:
@@ -288,10 +256,7 @@ def test_member_key_cannot_manage_org(tmp_path: Path) -> None:
     member = {"Authorization": f"Bearer {member_key}"}
 
     assert client.get("/v1/whoami", headers=member).json()["role"] == "member"
-    assert (
-        client.post("/v1/orgs/acme/keys", json={}, headers=member).status_code
-        == 403
-    )
+    assert client.post("/v1/orgs/acme/keys", json={}, headers=member).status_code == 403
     assert (
         client.put(
             "/v1/orgs/acme/roots",
@@ -342,10 +307,7 @@ def test_keys_without_role_load_as_member(tmp_path: Path) -> None:
 def test_no_registry_returns_404(tmp_path: Path) -> None:
     client = TestClient(create_app(api_token="admintoken"))
     assert client.get("/v1/orgs", headers=ADMIN).status_code == 404
-    assert (
-        client.post("/v1/orgs", json={"name": "X"}, headers=ADMIN).status_code
-        == 404
-    )
+    assert client.post("/v1/orgs", json={"name": "X"}, headers=ADMIN).status_code == 404
 
 
 def test_quota_endpoint_requires_deployment_admin(tmp_path: Path) -> None:
@@ -364,12 +326,7 @@ def test_quota_endpoint_requires_deployment_admin(tmp_path: Path) -> None:
         ).status_code
         == 403
     )
-    assert (
-        client.put(
-            "/v1/orgs/acme/quota", json={"monthly_request_quota": 5}
-        ).status_code
-        == 401
-    )
+    assert client.put("/v1/orgs/acme/quota", json={"monthly_request_quota": 5}).status_code == 401
     assert (
         client.put(
             "/v1/orgs/acme/quota",
@@ -436,10 +393,10 @@ def test_sso_session_requests_meter_and_enforce(
     not a quota bypass."""
     import os
 
-    from pmcursor.sso import default_sso_config, mint_session
+    from attestline.sso import default_sso_config, mint_session
 
-    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_ID", "cid")
-    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET", "csec")
+    monkeypatch.setenv("ATTESTLINE_GITHUB_OAUTH_CLIENT_ID", "cid")
+    monkeypatch.setenv("ATTESTLINE_GITHUB_OAUTH_CLIENT_SECRET", "csec")
     registry = _registry(tmp_path)
     registry.create_org("Acme", org_id="acme")
     registry.set_monthly_quota("acme", 2)
@@ -455,7 +412,6 @@ def test_sso_session_requests_meter_and_enforce(
     assert client.get("/v1/whoami", headers=session).status_code == 429
     org = registry.get_org("acme")
     assert org is not None and org.usage_count == 3
-
 
 
 def test_public_signup_creates_org_and_key(tmp_path: Path) -> None:
@@ -493,9 +449,7 @@ def test_public_signup_rate_limited_per_ip(tmp_path: Path) -> None:
     assert limited.status_code == 429
 
 
-def test_public_signup_disabled_by_env(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("PMCURSOR_SIGNUP_ENABLED", "0")
+def test_public_signup_disabled_by_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ATTESTLINE_SIGNUP_ENABLED", "0")
     client = _client(tmp_path, _registry(tmp_path))
     assert client.post("/v1/signup", json={"name": "Nope"}).status_code == 404

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from pmcursor.cli import main as cli_main
-from pmcursor.models import RepoMap
-from pmcursor.semantic_drift import (
+from attestline.cli import main as cli_main
+from attestline.models import RepoMap
+from attestline.semantic_drift import (
     audit_semantic_drift,
     extract_semantic_claims,
     format_semantic_report_markdown,
@@ -104,9 +104,11 @@ def test_llm_verdict_verifies_real_citations(tmp_path: Path) -> None:
     repo_map = _repo_map(tmp_path, ["src/payments.py"])
     llm = ScriptedLLM(
         [
-            ('{"verdict": "implemented", "confidence": 0.9, '
-            '"rationale": "retry capped at 3", '
-            '"citations": [{"path": "src/payments.py", "line": 1}]}')
+            (
+                '{"verdict": "implemented", "confidence": 0.9, '
+                '"rationale": "retry capped at 3", '
+                '"citations": [{"path": "src/payments.py", "line": 1}]}'
+            )
         ]
         * 4
     )
@@ -126,10 +128,12 @@ def test_llm_hallucinated_citations_are_rejected(tmp_path: Path) -> None:
     repo_map = _repo_map(tmp_path, ["src/real.py"])
     llm = ScriptedLLM(
         [
-            ('{"verdict": "implemented", "confidence": 0.8, "rationale": "ok", '
-            '"citations": [{"path": "src/imaginary.py", "line": 5}, '
-            '{"path": "src/real.py", "line": 9999}, '
-            '{"path": "../escape.py", "line": 1}]}')
+            (
+                '{"verdict": "implemented", "confidence": 0.8, "rationale": "ok", '
+                '"citations": [{"path": "src/imaginary.py", "line": 5}, '
+                '{"path": "src/real.py", "line": 9999}, '
+                '{"path": "../escape.py", "line": 1}]}'
+            )
         ]
         * 4
     )
@@ -246,13 +250,10 @@ def test_cli_semantic_audit_fail_on_missing(
     prd = tmp_path / "SPEC.md"
     prd.write_text(PRD, encoding="utf-8")
     llm = ScriptedLLM(
-        [
-            ('{"verdict": "missing", "confidence": 0.9, '
-            '"rationale": "no evidence", "citations": []}')
-        ]
+        [('{"verdict": "missing", "confidence": 0.9, "rationale": "no evidence", "citations": []}')]
         * 4
     )
-    from pmcursor import cli
+    from attestline import cli
 
     monkeypatch.setattr(cli, "default_llm_client", lambda: llm)
     rc = cli_main(
@@ -346,7 +347,7 @@ class BrokenEmbedder:
         return "broken"
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        from pmcursor.embeddings import EmbedUnavailableError
+        from attestline.embeddings import EmbedUnavailableError
 
         raise EmbedUnavailableError("endpoint down")
 
@@ -363,9 +364,7 @@ def test_embedding_surfaces_token_free_file(tmp_path: Path) -> None:
     # "idle_ttl" and claim's "expire" share the same axis → cosine 1.0, but
     # the file contains zero claim tokens ("expire", "sessions", "days",
     # "inactivity" — note "session" ≠ "sessions").
-    embedder = FakeEmbedder(
-        [("expire", [1.0, 0.0]), ("idle_ttl", [1.0, 0.0])]
-    )
+    embedder = FakeEmbedder([("expire", [1.0, 0.0]), ("idle_ttl", [1.0, 0.0])])
     report = audit_semantic_drift(
         prd,
         _repo_map(tmp_path, ["src/auth.py"]),
@@ -373,9 +372,7 @@ def test_embedding_surfaces_token_free_file(tmp_path: Path) -> None:
         repo_root=tmp_path,
         embedder=embedder,
     )
-    assert "src/auth.py" in [
-        e.path for e in report.claims[0].evidence
-    ]
+    assert "src/auth.py" in [e.path for e in report.claims[0].evidence]
 
 
 def test_embedding_failure_falls_back_to_keyword(tmp_path: Path) -> None:
@@ -393,6 +390,4 @@ def test_embedding_failure_falls_back_to_keyword(tmp_path: Path) -> None:
     )
     # Keyword path still delivers token-matched evidence despite the
     # embedder failing.
-    assert "src/payments.py" in [
-        e.path for e in report.claims[0].evidence
-    ]
+    assert "src/payments.py" in [e.path for e in report.claims[0].evidence]

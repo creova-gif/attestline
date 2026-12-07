@@ -1,0 +1,93 @@
+{
+  "$schema": "attestline-design-tokens/v1",
+  "meta": {
+    "name": "Attestline Design Tokens",
+    "direction": "A — Precision Engineering, B citation layer",
+    "status": "awaiting-engineering-approval",
+    "wcagTarget": "2.2 AA"
+  },
+  "primitive": {
+    "color": {
+      "graphite": { "value": "#101318", "comment": "dark bg base" },
+      "slate": { "value": "#20252D", "comment": "dark surface" },
+      "slate-raised": { "value": "#2A3038", "comment": "dark elevated surface" },
+      "steel": { "value": "#738399", "comment": "dark secondary text/icons" },
+      "steel-strong": { "value": "#93A1B5", "comment": "dark body-secondary (AA on graphite)" },
+      "paper": { "value": "#F1F5EF", "comment": "light surface / dark-theme text" },
+      "ink": { "value": "#16181D", "comment": "light-theme text" },
+      "ink-secondary": { "value": "#5B6470", "comment": "light secondary text" },
+      "signal": { "value": "#B9F76B", "comment": "phosphor — verified + brand accent (dark)" },
+      "signal-deep": { "value": "#4C7A1F", "comment": "light-theme signal (AA on paper)" },
+      "azure": { "value": "#8AD8F0", "comment": "aligned (dark)" },
+      "azure-deep": { "value": "#11698A", "comment": "aligned (light)" },
+      "amber": { "value": "#FFB454", "comment": "drift detected (dark)" },
+      "amber-deep": { "value": "#8A5410", "comment": "drift detected (light)" },
+      "red": { "value": "#FF6B6B", "comment": "blocking (dark, large/icon)" },
+      "red-strong": { "value": "#FF8585", "comment": "blocking text (dark, AA small)" },
+      "red-deep": { "value": "#B3261E", "comment": "blocking (light)" },
+      "lavender": { "value": "#C4B5FD", "comment": "in progress / AI-generated (dark)" },
+      "lavender-deep": { "value": "#6D4BD0", "comment": "in progress / AI (light)" },
+      "indigo-doc": { "value": "#3B4BD8", "comment": "Direction B citation-ink accent (light surfaces)" }
+    },
+    "font": {
+      "display": { "value": "'Space Grotesk','Geist',sans-serif" },
+      "editorial": { "value": "'Instrument Serif','Source Serif 4',serif", "comment": "B-layer: display accents only, never dense UI" },
+      "ui": { "value": "Inter,system-ui,sans-serif" },
+      "mono": { "value": "'JetBrains Mono','Geist Mono',monospace" }
+    },
+    "space": { "base": { "value": "4px" }, "1": "4px", "2": "8px", "3": "12px", "4": "16px", "6": "24px", "8": "32px", "12": "48px", "16": "64px" },
+    "radius": { "none": "0", "sm": "2px", "md": "4px", "lg": "6px", "pill": "999px" },
+    "border": { "hairline": "1px solid" },
+    "motion": { "fast": "100ms", "base": "160ms", "slow": "240ms", "easing": "cubic-bezier(0.2,0,0,1)" }
+  },
+  "semantic": {
+    "theme-dark": {
+      "bg-canvas": "{graphite}",
+      "bg-surface": "{slate}",
+      "bg-raised": "{slate-raised}",
+      "border-default": "rgba(241,245,239,0.08)",
+      "border-strong": "rgba(241,245,239,0.16)",
+      "text-primary": "{paper}",
+      "text-secondary": "{steel-strong}",
+      "text-muted": "{steel}",
+      "accent": "{signal}",
+      "accent-on-accent": "{graphite}",
+      "status-verified": "{signal}",
+      "status-aligned": "{azure}",
+      "status-drift": "{amber}",
+      "status-blocking": "{red-strong}",
+      "status-unverified": "{steel}",
+      "status-in-progress": "{lavender}",
+      "status-ai-generated": "{lavender}",
+      "focus-ring": "{signal}"
+    },
+    "theme-light": {
+      "bg-canvas": "{paper}",
+      "bg-surface": "#FFFFFF",
+      "bg-raised": "#FAFBF8",
+      "border-default": "rgba(22,24,29,0.10)",
+      "border-strong": "rgba(22,24,29,0.20)",
+      "text-primary": "{ink}",
+      "text-secondary": "{ink-secondary}",
+      "text-muted": "{steel}",
+      "accent": "{signal-deep}",
+      "accent-on-accent": "{paper}",
+      "status-verified": "{signal-deep}",
+      "status-aligned": "{azure-deep}",
+      "status-drift": "{amber-deep}",
+      "status-blocking": "{red-deep}",
+      "status-unverified": "{steel}",
+      "status-in-progress": "{lavender-deep}",
+      "status-ai-generated": "{lavender-deep}",
+      "focus-ring": "{signal-deep}"
+    }
+  },
+  "component": {
+    "citation-pill": { "font": "{mono}", "size": "12px", "radius": "{sm}", "border": "{hairline}", "comment": "B-layer footnote style: [1] src/models.py:42" },
+    "status-chip": { "font": "{mono}", "size": "11px", "transform": "uppercase", "letter-spacing": "0.06em", "comment": "always icon + text, never color alone" },
+    "evidence-card": { "border": "{hairline} {border-default}", "radius": "{md}", "comment": "no shadows; elevation = border + tone" },
+    "alignment-score": { "font": "{mono}", "comment": "tabular figures required" },
+    "drift-finding": { "marker": "delta-glyph", "comment": "left 2px amber rule + severity chip" },
+    "ai-explanation": { "comment": "distinct container: lavender left-rule + 'Generated — unverified' label; never visually identical to verified evidence" }
+  }
+}

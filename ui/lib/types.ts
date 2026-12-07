@@ -1,4 +1,4 @@
-// TypeScript mirrors of the Pydantic response models in src/pmcursor/models.py,
+// TypeScript mirrors of the Pydantic response models in src/attestline/models.py,
 // checklists.py, and api/server.py. Field names match the JSON wire format.
 
 export type CompletionStatus =

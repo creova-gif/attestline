@@ -1,9 +1,9 @@
-# PMCursor Character Intelligence & Interaction Engineering Standard
+# Attestline Character Intelligence & Interaction Engineering Standard
 
 **Companion:** Caret — the honest cursor
 **Status:** Design specification — engineering gated on product-owner approval
-**Paper source:** `PMCursor — Brand Identity & Product Design`, page `22 — Character System`
-**Scope:** Extends the PMCursor brand kit. Does not modify other repositories or establish shared public branding.
+**Paper source:** `Attestline — Brand Identity & Product Design`, page `22 — Character System`
+**Scope:** Extends the Attestline brand kit. Does not modify other repositories or establish shared public branding.
 
 ---
 
@@ -71,7 +71,7 @@ Strictly separated layers; each layer has one responsibility:
 
 ## 3. State machine specification
 
-Adapted to the PMCursor runtime (indexer, drift audit, release gates, MCP
+Adapted to the Attestline runtime (indexer, drift audit, release gates, MCP
 connection, approval queue):
 
 | State               | Trigger event                      | Visual                                   | SR announcement                        |

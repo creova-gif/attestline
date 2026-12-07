@@ -71,7 +71,7 @@ function TrendRow({ runs }: { runs: AuditRunRecord[] }) {
       ) : null}
       <p className="field-note" style={{ margin: "8px 0 0" }}>
         Engine runs are deterministic — same index, same result. History is
-        recorded when <span className="mono">PMCURSOR_RUN_HISTORY</span> is
+        recorded when <span className="mono">ATTESTLINE_RUN_HISTORY</span> is
         configured on the server.
       </p>
     </div>
@@ -239,7 +239,7 @@ export default function VerificationHistoryView() {
         ) : !result.configured ? (
           <p className="empty-note">
             No run-history store configured — set{" "}
-            <span className="mono">PMCURSOR_RUN_HISTORY</span> to a JSONL path
+            <span className="mono">ATTESTLINE_RUN_HISTORY</span> to a JSONL path
             to persist drift-audit runs for this view.
           </p>
         ) : runs.length === 0 ? (

@@ -255,7 +255,7 @@ export default function ExecutionGraphView({
       ) : (
         <div className="ver-idle">
           <p>
-            The execution graph is the join layer for everything PMCursor can
+            The execution graph is the join layer for everything Attestline can
             verify: spec requirements, indexed contracts, product artifacts,
             and drift findings — as nodes with typed, inspectable edges.
           </p>

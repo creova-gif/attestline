@@ -51,11 +51,11 @@ def test_deployment_docs_cover_required_topics() -> None:
     for token in (
         "/health",
         "/readyz",
-        "PMCURSOR_API_TOKEN",
+        "ATTESTLINE_API_TOKEN",
         "WEB_CONCURRENCY",
-        "PMCURSOR_WEBHOOK_SECRET",
-        "PMCURSOR_LINEAR_WEBHOOK_SECRET",
-        "PMCURSOR_JIRA_WEBHOOK_SECRET",
+        "ATTESTLINE_WEBHOOK_SECRET",
+        "ATTESTLINE_LINEAR_WEBHOOK_SECRET",
+        "ATTESTLINE_JIRA_WEBHOOK_SECRET",
         "2MB",
     ):
         assert token in content, f"docs/DEPLOYMENT.md must document {token}"
@@ -75,19 +75,19 @@ def test_env_example_hygiene() -> None:
         entries[key.strip()] = value.strip()
 
     secret_keys = (
-        "PMCURSOR_API_TOKEN",
-        "PMCURSOR_WEBHOOK_SECRET",
-        "PMCURSOR_LINEAR_WEBHOOK_SECRET",
-        "PMCURSOR_JIRA_WEBHOOK_SECRET",
+        "ATTESTLINE_API_TOKEN",
+        "ATTESTLINE_WEBHOOK_SECRET",
+        "ATTESTLINE_LINEAR_WEBHOOK_SECRET",
+        "ATTESTLINE_JIRA_WEBHOOK_SECRET",
     )
     for key in secret_keys:
         assert key in entries, f".env.example must define {key}"
         assert entries[key] == "", f".env.example secret key {key} must have an empty value"
 
     expected_defaults = {
-        "PMCURSOR_RATE_LIMIT_PER_MIN": "120",
-        "PMCURSOR_TRUST_PROXY": "false",
-        "PMCURSOR_CORS_ORIGINS": "",
+        "ATTESTLINE_RATE_LIMIT_PER_MIN": "120",
+        "ATTESTLINE_TRUST_PROXY": "false",
+        "ATTESTLINE_CORS_ORIGINS": "",
         "WEB_CONCURRENCY": "1",
     }
     for key, expected_value in expected_defaults.items():
@@ -102,8 +102,8 @@ def test_docker_compose_hygiene() -> None:
     assert compose_file.is_file(), "docker-compose.yml must exist at repository root"
 
     content = compose_file.read_text(encoding="utf-8")
-    assert re.search(r"^\s*pmcursor\s*:", content, flags=re.MULTILINE), (
-        "docker-compose.yml must define service pmcursor"
+    assert re.search(r"^\s*attestline\s*:", content, flags=re.MULTILINE), (
+        "docker-compose.yml must define service attestline"
     )
     assert re.search(r"^\s*build\s*:\s*\.\s*$", content, flags=re.MULTILINE), (
         "docker-compose.yml must build from repository root (build: .)"

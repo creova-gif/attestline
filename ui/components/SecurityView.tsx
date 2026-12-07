@@ -11,9 +11,9 @@ import type { OrgView, SSOStatus, WhoAmI } from "@/lib/types";
 import MemberTable from "@/components/MemberTable";
 
 const REPO_BLOB =
-  "https://github.com/creova-gif/pmcursor/blob/main/docs/THREAT_MODEL.md";
+  "https://github.com/creova-gif/attestline/blob/main/docs/THREAT_MODEL.md";
 const SECURITY_ADVISORIES =
-  "https://github.com/creova-gif/pmcursor/security/advisories";
+  "https://github.com/creova-gif/attestline/security/advisories";
 
 function formatExpiry(expiresAt: number | null | undefined): string | null {
   if (expiresAt == null) return null;
@@ -100,7 +100,7 @@ export default function SecurityView({
         ) : null}
 
         <p className="sec-lede">
-          What PMCursor does with your code and specs — verified against the
+          What Attestline does with your code and specs — verified against the
           actual data paths, not marketing claims.
         </p>
 
@@ -147,7 +147,7 @@ export default function SecurityView({
           </div>
           <div className="sec-flow-arrow">→</div>
           <div className="sec-flow-step">
-            <div className="mono sec-step-num">03 · PMCURSOR API</div>
+            <div className="mono sec-step-num">03 · ATTESTLINE API</div>
             <div className="sec-step-title">Audits &amp; reports</div>
             <div className="sec-step-body">
               drift findings, gate results, published summaries — org-scoped
@@ -273,7 +273,7 @@ export default function SecurityView({
                 Not a substitute for pen-testing
               </div>
               <div className="sec-honest-body">
-                PMCursor verifies spec↔code alignment, not exploit
+                Attestline verifies spec↔code alignment, not exploit
                 resistance.
               </div>
             </div>

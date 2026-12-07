@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-import pmcursor.mcp_server as mcp_server_module
-from pmcursor.indexer import index_repository
-from pmcursor.mcp_server import PMCursorMCPServer, RepoIndexCache, run_mcp_server
-from pmcursor.models import RepoMap
+import attestline.mcp_server as mcp_server_module
+from attestline.indexer import index_repository
+from attestline.mcp_server import AttestlineMCPServer, RepoIndexCache, run_mcp_server
+from attestline.models import RepoMap
 
 
 def _build_sample_repo(root: Path) -> Path:
@@ -129,14 +129,14 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
             "jsonrpc": "2.0",
             "id": 4,
             "method": "tools/call",
-            "params": {"name": "pmcursor_index", "arguments": {"repo_root": str(repo)}},
+            "params": {"name": "attestline_index", "arguments": {"repo_root": str(repo)}},
         },
         {
             "jsonrpc": "2.0",
             "id": 5,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_drift",
+                "name": "attestline_drift",
                 "arguments": {"repo_root": str(repo), "prd_markdown": prd_md},
             },
         },
@@ -145,7 +145,7 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
             "id": 6,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_checklist",
+                "name": "attestline_checklist",
                 "arguments": {"repo_root": str(repo), "prd_markdown": prd_md},
             },
         },
@@ -154,7 +154,7 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
             "id": 7,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_ticket_sync",
+                "name": "attestline_ticket_sync",
                 "arguments": {
                     "repo_root": str(repo),
                     "ticket_id": "ENG-42",
@@ -169,7 +169,7 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
             "id": 8,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_release_notes",
+                "name": "attestline_release_notes",
                 "arguments": {
                     "repo_root": str(repo),
                     "prd_markdown": prd_md,
@@ -183,7 +183,7 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
             "id": 9,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_semantic_audit",
+                "name": "attestline_semantic_audit",
                 "arguments": {"repo_root": str(repo), "prd_markdown": prd_md},
             },
         },
@@ -204,21 +204,21 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
     init_res = responses[1]["result"]
     assert init_res["protocolVersion"] == "2024-11-05"
     assert init_res["capabilities"] == {"tools": {}}
-    assert init_res["serverInfo"] == {"name": "pmcursor", "version": "0.5.1"}
+    assert init_res["serverInfo"] == {"name": "attestline", "version": "0.5.1"}
 
     assert responses[2]["result"] == {}
 
     tools = responses[3]["result"]["tools"]
     tool_names = [tool["name"] for tool in tools]
     assert tool_names == [
-        "pmcursor_index",
-        "pmcursor_drift",
-        "pmcursor_checklist",
-        "pmcursor_ticket_sync",
-        "pmcursor_release_notes",
-        "pmcursor_flags",
-        "pmcursor_semantic_audit",
-        "pmcursor_telemetry_verify",
+        "attestline_index",
+        "attestline_drift",
+        "attestline_checklist",
+        "attestline_ticket_sync",
+        "attestline_release_notes",
+        "attestline_flags",
+        "attestline_semantic_audit",
+        "attestline_telemetry_verify",
     ]
 
     for call_id in (4, 5, 6, 7, 8, 9):
@@ -273,7 +273,7 @@ def test_mcp_server_error_paths(tmp_path: Path) -> None:
                 "jsonrpc": "2.0",
                 "id": 12,
                 "method": "tools/call",
-                "params": {"name": "pmcursor_index", "arguments": {}},
+                "params": {"name": "attestline_index", "arguments": {}},
             }
         ),
         json.dumps(
@@ -282,7 +282,7 @@ def test_mcp_server_error_paths(tmp_path: Path) -> None:
                 "id": 13,
                 "method": "tools/call",
                 "params": {
-                    "name": "pmcursor_index",
+                    "name": "attestline_index",
                     "arguments": {"repo_root": str(outside)},
                 },
             }
@@ -321,14 +321,14 @@ def test_mcp_server_error_paths(tmp_path: Path) -> None:
 
 
 def test_mcp_server_missing_repo_dir_returns_is_error(tmp_path: Path) -> None:
-    server = PMCursorMCPServer(allowed_workspace_root=tmp_path)
+    server = AttestlineMCPServer(allowed_workspace_root=tmp_path)
     resp = server.handle_request(
         {
             "jsonrpc": "2.0",
             "id": 99,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_index",
+                "name": "attestline_index",
                 "arguments": {"repo_root": str(tmp_path / "does_not_exist")},
             },
         }
@@ -345,7 +345,7 @@ def test_mcp_server_unexpected_dispatch_error_returns_is_error(
     """A non-ValueError/OSError-family failure inside a tool call must
     surface as an isError result, not kill the stdio server."""
     repo = _build_sample_repo(tmp_path)
-    server = PMCursorMCPServer(allowed_workspace_root=tmp_path)
+    server = AttestlineMCPServer(allowed_workspace_root=tmp_path)
 
     def _boom(_root: Path) -> RepoMap:
         raise OSError("transient fs failure")
@@ -357,7 +357,7 @@ def test_mcp_server_unexpected_dispatch_error_returns_is_error(
             "id": 42,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_index",
+                "name": "attestline_index",
                 "arguments": {"repo_root": str(repo)},
             },
         }
@@ -376,7 +376,7 @@ def test_mcp_server_unexpected_dispatch_error_returns_is_error(
             "id": 43,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_index",
+                "name": "attestline_index",
                 "arguments": {"repo_root": str(repo)},
             },
         }
@@ -452,8 +452,7 @@ def test_repo_index_cache_lru_eviction_and_metrics(
 def test_mcp_server_flags_and_telemetry_verify_tools(tmp_path: Path) -> None:
     repo = _build_sample_repo(tmp_path)
     (repo / "src" / "flags.py").write_text(
-        "def check_widget_flag() -> bool:\n"
-        "    return is_enabled('enable_widget_v2')\n",
+        "def check_widget_flag() -> bool:\n    return is_enabled('enable_widget_v2')\n",
         encoding="utf-8",
     )
     (repo / "src" / "analytics.py").write_text(
@@ -464,7 +463,7 @@ def test_mcp_server_flags_and_telemetry_verify_tools(tmp_path: Path) -> None:
 
     prd_with_flag = _sample_prd() + "\n## Feature Flags\n- `enable_widget_v2`\n"
 
-    server = PMCursorMCPServer(allowed_workspace_root=tmp_path)
+    server = AttestlineMCPServer(allowed_workspace_root=tmp_path)
 
     flags_resp = server.handle_request(
         {
@@ -472,7 +471,7 @@ def test_mcp_server_flags_and_telemetry_verify_tools(tmp_path: Path) -> None:
             "id": 20,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_flags",
+                "name": "attestline_flags",
                 "arguments": {"repo_root": str(repo), "prd_markdown": prd_with_flag},
             },
         }
@@ -489,7 +488,7 @@ def test_mcp_server_flags_and_telemetry_verify_tools(tmp_path: Path) -> None:
             "id": 21,
             "method": "tools/call",
             "params": {
-                "name": "pmcursor_telemetry_verify",
+                "name": "attestline_telemetry_verify",
                 "arguments": {
                     "repo_root": str(repo),
                     "events": [

@@ -7,7 +7,7 @@ Accepted — M54.
 ## Context
 
 P4 calls for an onboarding funnel. The verification-engine funnel
-(journeys 1–4 in `PMCURSOR_USER_JOURNEYS.md`) needs live repo-cache
+(journeys 1–4 in `ATTESTLINE_USER_JOURNEYS.md`) needs live repo-cache
 state that does not persist; the *artifact-layer* funnel — the moat
 loop a new org actually walks — is fully computable from the durable
 artifact store. A checklist that reports progress it cannot verify
@@ -15,7 +15,7 @@ would violate the product's core rule.
 
 ## Decision
 
-`src/pmcursor/onboarding.py` `compute_onboarding` reads the org's
+`src/attestline/onboarding.py` `compute_onboarding` reads the org's
 artifacts once and evaluates nine funnel steps, each satisfied only
 by real stored state:
 
@@ -29,7 +29,7 @@ the checklist doubles as a tour of the org's real graph.
 `next_step`/`next_command` name the first gap and its copy-paste
 remedy.
 
-`GET /v1/onboarding` + `pmcursor onboard [--json]` expose it;
+`GET /v1/onboarding` + `attestline onboard [--json]` expose it;
 standard artifact auth and org-key scoping apply.
 
 ## Consequences

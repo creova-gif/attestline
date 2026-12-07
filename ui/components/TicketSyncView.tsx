@@ -31,8 +31,8 @@ const PROVIDERS: Record<TicketProvider, ProviderMeta> = {
     webhookPath: "/v1/webhooks/linear",
     signatureHeader: "Linear-Signature",
     deliveryHeader: "Linear-Delivery",
-    secretEnv: "PMCURSOR_LINEAR_WEBHOOK_SECRET",
-    apiKeyEnv: "LINEAR_API_KEY / PMCURSOR_LINEAR_API_KEY",
+    secretEnv: "ATTESTLINE_LINEAR_WEBHOOK_SECRET",
+    apiKeyEnv: "LINEAR_API_KEY / ATTESTLINE_LINEAR_API_KEY",
     publishTargetHint: "e.g. ENG-42",
   },
   jira: {
@@ -40,8 +40,8 @@ const PROVIDERS: Record<TicketProvider, ProviderMeta> = {
     webhookPath: "/v1/webhooks/jira",
     signatureHeader: "X-Hub-Signature",
     deliveryHeader: "X-Atlassian-Webhook-Identifier",
-    secretEnv: "PMCURSOR_JIRA_WEBHOOK_SECRET",
-    apiKeyEnv: "JIRA_API_TOKEN / PMCURSOR_JIRA_API_TOKEN",
+    secretEnv: "ATTESTLINE_JIRA_WEBHOOK_SECRET",
+    apiKeyEnv: "JIRA_API_TOKEN / ATTESTLINE_JIRA_API_TOKEN",
     publishTargetHint: "e.g. PROJ-123",
   },
 };
@@ -131,7 +131,7 @@ export default function TicketSyncView({
     } catch (e) {
       setError(
         e instanceof ApiError
-          ? `${e.status}: ${e.message.replace(/^PMCursor API \d+: /, "")}`
+          ? `${e.status}: ${e.message.replace(/^Attestline API \d+: /, "")}`
           : e instanceof Error
             ? e.message
             : String(e),
@@ -235,7 +235,7 @@ export default function TicketSyncView({
               Inbound deliveries are HMAC-verified before processing; invalid
               signatures are rejected with 401 and audit-logged. Whether the
               webhook secret env var is set is only visible via{" "}
-              <code>pmcursor doctor</code> — the API doesn&apos;t expose it.
+              <code>attestline doctor</code> — the API doesn&apos;t expose it.
             </p>
           </section>
 
@@ -260,11 +260,11 @@ export default function TicketSyncView({
               <li>
                 A markdown comment is generated — publish it back with{" "}
                 <code>POST /v1/publish</code> or{" "}
-                <code>pmcursor publish --provider {provider}</code>
+                <code>attestline publish --provider {provider}</code>
               </li>
             </ol>
             <p className="ticket-note">
-              PMCursor does <strong>not</strong> create issues from findings,
+              Attestline does <strong>not</strong> create issues from findings,
               map finding fields to Linear properties, or sync issue states
               back — Paper&apos;s mapping rules and state-transition table
               describe a workflow that doesn&apos;t exist. The real

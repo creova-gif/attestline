@@ -45,7 +45,7 @@ export default function WelcomeView({
   onOpenOnboarding?: () => void;
 }) {
   const exploreSample = () => {
-    sessionStorage.setItem("pmcursor:prd-import-markdown", SAMPLE_SPEC);
+    sessionStorage.setItem("attestline:prd-import-markdown", SAMPLE_SPEC);
     onOpenPrdImport?.();
   };
 
@@ -65,7 +65,7 @@ export default function WelcomeView({
             <span className="mono wel-eyebrow">FIRST RUN · SETUP</span>
             <h1 className="wel-title">Verify your spec in 3 steps</h1>
             <p className="wel-sub">
-              PMCursor indexes the contracts in your repository — models,
+              Attestline indexes the contracts in your repository — models,
               routes, schemas — then audits every requirement in your PRD
               against the code that claims to implement it.
             </p>
@@ -147,8 +147,8 @@ export default function WelcomeView({
             </svg>
             <span>
               No account required for local audits —{" "}
-              <span className="mono">pmcursor index</span> and{" "}
-              <span className="mono">pmcursor audit</span> run entirely on
+              <span className="mono">attestline index</span> and{" "}
+              <span className="mono">attestline audit</span> run entirely on
               your machine. The hosted API stores only what you send it.
             </span>
           </div>

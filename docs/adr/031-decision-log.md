@@ -16,7 +16,7 @@ keeping both as "current" makes the log untrustworthy.
 
 ## Decision
 
-`src/pmcursor/decisions.py` gives decisions real lifecycle semantics
+`src/attestline/decisions.py` gives decisions real lifecycle semantics
 on top of the existing store — no schema change, status lives in
 `attrs` per the artifact convention:
 
@@ -37,7 +37,7 @@ on top of the existing store — no schema change, status lives in
 
 Surfaces: `GET /v1/artifacts/decisions?org_id=&product=`,
 `POST /v1/artifacts/decisions/supersede`, and
-`pmcursor artifacts decisions` / `artifacts supersede`.
+`attestline artifacts decisions` / `artifacts supersede`.
 
 ## Consequences
 

@@ -7,8 +7,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.schedule import compute_schedule, extract_dependencies
-from pmcursor.verification import spec_bullets
+from attestline.schedule import compute_schedule, extract_dependencies
+from attestline.verification import spec_bullets
 
 PRD = """# Spec
 
@@ -71,11 +71,7 @@ def test_no_deps_everything_parallel() -> None:
 
 
 def test_cycle_is_reported_not_broken() -> None:
-    prd = (
-        "## X\n"
-        "- Alpha depends on REQ-002.\n"
-        "- Beta depends on REQ-001.\n"
-    )
+    prd = "## X\n- Alpha depends on REQ-002.\n- Beta depends on REQ-001.\n"
     plan = compute_schedule(prd)
     assert plan.cycles
     assert plan.cycles[0] == ["REQ-001", "REQ-002"]

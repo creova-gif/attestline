@@ -1,19 +1,19 @@
-# PMCursor Working Plan (CEO Review)
+# Attestline Working Plan (CEO Review)
 
-- **Repo:** `justinmafie/pmcursor`
+- **Repo:** `justinmafie/attestline`
 - **Branch:** `main` (base branch: `main`)
 - **Review Mode:** `SCOPE EXPANSION`
 - **Review Depth:** Implementation-ready
 - **Source Specs:** `PROJECT_SPEC.md`, `TASKS.md`, `docs/adr/001-contract-first-repo-indexing.md`, `docs/adr/002-cursor-plugin-and-gstack-skill-architecture.md`
-- **Companion CEO Summary:** `/Users/justinmafie/.gstack/projects/justinmafie/ceo-plans/2026-11-25-pmcursor-scope-expansion.md`
+- **Companion CEO Summary:** `/Users/justinmafie/.gstack/projects/justinmafie/ceo-plans/2026-11-25-attestline-scope-expansion.md`
 
 ---
 
 ## Pre-Review System Audit & Context
 
-- **Current Working Tree State:** Wave 1 and Wave 2 core deliverables are implemented and passing in 11 Python files (`src/pmcursor/models.py`, `src/pmcursor/indexer.py`, `src/pmcursor/drift.py`, `src/pmcursor/plugin_validator.py`, `src/pmcursor/eval_runner.py`, `src/pmcursor/cli.py`, `indexer/__init__.py`, `api/__init__.py`, `evals/benchmark.py`, `tests/test_smoke.py`) plus dual plugin manifests (`.cursor-plugin/plugin.json`, `.claude-plugin/plugin.json`), 4 skills (`skills/pm-*/SKILL.md`), 1 rule (`rules/pmcursor-citations.mdc`), and 1 agent (`agents/spec-drift-auditor.md`).
+- **Current Working Tree State:** Wave 1 and Wave 2 core deliverables are implemented and passing in 11 Python files (`src/attestline/models.py`, `src/attestline/indexer.py`, `src/attestline/drift.py`, `src/attestline/plugin_validator.py`, `src/attestline/eval_runner.py`, `src/attestline/cli.py`, `indexer/__init__.py`, `api/__init__.py`, `evals/benchmark.py`, `tests/test_smoke.py`) plus dual plugin manifests (`.cursor-plugin/plugin.json`, `.claude-plugin/plugin.json`), 4 skills (`skills/pm-*/SKILL.md`), 1 rule (`rules/attestline-citations.mdc`), and 1 agent (`agents/spec-drift-auditor.md`).
 - **Taste Calibration:**
-  - **Good patterns to emulate:** `src/pmcursor/models.py:1-140` (frozen Pydantic v2 domain models with strict literal unions) and `src/pmcursor/indexer.py:1-253` (pure stdlib `ast` extraction with zero runtime execution of target repo code).
+  - **Good patterns to emulate:** `src/attestline/models.py:1-140` (frozen Pydantic v2 domain models with strict literal unions) and `src/attestline/indexer.py:1-253` (pure stdlib `ast` extraction with zero runtime execution of target repo code).
   - **Patterns to avoid:** Unverified regex scraping without line bounds checking, or stateful web servers required just to run a local CLI check.
 - **Landscape Synthesis (Layers 1–3):**
   - **Layer 1 (Tried and true):** OpenAPI-to-OpenAPI diffing (`oasdiff`) and runtime `app.openapi()` export in CI. Fails when specs live in Markdown PRDs or when code changes internal models and unmounted routers.
@@ -31,27 +31,27 @@
 
 | Premise | Claim | File:Line Receipt | Verdict |
 |:---|:---|:---|:---|
-| P1 | PMCursor targets `0` fabricated file paths and `>= 85%` mismatch recall | `PROJECT_SPEC.md:18` | Verified (`eval_runner.py:85` achieves `100%` recall, `0` unflagged fabricated paths) |
+| P1 | Attestline targets `0` fabricated file paths and `>= 85%` mismatch recall | `PROJECT_SPEC.md:18` | Verified (`eval_runner.py:85` achieves `100%` recall, `0` unflagged fabricated paths) |
 | P2 | ADR-001 mandates indexing `Pydantic/Zod/OpenAPI/SQL/ADRs` contracts | `PROJECT_SPEC.md:21` | Approved in `EXP-1` (`D3: A`) |
 | P3 | Tech stack includes GitHub Webhooks for live PR drift checks | `PROJECT_SPEC.md:15` | Approved in `EXP-3` (`D5: A`) |
 | P4 | Goal includes syncing PRDs to BigQuery/Langfuse telemetry | `PROJECT_SPEC.md:9` | Approved in `EXP-4` (`D6: A`) |
 | P5 | Tech stack includes a split-pane UI / visual canvas for PMs | `PROJECT_SPEC.md:15` | Approved in `EXP-5` (`D7: A`) |
-| P6 | Plugin manifests must validate cleanly for Cursor and Claude Code | `src/pmcursor/plugin_validator.py:44` | Verified (`6/6` components pass validation) |
+| P6 | Plugin manifests must validate cleanly for Cursor and Claude Code | `src/attestline/plugin_validator.py:44` | Verified (`6/6` components pass validation) |
 
 ---
 
 ## Step 0B: Existing Code Leverage & Reality Rows
 
-- **Sub-problem 1 (Multi-stack & telemetry contract indexing):** Extend `src/pmcursor/indexer.py:217` (`index_repository`) and `src/pmcursor/models.py:72` (`RepoMap`) with `TelemetryContract` and deterministic extractors for `.ts`/`.tsx` (`Zod` + `Next.js` App Router), `openapi.json`/`.yaml`, and `.sql` (`CREATE TABLE`).
-- **Sub-problem 2 (PRD drift & auto-remediation):** Reuse `CITATION_RE`, `SPEC_FIELD_RE`, and `SPEC_ROUTE_RE` in `src/pmcursor/drift.py:16-28` to power both detection (`check_spec_drift`) and automatic citation/contract repair (`fix_prd_markdown`).
+- **Sub-problem 1 (Multi-stack & telemetry contract indexing):** Extend `src/attestline/indexer.py:217` (`index_repository`) and `src/attestline/models.py:72` (`RepoMap`) with `TelemetryContract` and deterministic extractors for `.ts`/`.tsx` (`Zod` + `Next.js` App Router), `openapi.json`/`.yaml`, and `.sql` (`CREATE TABLE`).
+- **Sub-problem 2 (PRD drift & auto-remediation):** Reuse `CITATION_RE`, `SPEC_FIELD_RE`, and `SPEC_ROUTE_RE` in `src/attestline/drift.py:16-28` to power both detection (`check_spec_drift`) and automatic citation/contract repair (`fix_prd_markdown`).
 - **Sub-problem 3 (GitHub PR webhook & diff impact):** Extend `api/__init__.py:16` (`audit_prd_against_repo`) with `verify_github_signature` (HMAC-SHA256) and `compute_pr_impact` (unified diff hunk overlap with `RepoMap`).
-- **Sub-problem 4 (Split-Pane Spec Canvas):** Add `web/canvas.py` (`render_split_pane_canvas(prd_md, repo_map, report)`) wired to `pmcursor canvas`.
+- **Sub-problem 4 (Split-Pane Spec Canvas):** Add `web/canvas.py` (`render_split_pane_canvas(prd_md, repo_map, report)`) wired to `attestline canvas`.
 
 REALITY: premise-table pass All 6 factual claims verified with file:line receipts (unverified=0) PROJECT_SPEC.md:9
-REALITY: already-done pass Wave 1-2 Python AST indexer, drift verifier, CLI, and dual plugin manifests are already implemented in working tree src/pmcursor/drift.py:341
-REALITY: surface-check pass Verified all 4 CLI subcommands (index, drift, validate-plugin, eval) against build_parser() src/pmcursor/cli.py:21
+REALITY: already-done pass Wave 1-2 Python AST indexer, drift verifier, CLI, and dual plugin manifests are already implemented in working tree src/attestline/drift.py:341
+REALITY: surface-check pass Verified all 4 CLI subcommands (index, drift, validate-plugin, eval) against build_parser() src/attestline/cli.py:21
 REALITY: binding-decisions pass Honored ADR-001 (AST contract indexing) and ADR-002 (cursor/plugins + gstack hybrid architecture) docs/adr/001-contract-first-repo-indexing.md:1
-REALITY: numbers pass Re-derived 100% recall (5/5) and 0 unflagged fabricated citations (2/2 caught) from live cli eval run src/pmcursor/eval_runner.py:85
+REALITY: numbers pass Re-derived 100% recall (5/5) and 0 unflagged fabricated citations (2/2 caught) from live cli eval run src/attestline/eval_runner.py:85
 REALITY: deferred-asks pass No linked GitHub issue; Wave 3 external design-partner release tracked in TASKS.md TASKS.md:17
 REALITY: pr-count pass Single-wave cohesive package (pr_count=1) pyproject.toml:1
 PLAN_REALITY: phase=ceo rows=7/7 missing=none unverified=0 verdict=complete
@@ -70,27 +70,27 @@ PLAN_REALITY: phase=ceo rows=7/7 missing=none unverified=0 verdict=complete
 ```
 
 ### Dream state delta
-This plan advances PMCursor from a single-language Python AST linter to a complete, full-stack Product-to-Code Contract Engine (`Pydantic`, `Zod`, `Next.js`, `OpenAPI`, `SQL`, `Telemetry`, `ADRs`) with self-healing PRDs (`fix-prd`), GitHub PR diff impact (`pr-impact`), and an interactive Split-Pane Spec Canvas (`canvas`), leaving only multi-repo cloud SaaS persistence for future waves.
+This plan advances Attestline from a single-language Python AST linter to a complete, full-stack Product-to-Code Contract Engine (`Pydantic`, `Zod`, `Next.js`, `OpenAPI`, `SQL`, `Telemetry`, `ADRs`) with self-healing PRDs (`fix-prd`), GitHub PR diff impact (`pr-impact`), and an interactive Split-Pane Spec Canvas (`canvas`), leaving only multi-repo cloud SaaS persistence for future waves.
 
 ---
 
 ## Step 0I: Temporal Interrogation
 
 ```text
-  HOUR 1 (foundations):     Extend src/pmcursor/models.py with TelemetryContract, FixPrdResult,
+  HOUR 1 (foundations):     Extend src/attestline/models.py with TelemetryContract, FixPrdResult,
                             PRImpactItem, PRImpactReport, and new DriftCategory literals.
                             (human: ~4h / CC: ~10min)
   HOUR 2-3 (core logic):    Implement _extract_zod_models, _extract_nextjs_routes,
                             _extract_openapi_contracts, _extract_sql_models, and telemetry
-                            extractors in src/pmcursor/indexer.py; implement _check_telemetry_contracts
-                            and fix_prd_markdown in src/pmcursor/drift.py.
+                            extractors in src/attestline/indexer.py; implement _check_telemetry_contracts
+                            and fix_prd_markdown in src/attestline/drift.py.
                             Ambiguity resolved: OpenAPI YAML without PyYAML uses a line-aware
                             indentation parser fallback when PyYAML is absent, keeping zero mandatory
                             third-party deps beyond pydantic.
                             (human: ~3 days / CC: ~25min)
   HOUR 4-5 (integration):   Implement verify_github_signature + compute_pr_impact in api/__init__.py,
                             render_split_pane_canvas in web/canvas.py, and wire fix-prd, pr-impact,
-                            and canvas subcommands into src/pmcursor/cli.py.
+                            and canvas subcommands into src/attestline/cli.py.
                             Surprise prevented: HTML-escape all PRD and contract strings in web/canvas.py
                             and enforce repo_root path containment on all file citations.
                             (human: ~3 days / CC: ~25min)
@@ -106,12 +106,12 @@ This plan advances PMCursor from a single-language Python AST linter to a comple
 
 | ID and owner | Contract and evidence | Current | Proposed | Status | Exact approval and scope |
 |:---|:---|:---|:---|:---|:---|
-| `EXP-1` (Indexer / `src/pmcursor/indexer.py`) | `PROJECT_SPEC.md:21` mandates indexing `Pydantic/Zod/OpenAPI/SQL/ADRs`; `src/pmcursor/indexer.py:217` previously parsed `.py` and `docs/adr/*.md`. | Add deterministic extractors for TypeScript `z.object` (`Zod`), Next.js `route.ts`, `openapi.json`/`.yaml` schemas & routes, and `.sql` `CREATE TABLE` columns into `RepoMap`, plus unit & eval tests. | — | approved | `D3: A` & `D8: A` — Add `Zod`/`Next.js` (`.ts`/`.tsx`), `OpenAPI` (`.json`/`.yaml`), and `SQL` (`.sql`) extractors + unit/eval tests to `src/pmcursor/indexer.py`. |
-| `EXP-2` (Drift / `src/pmcursor/drift.py`) | `src/pmcursor/drift.py:72` flags out-of-bounds lines and type mismatches, requiring manual edits by the PM. | Add `fix_prd_markdown` and `pmcursor fix-prd --prd <path> [--dry-run \| --write]` to auto-heal shifted `file:line` citations and contract types. | — | approved | `D4: A` & `D8: A` — Add `fix_prd_markdown` in `src/pmcursor/drift.py` and `pmcursor fix-prd --prd <path> [--dry-run \| --write]` in `src/pmcursor/cli.py` + unit tests. |
-| `EXP-3` (API & CLI / `api/__init__.py`) | `PROJECT_SPEC.md:9,15` specifies GitHub Webhooks and syncing PRDs to live Git PRs; `docs/THREAT_MODEL.md:4` requires strict schema validation and auth gates. | Add `pmcursor pr-impact --prd <path>` and `verify_github_signature` + PR impact webhook handler in `api/`. | — | approved | `D5: A` & `D8: A` — Add `compute_pr_impact` + `pmcursor pr-impact --prd <path>` and HMAC-SHA256 webhook verification in `api/` + unit tests. |
-| `EXP-4` (Telemetry / `src/pmcursor/indexer.py`) | `PROJECT_SPEC.md:9` requires syncing PRDs to BigQuery/Langfuse telemetry with `file:line` citations. | Add `TelemetryContract` to `RepoMap` indexing `track_event`/`langfuse`/`bigquery`/`posthog`/`vercel_analytics` schemas and checking PRD `telemetry:` references in `check_spec_drift`. | — | approved | `D6: A` & `D8: A` — Add `TelemetryContract` in `src/pmcursor/models.py`, extract telemetry events in `src/pmcursor/indexer.py`, and check `telemetry:` specs in `src/pmcursor/drift.py` + unit tests. |
-| `EXP-5` (Web UI / `web/canvas.py`) | `PROJECT_SPEC.md:15` specifies a split-pane UI; `web/README.md:1` is currently a documentation stub. | Add `web/canvas.py` and `pmcursor canvas --prd <path> --output <html_path>` generating an interactive split-pane HTML spec-vs-code explorer. | — | approved | `D7: A` & `D8: A` — Add `web/canvas.py` (`render_split_pane_canvas`) and `pmcursor canvas --prd <path> --output <html_path>` in `src/pmcursor/cli.py` + unit tests. |
-| `SEC-1` (Security & Errors / `src/pmcursor/drift.py`, `src/pmcursor/indexer.py`) | Section 2 & Section 3 review: `src/pmcursor/drift.py:72` (`_verify_citations`) joins `root / rel_path` without checking `is_relative_to(resolved_root)` (allowing `../../etc/passwd:1` traversal probes), and `src/pmcursor/indexer.py:238` catches `OSError` but not `UnicodeDecodeError` or oversized (>2MB) bundle files. | Enforce `candidate.resolve().is_relative_to(root.resolve())` in `_verify_citations` and `fix_prd_markdown`, catch `(OSError, UnicodeDecodeError)` across all file reads, and skip files >2MB (`MAX_INDEX_FILE_BYTES = 2_097_152`) in `index_repository`. | — | approved | `D9: A` — Enforce `is_relative_to(resolved_root)` on PRD citations, rescue `(OSError, UnicodeDecodeError)`, and skip files >2MB (`MAX_INDEX_FILE_BYTES = 2_097_152`) + unit test. |
+| `EXP-1` (Indexer / `src/attestline/indexer.py`) | `PROJECT_SPEC.md:21` mandates indexing `Pydantic/Zod/OpenAPI/SQL/ADRs`; `src/attestline/indexer.py:217` previously parsed `.py` and `docs/adr/*.md`. | Add deterministic extractors for TypeScript `z.object` (`Zod`), Next.js `route.ts`, `openapi.json`/`.yaml` schemas & routes, and `.sql` `CREATE TABLE` columns into `RepoMap`, plus unit & eval tests. | — | approved | `D3: A` & `D8: A` — Add `Zod`/`Next.js` (`.ts`/`.tsx`), `OpenAPI` (`.json`/`.yaml`), and `SQL` (`.sql`) extractors + unit/eval tests to `src/attestline/indexer.py`. |
+| `EXP-2` (Drift / `src/attestline/drift.py`) | `src/attestline/drift.py:72` flags out-of-bounds lines and type mismatches, requiring manual edits by the PM. | Add `fix_prd_markdown` and `attestline fix-prd --prd <path> [--dry-run \| --write]` to auto-heal shifted `file:line` citations and contract types. | — | approved | `D4: A` & `D8: A` — Add `fix_prd_markdown` in `src/attestline/drift.py` and `attestline fix-prd --prd <path> [--dry-run \| --write]` in `src/attestline/cli.py` + unit tests. |
+| `EXP-3` (API & CLI / `api/__init__.py`) | `PROJECT_SPEC.md:9,15` specifies GitHub Webhooks and syncing PRDs to live Git PRs; `docs/THREAT_MODEL.md:4` requires strict schema validation and auth gates. | Add `attestline pr-impact --prd <path>` and `verify_github_signature` + PR impact webhook handler in `api/`. | — | approved | `D5: A` & `D8: A` — Add `compute_pr_impact` + `attestline pr-impact --prd <path>` and HMAC-SHA256 webhook verification in `api/` + unit tests. |
+| `EXP-4` (Telemetry / `src/attestline/indexer.py`) | `PROJECT_SPEC.md:9` requires syncing PRDs to BigQuery/Langfuse telemetry with `file:line` citations. | Add `TelemetryContract` to `RepoMap` indexing `track_event`/`langfuse`/`bigquery`/`posthog`/`vercel_analytics` schemas and checking PRD `telemetry:` references in `check_spec_drift`. | — | approved | `D6: A` & `D8: A` — Add `TelemetryContract` in `src/attestline/models.py`, extract telemetry events in `src/attestline/indexer.py`, and check `telemetry:` specs in `src/attestline/drift.py` + unit tests. |
+| `EXP-5` (Web UI / `web/canvas.py`) | `PROJECT_SPEC.md:15` specifies a split-pane UI; `web/README.md:1` is currently a documentation stub. | Add `web/canvas.py` and `attestline canvas --prd <path> --output <html_path>` generating an interactive split-pane HTML spec-vs-code explorer. | — | approved | `D7: A` & `D8: A` — Add `web/canvas.py` (`render_split_pane_canvas`) and `attestline canvas --prd <path> --output <html_path>` in `src/attestline/cli.py` + unit tests. |
+| `SEC-1` (Security & Errors / `src/attestline/drift.py`, `src/attestline/indexer.py`) | Section 2 & Section 3 review: `src/attestline/drift.py:72` (`_verify_citations`) joins `root / rel_path` without checking `is_relative_to(resolved_root)` (allowing `../../etc/passwd:1` traversal probes), and `src/attestline/indexer.py:238` catches `OSError` but not `UnicodeDecodeError` or oversized (>2MB) bundle files. | Enforce `candidate.resolve().is_relative_to(root.resolve())` in `_verify_citations` and `fix_prd_markdown`, catch `(OSError, UnicodeDecodeError)` across all file reads, and skip files >2MB (`MAX_INDEX_FILE_BYTES = 2_097_152`) in `index_repository`. | — | approved | `D9: A` — Enforce `is_relative_to(resolved_root)` on PRD citations, rescue `(OSError, UnicodeDecodeError)`, and skip files >2MB (`MAX_INDEX_FILE_BYTES = 2_097_152`) + unit test. |
 
 Approval readiness: PASS (Verified approved rows: `EXP-1`=`D3:A`/`D8:A`, `EXP-2`=`D4:A`/`D8:A`, `EXP-3`=`D5:A`/`D8:A`, `EXP-4`=`D6:A`/`D8:A`, `EXP-5`=`D7:A`/`D8:A`, `SEC-1`=`D9:A`; 0 unresolved choices, 0 unapproved additions).
 
@@ -123,17 +123,17 @@ Approval readiness: PASS (Verified approved rows: `EXP-1`=`D3:A`/`D8:A`, `EXP-2`
 - **Skipped / Rejected:** None (`0` items rejected).
 - **Explicit Non-Goals (Out of Scope for this wave):**
   - Multi-tenant hosted PostgreSQL/Supabase cloud database daemon (rationale: local CLI, webhook verifier, and static HTML canvas operate with zero external database dependencies).
-  - Live outbound network calls to GitHub, Stripe, or BigQuery APIs during `pmcursor drift` or `pytest` execution (rationale: keeps tests 100% deterministic and offline-safe).
+  - Live outbound network calls to GitHub, Stripe, or BigQuery APIs during `attestline drift` or `pytest` execution (rationale: keeps tests 100% deterministic and offline-safe).
 
 ---
 
 ## What already exists
 
-- `src/pmcursor/models.py:1-140` — Frozen Pydantic v2 models (`FieldContract`, `ModelContract`, `RouteContract`, `ADRContract`, `RepoMap`, `DriftFinding`, `SpecAlignmentScore`, `DriftReport`, `PluginValidationResult`, `EvalBenchmarkResult`); reused and extended by `EXP-1`..`EXP-5`.
-- `src/pmcursor/indexer.py:1-253` — Python AST (`BaseModel`, `dataclass`, `FastAPI`, `APIRouter`) and Markdown ADR (`docs/adr/*.md`) extractor; reused and extended by `EXP-1`, `EXP-4`, and `SEC-1`.
-- `src/pmcursor/drift.py:1-433` — `check_spec_drift` and `format_drift_report_markdown` with `70/30` blended `SpecAlignmentScore`; reused and extended by `EXP-2`, `EXP-4`, and `SEC-1`.
-- `src/pmcursor/plugin_validator.py:1-143` — Dual-manifest `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` validator; reused unchanged.
-- `src/pmcursor/eval_runner.py:1-118` and `src/pmcursor/cli.py:1-196` — Benchmark runner and `argparse` CLI; extended with `fix-prd`, `pr-impact`, and `canvas` subcommands.
+- `src/attestline/models.py:1-140` — Frozen Pydantic v2 models (`FieldContract`, `ModelContract`, `RouteContract`, `ADRContract`, `RepoMap`, `DriftFinding`, `SpecAlignmentScore`, `DriftReport`, `PluginValidationResult`, `EvalBenchmarkResult`); reused and extended by `EXP-1`..`EXP-5`.
+- `src/attestline/indexer.py:1-253` — Python AST (`BaseModel`, `dataclass`, `FastAPI`, `APIRouter`) and Markdown ADR (`docs/adr/*.md`) extractor; reused and extended by `EXP-1`, `EXP-4`, and `SEC-1`.
+- `src/attestline/drift.py:1-433` — `check_spec_drift` and `format_drift_report_markdown` with `70/30` blended `SpecAlignmentScore`; reused and extended by `EXP-2`, `EXP-4`, and `SEC-1`.
+- `src/attestline/plugin_validator.py:1-143` — Dual-manifest `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` validator; reused unchanged.
+- `src/attestline/eval_runner.py:1-118` and `src/attestline/cli.py:1-196` — Benchmark runner and `argparse` CLI; extended with `fix-prd`, `pr-impact`, and `canvas` subcommands.
 
 ---
 
@@ -141,10 +141,10 @@ Approval readiness: PASS (Verified approved rows: `EXP-1`=`D3:A`/`D8:A`, `EXP-2`
 
 - **Accepted (`5` of `5` proposals):**
   - `EXP-1` (`D3: A`): Multi-Stack Contract Indexer (`Zod` + `Next.js` App Router + `OpenAPI` + `SQL` DDL).
-  - `EXP-2` (`D4: A`): Self-Healing PRD Citation & Contract Fixer (`pmcursor fix-prd`).
-  - `EXP-3` (`D5: A`): GitHub PR Diff Impact & Webhook Verifier (`pmcursor pr-impact` + `api/`).
+  - `EXP-2` (`D4: A`): Self-Healing PRD Citation & Contract Fixer (`attestline fix-prd`).
+  - `EXP-3` (`D5: A`): GitHub PR Diff Impact & Webhook Verifier (`attestline pr-impact` + `api/`).
   - `EXP-4` (`D6: A`): Telemetry & Analytics Contract Verifier (`BigQuery` / `Langfuse` / `PostHog` / `Vercel Analytics`).
-  - `EXP-5` (`D7: A`): Interactive Split-Pane Spec Canvas Generator (`pmcursor canvas` / `web/canvas.py`).
+  - `EXP-5` (`D7: A`): Interactive Split-Pane Spec Canvas Generator (`attestline canvas` / `web/canvas.py`).
 - **Deferred to `TODOS.md`:** None (`0`).
 - **Skipped:** None (`0`).
 
@@ -195,10 +195,10 @@ Total Failure Modes: `10` rows, `0` CRITICAL GAPS.
   [Repo Files: .py, .ts/.tsx, .sql, openapi.json/.yaml, docs/adr/*.md]
           |
           v
-  [src/pmcursor/indexer.py :: index_repository] (<=2MB cap, UTF-8 safe)
+  [src/attestline/indexer.py :: index_repository] (<=2MB cap, UTF-8 safe)
           |
           v
-  [src/pmcursor/models.py :: RepoMap (models, routes, telemetry, adrs)]
+  [src/attestline/models.py :: RepoMap (models, routes, telemetry, adrs)]
      |                 |                     |                    |
      v                 v                     v                    v
   [drift.py]     [drift.py]           [api/__init__.py]    [web/canvas.py]
@@ -208,7 +208,7 @@ Total Failure Modes: `10` rows, `0` CRITICAL GAPS.
      +-----------------+---------------------+--------------------+
                                   |
                                   v
-            [src/pmcursor/cli.py :: pmcursor CLI]
+            [src/attestline/cli.py :: attestline CLI]
 ```
 
 ### 2. Data Flow & Shadow Paths Diagram
@@ -234,9 +234,9 @@ Total Failure Modes: `10` rows, `0` CRITICAL GAPS.
   |  Unchecked PRD    |
   +-------------------+
             |
-            | pmcursor drift
+            | attestline drift
             v
-  +-------------------+     pmcursor fix-prd --write     +-------------------+
+  +-------------------+     attestline fix-prd --write     +-------------------+
   | DONE_WITH_CONCERNS| -------------------------------> |       DONE        |
   | (shifted lines /  |                                  | (0 findings,      |
   |  type mismatch)   |                                  |  0 fabricated)    |
@@ -303,27 +303,27 @@ Synthesized from this review's findings. Each task derives from a specific findi
 
 - [x] **T1 (P1, human: ~2h / CC: ~5min)** — `security/indexer-drift` — Enforce `repo_root` path containment (`is_relative_to`), `(OSError, UnicodeDecodeError)` rescue, and `2MB` file cap (`MAX_INDEX_FILE_BYTES`)
   - Surfaced by: Section 2 (Error & Rescue) & Section 3 (Security) — `SEC-1` (`D9: A`)
-  - Files: `src/pmcursor/indexer.py`, `src/pmcursor/drift.py`, `tests/test_smoke.py`
+  - Files: `src/attestline/indexer.py`, `src/attestline/drift.py`, `tests/test_smoke.py`
   - Verify: `PYTHONPATH=src:. pytest -k test_security_path_containment`
 - [x] **T2 (P1, human: ~3d / CC: ~20min)** — `indexer/multistack` — Implement TypeScript `Zod`, `Next.js` App Router, `OpenAPI` JSON/YAML, and `SQL` DDL (`CREATE TABLE`) contract extractors (`EXP-1`)
   - Surfaced by: Step 0G & Section 1 — `EXP-1` (`D3: A`)
-  - Files: `src/pmcursor/indexer.py`, `src/pmcursor/models.py`, `tests/test_smoke.py`
+  - Files: `src/attestline/indexer.py`, `src/attestline/models.py`, `tests/test_smoke.py`
   - Verify: `PYTHONPATH=src:. pytest -k test_multistack`
 - [x] **T3 (P1, human: ~1.5d / CC: ~10min)** — `indexer/telemetry` — Implement `TelemetryContract` indexing (`track_event`, `PostHog`, `Vercel Analytics`, `Langfuse`, `BigQuery`) and PRD `telemetry:` drift verification (`EXP-4`)
   - Surfaced by: Step 0G & Section 1 — `EXP-4` (`D6: A`)
-  - Files: `src/pmcursor/models.py`, `src/pmcursor/indexer.py`, `src/pmcursor/drift.py`, `tests/test_smoke.py`
+  - Files: `src/attestline/models.py`, `src/attestline/indexer.py`, `src/attestline/drift.py`, `tests/test_smoke.py`
   - Verify: `PYTHONPATH=src:. pytest -k test_telemetry`
-- [x] **T4 (P1, human: ~1d / CC: ~10min)** — `drift/fixer` — Implement `fix_prd_markdown` and `pmcursor fix-prd --prd <path> [--dry-run | --write]` self-healing CLI subcommand (`EXP-2`)
+- [x] **T4 (P1, human: ~1d / CC: ~10min)** — `drift/fixer` — Implement `fix_prd_markdown` and `attestline fix-prd --prd <path> [--dry-run | --write]` self-healing CLI subcommand (`EXP-2`)
   - Surfaced by: Step 0G & Section 4 — `EXP-2` (`D4: A`)
-  - Files: `src/pmcursor/models.py`, `src/pmcursor/drift.py`, `src/pmcursor/cli.py`, `tests/test_smoke.py`
+  - Files: `src/attestline/models.py`, `src/attestline/drift.py`, `src/attestline/cli.py`, `tests/test_smoke.py`
   - Verify: `PYTHONPATH=src:. pytest -k test_fix_prd`
-- [x] **T5 (P1, human: ~2d / CC: ~15min)** — `api/pr-impact` — Implement `verify_github_signature` (HMAC-SHA256), `compute_pr_impact`, and `pmcursor pr-impact` CLI subcommand (`EXP-3`)
+- [x] **T5 (P1, human: ~2d / CC: ~15min)** — `api/pr-impact` — Implement `verify_github_signature` (HMAC-SHA256), `compute_pr_impact`, and `attestline pr-impact` CLI subcommand (`EXP-3`)
   - Surfaced by: Step 0G & Section 3 — `EXP-3` (`D5: A`)
-  - Files: `api/__init__.py`, `src/pmcursor/models.py`, `src/pmcursor/cli.py`, `tests/test_smoke.py`
+  - Files: `api/__init__.py`, `src/attestline/models.py`, `src/attestline/cli.py`, `tests/test_smoke.py`
   - Verify: `PYTHONPATH=src:. pytest -k test_pr_impact`
-- [x] **T6 (P1, human: ~2d / CC: ~15min)** — `web/canvas` — Implement XSS-safe Linear/Base-UI dark-mode Split-Pane Spec Canvas (`render_split_pane_canvas`) and `pmcursor canvas` CLI subcommand (`EXP-5`)
+- [x] **T6 (P1, human: ~2d / CC: ~15min)** — `web/canvas` — Implement XSS-safe Linear/Base-UI dark-mode Split-Pane Spec Canvas (`render_split_pane_canvas`) and `attestline canvas` CLI subcommand (`EXP-5`)
   - Surfaced by: Step 0G & Section 11 — `EXP-5` (`D7: A`)
-  - Files: `web/__init__.py`, `web/canvas.py`, `src/pmcursor/cli.py`, `tests/test_smoke.py`
+  - Files: `web/__init__.py`, `web/canvas.py`, `src/attestline/cli.py`, `tests/test_smoke.py`
   - Verify: `PYTHONPATH=src:. pytest -k test_split_pane_canvas`
 
 ---

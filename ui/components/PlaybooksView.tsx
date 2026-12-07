@@ -180,7 +180,7 @@ export default function PlaybooksView({
           {!report.configured ? (
             <div className="sched-cycle warn">
               Audit persistence is not configured on this deployment —
-              playbook stats will stay empty until PMCURSOR_AUDIT_LOG (or the
+              playbook stats will stay empty until ATTESTLINE_AUDIT_LOG (or the
               configured store) is set. Runs still execute.
             </div>
           ) : null}

@@ -6,16 +6,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.tenancy import OrgRegistry
+from attestline.tenancy import OrgRegistry
 
 
 def _repo(base: Path, name: str, model_name: str) -> Path:
     root = base / name
     root.mkdir(parents=True)
     (root / "models.py").write_text(
-        "from pydantic import BaseModel\n\n"
-        f"class {model_name}(BaseModel):\n"
-        "    item_id: str\n",
+        f"from pydantic import BaseModel\n\nclass {model_name}(BaseModel):\n    item_id: str\n",
         encoding="utf-8",
     )
     return root
@@ -45,9 +43,7 @@ def test_federate_rejects_invalid_alias(tmp_path: Path) -> None:
     client = TestClient(app)
 
     for bad in ("../escape", "bad alias", "a/b", "", "x" * 65):
-        response = client.post(
-            "/v1/federate", json={"repos": {bad: str(workspace)}}
-        )
+        response = client.post("/v1/federate", json={"repos": {bad: str(workspace)}})
         assert response.status_code == 422, bad
 
 

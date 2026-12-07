@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pmcursor._multistack_indexer import (
+from attestline._multistack_indexer import (
     _extract_openapi_contracts,
     _parse_simple_yaml,
 )
@@ -29,7 +29,7 @@ def test_parse_simple_yaml_nested_maps_and_comments() -> None:
         "  schemas:\n"
         "    Widget:  # trailing comment\n"
         "      type: 'object'  # quoted scalar\n"
-        "      title: \"A # not a comment\"\n"
+        '      title: "A # not a comment"\n'
     )
     parsed = _parse_simple_yaml(doc)
     assert parsed["components"]["schemas"]["Widget"]["type"] == "object"

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pmcursor.feature_flags import (
+from attestline.feature_flags import (
     FeatureFlagContract,
     FlagAuditReport,
     audit_feature_flags_and_rollout,

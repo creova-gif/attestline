@@ -8,14 +8,14 @@ type ClientTab = "cursor" | "claude" | "other";
 
 const CURSOR_JSON = `{
   "mcpServers": {
-    "pmcursor": {
-      "command": "pmcursor",
+    "attestline": {
+      "command": "attestline",
       "args": ["mcp"]
     }
   }
 }`;
 
-const CLAUDE_CMD = "claude mcp add pmcursor -- pmcursor mcp";
+const CLAUDE_CMD = "claude mcp add attestline -- attestline mcp";
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -78,10 +78,10 @@ export default function McpConfigView() {
         <div className="mcp-intro">
           <h3 className="mcp-title">MCP server</h3>
           <p className="mcp-sub">
-            PMCursor exposes a stdio MCP server — <code>pmcursor mcp</code> —
+            Attestline exposes a stdio MCP server — <code>attestline mcp</code> —
             so Cursor, Claude, and other MCP clients can index repos, audit
             drift, and generate checklists natively. Requires{" "}
-            <code>pip install pmcursor</code> first.
+            <code>pip install attestline</code> first.
           </p>
         </div>
 
@@ -122,14 +122,14 @@ export default function McpConfigView() {
             <p className="field-note">
               Project-scoped alternative: commit the same block as{" "}
               <code>.mcp.json</code> at the repo root (this repo ships one —{" "}
-              <code>python3 -m pmcursor.cli mcp</code> with{" "}
+              <code>python3 -m attestline.cli mcp</code> with{" "}
               <code>PYTHONPATH=src</code> for source checkouts).
             </p>
           ) : null}
           {tab === "other" ? (
             <p className="field-note">
               Any MCP client that speaks JSON-RPC 2.0 over stdio can launch{" "}
-              <code>pmcursor mcp</code> directly; add{" "}
+              <code>attestline mcp</code> directly; add{" "}
               <code>--workspace-root /path/to/repo</code> to confine tool{" "}
               <code>repo_root</code> arguments to a directory.
             </p>
@@ -170,7 +170,7 @@ export default function McpConfigView() {
           <p className="field-note">
             The tool catalog above is served live by the API from the server's
             own definitions. The MCP server itself runs locally in your MCP
-            client over stdio — PMCursor cannot observe or test that handshake
+            client over stdio — Attestline cannot observe or test that handshake
             from here. Indexing happens on the client machine against local
             files; no repo content is sent unless a tool explicitly calls the
             hosted API.

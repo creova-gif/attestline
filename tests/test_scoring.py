@@ -9,10 +9,10 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import FileArtifactStore
-from pmcursor.cli import main as cli_main
-from pmcursor.scoring import score_artifact
-from pmcursor.tenancy import OrgRegistry
+from attestline.artifacts import FileArtifactStore
+from attestline.cli import main as cli_main
+from attestline.scoring import score_artifact
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -49,20 +49,14 @@ def test_missing_factors_not_fabricated() -> None:
 
 
 def test_zero_effort_unscorable() -> None:
-    s = score_artifact(
-        "R", {"reach": 1, "impact": 1, "confidence": 50, "effort": 0}
-    )
+    s = score_artifact("R", {"reach": 1, "impact": 1, "confidence": 50, "effort": 0})
     assert s.score is None
     assert "effort>0" in s.missing
 
 
 def test_confidence_fraction_vs_percent() -> None:
-    frac = score_artifact(
-        "R", {"reach": 10, "impact": 1, "confidence": 0.5, "effort": 1}
-    )
-    pct = score_artifact(
-        "R", {"reach": 10, "impact": 1, "confidence": 50, "effort": 1}
-    )
+    frac = score_artifact("R", {"reach": 10, "impact": 1, "confidence": 0.5, "effort": 1})
+    pct = score_artifact("R", {"reach": 10, "impact": 1, "confidence": 50, "effort": 1})
     assert frac.score == pct.score == 5.0
 
 
@@ -103,9 +97,7 @@ def test_api_score_and_leaderboard(tmp_path: Path) -> None:
             artifact_store=store,
         )
     )
-    one = client.get(
-        f"/v1/artifacts/{small.artifact_id}/score?org_id=acme", headers=ADMIN
-    )
+    one = client.get(f"/v1/artifacts/{small.artifact_id}/score?org_id=acme", headers=ADMIN)
     assert one.status_code == 200
     assert one.json()["score"] == 0.62  # 10 * 0.5 * 0.5 / 4 = 0.625 → 0.62 (round-half-even)
 
@@ -131,11 +123,26 @@ def test_cli_score_and_scores(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "create", "--store", store_path, "--org-id",
-                "acme", "--kind", "requirement", "--title", "R1",
-                "--product", "web",
-                "--attr", "reach=100", "--attr", "impact=high",
-                "--attr", "confidence=80", "--attr", "effort=2",
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                "requirement",
+                "--title",
+                "R1",
+                "--product",
+                "web",
+                "--attr",
+                "reach=100",
+                "--attr",
+                "impact=high",
+                "--attr",
+                "confidence=80",
+                "--attr",
+                "effort=2",
             ]
         )
         == 0
@@ -145,8 +152,15 @@ def test_cli_score_and_scores(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "score", "--store", store_path, "--org-id",
-                "acme", "--artifact-id", rid, "--json",
+                "artifacts",
+                "score",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                rid,
+                "--json",
             ]
         )
         == 0
@@ -159,8 +173,16 @@ def test_cli_score_and_scores(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "create", "--store", store_path, "--org-id",
-                "acme", "--kind", "requirement", "--title", "R2",
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                "requirement",
+                "--title",
+                "R2",
             ]
         )
         == 0
@@ -169,8 +191,14 @@ def test_cli_score_and_scores(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "scores", "--store", store_path, "--org-id",
-                "acme", "--kind", "requirement",
+                "artifacts",
+                "scores",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                "requirement",
             ]
         )
         == 0

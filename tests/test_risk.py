@@ -7,13 +7,13 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.models import (
+from attestline.models import (
     DriftFinding,
     DriftReport,
     SpecAlignmentScore,
 )
-from pmcursor.risk import calibrate, predict_risk
-from pmcursor.run_history import AuditRunRecord
+from attestline.risk import calibrate, predict_risk
+from attestline.run_history import AuditRunRecord
 
 
 def _report(
@@ -113,15 +113,19 @@ def test_worsening_trend_adds_points() -> None:
         _run("2024-01-01T00:00:00Z", score=90, findings_total=1),
     ]
     pred = predict_risk(
-        _report(score=60, matched=4, findings=[
-            DriftFinding(
-                category="missing_route",
-                severity="high",
-                spec_reference="x",
-                message="m",
-                remediation="r",
-            )
-        ]),
+        _report(
+            score=60,
+            matched=4,
+            findings=[
+                DriftFinding(
+                    category="missing_route",
+                    severity="high",
+                    spec_reference="x",
+                    message="m",
+                    remediation="r",
+                )
+            ],
+        ),
         repo_root="/repo",
         prd_path="PRD.md",
         history=history,
@@ -158,9 +162,7 @@ def test_calibration_ignores_other_repos() -> None:
 def test_risk_endpoint_requires_auth_and_scores(tmp_path: Path) -> None:
     repo_root = tmp_path / "repo"
     (repo_root / "app").mkdir(parents=True)
-    (repo_root / "app" / "models.py").write_text(
-        "class Order:\n    pass\n", encoding="utf-8"
-    )
+    (repo_root / "app" / "models.py").write_text("class Order:\n    pass\n", encoding="utf-8")
     app = create_app(api_token="secret-token", allowed_workspace_root=tmp_path)
     client = TestClient(app)
     headers = {"Authorization": "Bearer secret-token"}

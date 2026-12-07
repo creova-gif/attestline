@@ -1,0 +1,7 @@
+{
+  "prd_path": ".pmcursor-verify/evidence/feature-map-2026-11-28/broken-prd.md",
+  "updated_markdown": "# Mini PRD\nThe ModelContract model in src/pmcursor/models.py:1 defines drift contracts.\nSee tests/test_smoke.py:2 for healthcheck coverage.\n",
+  "fixed_citations_count": 0,
+  "fixed_types_count": 0,
+  "applied": false
+}

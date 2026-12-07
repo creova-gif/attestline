@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import _is_authorized, app, create_app, run_server
-from pmcursor.models import DriftReport, PRImpactReport
+from attestline.models import DriftReport, PRImpactReport
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -311,11 +311,11 @@ def test_github_webhook_ping_returns_pong(tmp_path: Path) -> None:
 
 
 def test_github_action_exists_and_invokes_drift() -> None:
-    action_path = REPO_ROOT / ".github" / "actions" / "pmcursor-drift" / "action.yml"
+    action_path = REPO_ROOT / ".github" / "actions" / "attestline-drift" / "action.yml"
 
     assert action_path.is_file()
     content = action_path.read_text(encoding="utf-8")
-    assert "pmcursor" in content
+    assert "attestline" in content
     assert "drift" in content
     assert "INPUT_PRD: ${{ inputs.prd }}" in content
     assert "INPUT_REPO: ${{ inputs.repo }}" in content
@@ -345,7 +345,6 @@ def test_github_action_exists_and_invokes_drift() -> None:
     assert "${{ github.action_path }}" not in run_script
 
 
-
 def test_drift_audit_lowercase_bearer_and_non_ascii_token(tmp_path: Path) -> None:
     (tmp_path / "models.py").write_text(
         "from pydantic import BaseModel\n\nclass Ping(BaseModel):\n    ok: bool\n",
@@ -367,7 +366,7 @@ def test_drift_audit_lowercase_bearer_and_non_ascii_token(tmp_path: Path) -> Non
     res_header = client.post(
         "/v1/drift/audit",
         json={"prd_markdown": "# PRD\n", "repo_root": str(tmp_path)},
-        headers={"X-PMCursor-Token": "ascii-secret-token"},
+        headers={"X-Attestline-Token": "ascii-secret-token"},
     )
     assert res_header.status_code == 200
 
@@ -386,7 +385,7 @@ def test_github_webhook_form_encoded_pull_request(tmp_path: Path) -> None:
             "action": "synchronize",
             "number": 7,
             "pull_request": {"number": 7, "title": "Update contract"},
-            "repository": {"full_name": "creova-gif/pmcursor"},
+            "repository": {"full_name": "creova-gif/attestline"},
         }
     )
     body = urlencode({"payload": payload_json}).encode("utf-8")
@@ -492,7 +491,9 @@ def test_github_webhook_form_encoded_pr_impact_payload(tmp_path: Path) -> None:
     assert data["touched_contracts"][0]["name"] == "Order"
 
 
-def _patch_fake_uvicorn(monkeypatch: pytest.MonkeyPatch) -> list[tuple[tuple[Any, ...], dict[str, Any]]]:
+def _patch_fake_uvicorn(
+    monkeypatch: pytest.MonkeyPatch,
+) -> list[tuple[tuple[Any, ...], dict[str, Any]]]:
     calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
 
     class _FakeUvicorn:
@@ -510,11 +511,11 @@ def _patch_fake_uvicorn(monkeypatch: pytest.MonkeyPatch) -> list[tuple[tuple[Any
 def test_run_server_non_loopback_without_token_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_API_TOKEN", raising=False)
+    monkeypatch.delenv("ATTESTLINE_API_TOKEN", raising=False)
     monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
     calls = _patch_fake_uvicorn(monkeypatch)
 
-    with pytest.raises(ValueError, match="PMCURSOR_API_TOKEN"):
+    with pytest.raises(ValueError, match="ATTESTLINE_API_TOKEN"):
         run_server(host="0.0.0.0", port=8000)
 
     assert calls == []
@@ -523,7 +524,7 @@ def test_run_server_non_loopback_without_token_raises(
 def test_run_server_non_loopback_with_token_succeeds(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("PMCURSOR_API_TOKEN", "secret-token")
+    monkeypatch.setenv("ATTESTLINE_API_TOKEN", "secret-token")
     monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
     calls = _patch_fake_uvicorn(monkeypatch)
 
@@ -535,7 +536,7 @@ def test_run_server_non_loopback_with_token_succeeds(
 def test_run_server_loopback_without_token_succeeds(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_API_TOKEN", raising=False)
+    monkeypatch.delenv("ATTESTLINE_API_TOKEN", raising=False)
     monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
     calls = _patch_fake_uvicorn(monkeypatch)
 
@@ -547,26 +548,24 @@ def test_run_server_loopback_without_token_succeeds(
 def test_run_server_web_concurrency_multi_worker(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_API_TOKEN", raising=False)
+    monkeypatch.delenv("ATTESTLINE_API_TOKEN", raising=False)
     monkeypatch.setenv("WEB_CONCURRENCY", "2")
     calls = _patch_fake_uvicorn(monkeypatch)
 
     run_server(host="127.0.0.1", port=8000)
 
-    assert calls == [
-        (("api.server:app",), {"host": "127.0.0.1", "port": 8000, "workers": 2})
-    ]
+    assert calls == [(("api.server:app",), {"host": "127.0.0.1", "port": 8000, "workers": 2})]
 
 
 def test_run_server_multi_worker_with_org_store_refuses(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_API_TOKEN", raising=False)
+    monkeypatch.delenv("ATTESTLINE_API_TOKEN", raising=False)
     monkeypatch.setenv("WEB_CONCURRENCY", "2")
-    monkeypatch.setenv("PMCURSOR_ORG_STORE", "/tmp/orgs.json")
+    monkeypatch.setenv("ATTESTLINE_ORG_STORE", "/tmp/orgs.json")
     calls = _patch_fake_uvicorn(monkeypatch)
 
-    with pytest.raises(ValueError, match="PMCURSOR_ORG_STORE"):
+    with pytest.raises(ValueError, match="ATTESTLINE_ORG_STORE"):
         run_server(host="127.0.0.1", port=8000)
 
     assert calls == []
@@ -575,41 +574,37 @@ def test_run_server_multi_worker_with_org_store_refuses(
 def test_run_server_multi_worker_sqlite_backend_allowed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_API_TOKEN", raising=False)
+    monkeypatch.delenv("ATTESTLINE_API_TOKEN", raising=False)
     monkeypatch.setenv("WEB_CONCURRENCY", "2")
-    monkeypatch.setenv("PMCURSOR_ORG_STORE", "/tmp/orgs.db")
-    monkeypatch.setenv("PMCURSOR_ORG_BACKEND", "sqlite")
+    monkeypatch.setenv("ATTESTLINE_ORG_STORE", "/tmp/orgs.db")
+    monkeypatch.setenv("ATTESTLINE_ORG_BACKEND", "sqlite")
     calls = _patch_fake_uvicorn(monkeypatch)
 
     run_server(host="127.0.0.1", port=8000)
 
-    assert calls == [
-        (("api.server:app",), {"host": "127.0.0.1", "port": 8000, "workers": 2})
-    ]
+    assert calls == [(("api.server:app",), {"host": "127.0.0.1", "port": 8000, "workers": 2})]
 
 
 def test_run_server_multi_worker_without_org_store_warns(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_API_TOKEN", raising=False)
+    monkeypatch.delenv("ATTESTLINE_API_TOKEN", raising=False)
     monkeypatch.setenv("WEB_CONCURRENCY", "2")
-    monkeypatch.delenv("PMCURSOR_ORG_STORE", raising=False)
+    monkeypatch.delenv("ATTESTLINE_ORG_STORE", raising=False)
     calls = _patch_fake_uvicorn(monkeypatch)
 
     with caplog.at_level("WARNING"):
         run_server(host="127.0.0.1", port=8000)
 
-    assert calls == [
-        (("api.server:app",), {"host": "127.0.0.1", "port": 8000, "workers": 2})
-    ]
+    assert calls == [(("api.server:app",), {"host": "127.0.0.1", "port": 8000, "workers": 2})]
     assert "per-process" in caplog.text
 
 
 def test_run_server_invalid_web_concurrency_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_API_TOKEN", raising=False)
+    monkeypatch.delenv("ATTESTLINE_API_TOKEN", raising=False)
     monkeypatch.setenv("WEB_CONCURRENCY", "0")
     _patch_fake_uvicorn(monkeypatch)
 
@@ -620,7 +615,7 @@ def test_run_server_invalid_web_concurrency_raises(
 def test_run_server_missing_uvicorn_raises_runtime_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_API_TOKEN", raising=False)
+    monkeypatch.delenv("ATTESTLINE_API_TOKEN", raising=False)
     monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
 
     def _missing_import(name: str, package: str | None = None) -> Any:
@@ -628,17 +623,12 @@ def test_run_server_missing_uvicorn_raises_runtime_error(
 
     monkeypatch.setattr(importlib, "import_module", _missing_import)
 
-    with pytest.raises(RuntimeError, match="pmcursor\\[server\\]"):
+    with pytest.raises(RuntimeError, match="attestline\\[server\\]"):
         run_server(host="127.0.0.1", port=8000)
 
 
 def _stale_citation_prd() -> str:
-    return (
-        "# Order PRD\n\n"
-        "Backed by `app/models.py:99`.\n\n"
-        "## Contracts\n"
-        "- `Order.order_id: str`\n"
-    )
+    return "# Order PRD\n\nBacked by `app/models.py:99`.\n\n## Contracts\n- `Order.order_id: str`\n"
 
 
 def test_fix_prd_dry_run_previews_without_writing(tmp_path: Path) -> None:

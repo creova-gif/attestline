@@ -9,8 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.audit_log import FileAuditStore, parse_audit_line
-from pmcursor.tenancy import OrgRegistry
+from attestline.audit_log import FileAuditStore, parse_audit_line
+from attestline.tenancy import OrgRegistry
 
 
 def _store(tmp_path: Path) -> FileAuditStore:
@@ -19,9 +19,7 @@ def _store(tmp_path: Path) -> FileAuditStore:
 
 def test_append_persists_and_promotes_org_id(tmp_path: Path) -> None:
     store = _store(tmp_path)
-    record = store.append(
-        "auth_failure", {"org_id": "acme", "presented": True, "request_id": "r1"}
-    )
+    record = store.append("auth_failure", {"org_id": "acme", "presented": True, "request_id": "r1"})
     assert record.event == "auth_failure"
     assert record.org_id == "acme"
     assert record.fields == {"presented": "True", "request_id": "r1"}
@@ -62,10 +60,7 @@ def test_query_since_filters_by_timestamp(tmp_path: Path) -> None:
     ):
         store.store_path.parent.mkdir(parents=True, exist_ok=True)
         with store.store_path.open("a", encoding="utf-8") as handle:
-            handle.write(
-                f'{{"event":"{event}","timestamp":"{ts}",'
-                f'"org_id":"","fields":{{}}}}\n'
-            )
+            handle.write(f'{{"event":"{event}","timestamp":"{ts}","org_id":"","fields":{{}}}}\n')
     cutoff = "2025-01-01T00:00:02Z"
     assert [e.event for e in store.query(since=cutoff)] == ["third", "second"]
 
@@ -89,10 +84,8 @@ def test_empty_store_returns_no_events(tmp_path: Path) -> None:
     assert _store(tmp_path).query() == []
 
 
-def test_endpoint_reports_unconfigured(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.delenv("PMCURSOR_AUDIT_LOG", raising=False)
+def test_endpoint_reports_unconfigured(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ATTESTLINE_AUDIT_LOG", raising=False)
     client = TestClient(create_app(api_token="", audit_store=None))
     resp = client.get("/v1/audit-log")
     assert resp.status_code == 200
@@ -101,9 +94,7 @@ def test_endpoint_reports_unconfigured(
 
 def test_endpoint_returns_events_for_admin(tmp_path: Path) -> None:
     store = _store(tmp_path)
-    client = TestClient(
-        create_app(api_token="admintoken", audit_store=store)
-    )
+    client = TestClient(create_app(api_token="admintoken", audit_store=store))
     # Fire an auth-denied request so the store has a real event.
     denied = client.post(
         "/v1/index",
@@ -112,9 +103,7 @@ def test_endpoint_returns_events_for_admin(tmp_path: Path) -> None:
     )
     assert denied.status_code == 401
 
-    resp = client.get(
-        "/v1/audit-log", headers={"Authorization": "Bearer admintoken"}
-    )
+    resp = client.get("/v1/audit-log", headers={"Authorization": "Bearer admintoken"})
     assert resp.status_code == 200
     body = resp.json()
     assert body["configured"] is True
@@ -129,9 +118,7 @@ def test_endpoint_scopes_org_keys_to_their_org(tmp_path: Path) -> None:
     store.append("admin_denied", {"org_id": "beta"})
 
     client = TestClient(create_app(org_registry=registry, audit_store=store))
-    resp = client.get(
-        "/v1/audit-log", headers={"Authorization": f"Bearer {acme_key}"}
-    )
+    resp = client.get("/v1/audit-log", headers={"Authorization": f"Bearer {acme_key}"})
     assert resp.status_code == 200
     orgs = {e["org_id"] for e in resp.json()["events"]}
     assert orgs == {"acme"}
@@ -217,11 +204,9 @@ def test_stores_are_scoped_per_app_instance(tmp_path: Path) -> None:
     client_b = TestClient(create_app(api_token="", audit_store=store_b))
 
     store_a.append("only_in_a", {})
-    assert [
-        e["event"] for e in client_a.get("/v1/audit-log").json()["events"]
-    ] == ["only_in_a"]
+    assert [e["event"] for e in client_a.get("/v1/audit-log").json()["events"]] == ["only_in_a"]
     # App B never sees store A's records — reads are per-app even though
-    # event emission shares the process-global pmcursor.audit handler.
+    # event emission shares the process-global attestline.audit handler.
     b_events = client_b.get("/v1/audit-log").json()["events"]
     assert all(e["event"] != "only_in_a" for e in b_events)
 
@@ -231,13 +216,9 @@ def test_repo_root_text_cannot_forge_org_attribution(tmp_path: Path) -> None:
     store = _store(tmp_path)
     workspace = tmp_path / "ws"
     workspace.mkdir()
-    client = TestClient(
-        create_app(allowed_workspace_root=workspace, audit_store=store)
-    )
+    client = TestClient(create_app(allowed_workspace_root=workspace, audit_store=store))
 
-    resp = client.post(
-        "/v1/index", json={"repo_root": "/outside org_id=beta"}
-    )
+    resp = client.post("/v1/index", json={"repo_root": "/outside org_id=beta"})
     assert resp.status_code == 403
 
     denied = store.query(event="repo_root_denied")
@@ -251,9 +232,7 @@ def test_repo_root_text_cannot_forge_org_attribution(tmp_path: Path) -> None:
 
 def test_parse_audit_line_first_field_wins() -> None:
     """A later key=value token must not overwrite an earlier field."""
-    parsed = parse_audit_line(
-        "event=org_roots_updated org_id=acme root=/tmp/x org_id=beta"
-    )
+    parsed = parse_audit_line("event=org_roots_updated org_id=acme root=/tmp/x org_id=beta")
     assert parsed is not None
     _, fields = parsed
     assert fields["org_id"] == "acme"
@@ -284,10 +263,8 @@ def test_rotation_caps_total_store_size(tmp_path: Path) -> None:
     assert live + rotated <= 1200
 
 
-def test_audit_command_filters_and_json(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    from pmcursor.cli import main
+def test_audit_command_filters_and_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from attestline.cli import main
 
     path = tmp_path / "audit.jsonl"
     store = FileAuditStore(path)
@@ -321,18 +298,18 @@ def test_audit_command_requires_store(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from pmcursor.cli import main
+    from attestline.cli import main
 
-    monkeypatch.delenv("PMCURSOR_AUDIT_LOG", raising=False)
+    monkeypatch.delenv("ATTESTLINE_AUDIT_LOG", raising=False)
     monkeypatch.chdir(tmp_path)
     assert main(["audit"]) == 2
-    assert "PMCURSOR_AUDIT_LOG" in capsys.readouterr().err
+    assert "ATTESTLINE_AUDIT_LOG" in capsys.readouterr().err
 
 
 def test_audit_command_rejects_nonpositive_limit(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from pmcursor.cli import main
+    from attestline.cli import main
 
     path = tmp_path / "audit.jsonl"
     FileAuditStore(path).append("auth_failure", {})

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-import pmcursor.cli as cli_module
+import attestline.cli as cli_module
 
 
 def test_serve_without_server_extra_returns_2(
@@ -15,7 +15,7 @@ def test_serve_without_server_extra_returns_2(
     captured = capsys.readouterr()
 
     assert exit_code == 2
-    assert "pmcursor[server]" in captured.err
+    assert "attestline[server]" in captured.err
 
 
 @pytest.mark.parametrize("exc_type", [ValueError, RuntimeError])

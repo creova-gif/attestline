@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pmcursor.models import (
+from attestline.models import (
     DriftFinding,
     DriftReport,
     FieldContract,
@@ -68,7 +68,9 @@ def test_canvas_wcag_landmarks_and_skip_link() -> None:
     assert '<h2 id="prd-pane-heading" class="pane-heading">Living PRD</h2>' in html_doc
     assert '<aside class="pane pane-right"' in html_doc
     assert 'aria-labelledby="contracts-pane-heading"' in html_doc
-    assert '<h2 id="contracts-pane-heading" class="pane-heading">Codebase Contracts</h2>' in html_doc
+    assert (
+        '<h2 id="contracts-pane-heading" class="pane-heading">Codebase Contracts</h2>' in html_doc
+    )
 
 
 def test_canvas_wcag_focus_motion_table_and_aria() -> None:

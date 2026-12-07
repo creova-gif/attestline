@@ -113,7 +113,7 @@ from api import (
     verify_jira_signature,
     verify_linear_signature,
 )
-from pmcursor.agent_bench import (
+from attestline.agent_bench import (
     bench_task_catalog,
     build_agent_leaderboard,
     compute_ground_truth,
@@ -121,7 +121,7 @@ from pmcursor.agent_bench import (
     run_reference_agent,
     score_agent_runs,
 )
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     Artifact,
     ArtifactStore,
     ArtifactStoreError,
@@ -131,20 +131,20 @@ from pmcursor.artifacts import (
     effective_fields,
     verify_evidence_link,
 )
-from pmcursor.audit_log import (
+from attestline.audit_log import (
     AuditEvent,
     AuditStore,
     AuditStoreLogHandler,
     default_audit_store,
 )
-from pmcursor.benchmarks import (
+from attestline.benchmarks import (
     BenchmarkOptIn,
     BenchmarkReport,
     benchmark_opt_in,
     benchmark_report,
     set_benchmark_opt_in,
 )
-from pmcursor.billing import (
+from attestline.billing import (
     BillingError,
     BillingSummary,
     billing_summary,
@@ -160,8 +160,8 @@ from pmcursor.billing import (
     stripe_webhook_secret,
     verify_stripe_signature,
 )
-from pmcursor.checklists import EdgeCaseChecklist, generate_edge_case_checklist
-from pmcursor.comms import (
+from attestline.checklists import EdgeCaseChecklist, generate_edge_case_checklist
+from attestline.comms import (
     CommsEventsResponse,
     CommsOptIn,
     comms_opt_in,
@@ -175,24 +175,24 @@ from pmcursor.comms import (
     verify_notion_signature,
     verify_slack_signature,
 )
-from pmcursor.decisions import decision_log, supersede_decision
-from pmcursor.drift import check_spec_drift, fix_prd_markdown
-from pmcursor.embeddings import default_embedder
-from pmcursor.execution_graph import ExecutionGraph, build_execution_graph
-from pmcursor.experiments import compute_experiment
-from pmcursor.feature_flags import (
+from attestline.decisions import decision_log, supersede_decision
+from attestline.drift import check_spec_drift, fix_prd_markdown
+from attestline.embeddings import default_embedder
+from attestline.execution_graph import ExecutionGraph, build_execution_graph
+from attestline.experiments import compute_experiment
+from attestline.feature_flags import (
     FlagAuditReport,
     audit_feature_flags_and_rollout,
     extract_feature_flags,
 )
-from pmcursor.federation import merge_repo_maps
-from pmcursor.fields import (
+from attestline.federation import merge_repo_maps
+from attestline.fields import (
     FieldDefinition,
     FieldDefinitionError,
     coerce_attrs_for_fields,
     validate_attrs_against_fields,
 )
-from pmcursor.github_app import (
+from attestline.github_app import (
     GITHUB_API_BASE,
     GitHubAppAuth,
     GitHubAppCredentials,
@@ -202,7 +202,7 @@ from pmcursor.github_app import (
     default_github_app,
     exchange_manifest_code,
 )
-from pmcursor.github_pr_automation import (
+from attestline.github_pr_automation import (
     DEFAULT_CHECK_RUN_NAME,
     DEFAULT_PRD_CANDIDATES,
     PR_AUTOMATION_ACTIONS,
@@ -210,22 +210,22 @@ from pmcursor.github_pr_automation import (
     build_repo_client,
     run_pull_request_automation,
 )
-from pmcursor.handoff import (
+from attestline.handoff import (
     HandoffError,
     KeelwayGateway,
     configured_keelway_tool,
     default_keelway_gateway,
     handoff_requirement,
 )
-from pmcursor.ingest import IngestError, parse_feedback
-from pmcursor.llm import (
+from attestline.ingest import IngestError, parse_feedback
+from attestline.llm import (
     LLMClient,
     PMDriftSummary,
     default_llm_client,
     summarize_drift_report,
 )
-from pmcursor.mcp_server import RepoIndexCache, list_mcp_tool_definitions
-from pmcursor.models import (
+from attestline.mcp_server import RepoIndexCache, list_mcp_tool_definitions
+from attestline.models import (
     AgentBenchHistoryEntry,
     AgentBenchHistoryResponse,
     AgentBenchReport,
@@ -239,36 +239,36 @@ from pmcursor.models import (
     RepoMap,
     SemanticDriftReport,
 )
-from pmcursor.onboarding import OnboardingStatus, compute_onboarding
-from pmcursor.playbooks import PlaybookReport, build_playbook_report
-from pmcursor.plugin_validator import inspect_plugins
-from pmcursor.prd import PRDDraft, draft_prd
-from pmcursor.publisher import (
+from attestline.onboarding import OnboardingStatus, compute_onboarding
+from attestline.playbooks import PlaybookReport, build_playbook_report
+from attestline.plugin_validator import inspect_plugins
+from attestline.prd import PRDDraft, draft_prd
+from attestline.publisher import (
     PublishResult,
     publish_github_pr_comment,
     publish_jira_comment,
     publish_linear_comment,
 )
-from pmcursor.readiness import compute_readiness
-from pmcursor.release_notes import (
+from attestline.readiness import compute_readiness
+from attestline.release_notes import (
     ReleaseNotesReport,
     ScopeCoverageDetail,
     compute_scope_coverage,
     compute_scope_coverage_detail,
     generate_release_notes_and_coverage,
 )
-from pmcursor.risk import RiskPrediction, predict_risk
-from pmcursor.roadmap import RoadmapView, compute_roadmap
-from pmcursor.run_history import (
+from attestline.risk import RiskPrediction, predict_risk
+from attestline.roadmap import RoadmapView, compute_roadmap
+from attestline.run_history import (
     AuditRunRecord,
     RunHistoryStore,
     default_run_history_store,
     record_from_drift_report,
 )
-from pmcursor.schedule import SchedulePlan, compute_schedule
-from pmcursor.scoring import PriorityScore, score_artifact
-from pmcursor.semantic_drift import audit_semantic_drift
-from pmcursor.sso import (
+from attestline.schedule import SchedulePlan, compute_schedule
+from attestline.scoring import PriorityScore, score_artifact
+from attestline.semantic_drift import audit_semantic_drift
+from attestline.sso import (
     SESSION_PREFIX,
     SSOError,
     build_authorize_url,
@@ -283,19 +283,19 @@ from pmcursor.sso import (
     verify_session,
     verify_state,
 )
-from pmcursor.telemetry_audit import (
+from attestline.telemetry_audit import (
     TelemetryAuditReport,
     audit_telemetry_alignment,
 )
-from pmcursor.telemetry_connectors import (
+from attestline.telemetry_connectors import (
     ConnectorFetchError,
     fetch_telemetry_events,
 )
-from pmcursor.telemetry_verify import (
+from attestline.telemetry_verify import (
     TelemetryVerificationReport,
     verify_telemetry_samples,
 )
-from pmcursor.tenancy import (
+from attestline.tenancy import (
     _ORG_ID_RE,
     DEFAULT_ORG_ID,
     ENV_ORG_BACKEND,
@@ -306,9 +306,9 @@ from pmcursor.tenancy import (
     parse_org_key,
     seconds_until_next_usage_period,
 )
-from pmcursor.tickets import TicketSyncReport, audit_ticket_against_repo
-from pmcursor.verification import ProgressReport, verify_progress
-from pmcursor.workflows import AgentRunResult, run_workflow
+from attestline.tickets import TicketSyncReport, audit_ticket_against_repo
+from attestline.verification import ProgressReport, verify_progress
+from attestline.workflows import AgentRunResult, run_workflow
 from web.canvas import render_split_pane_canvas
 
 if TYPE_CHECKING:
@@ -323,10 +323,10 @@ MAX_WEBHOOK_BYTES = MAX_REQUEST_BYTES
 
 MAX_REPO_FILE_BYTES = 256 * 1024
 logger = logging.getLogger(__name__)
-audit_logger = logging.getLogger("pmcursor.audit")
+audit_logger = logging.getLogger("attestline.audit")
 
 _request_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar(
-    "pmcursor_request_id", default=""
+    "attestline_request_id", default=""
 )
 
 
@@ -334,7 +334,7 @@ _audit_log_handler: AuditStoreLogHandler | None = None
 
 
 def _configure_audit_log_handler(store: AuditStore | None) -> None:
-    """Attach/detach the store-backed handler on the pmcursor.audit logger.
+    """Attach/detach the store-backed handler on the attestline.audit logger.
 
     The org registry emits lifecycle records via ``logger.info``, so when a
     store is configured the channel's level drops to INFO to let them reach
@@ -357,13 +357,13 @@ def _sanitize_audit_value(value: object) -> str:
 
 
 def _audit(event: str, **fields: object) -> None:
-    """Emit a structured security-audit line on the pmcursor.audit logger.
+    """Emit a structured security-audit line on the attestline.audit logger.
 
     Fields are rendered as key=value pairs. Credential material (tokens,
     signatures, secrets) must never be passed here. When the event fires
     inside a request, the request id is attached so audit lines correlate
     with the request log and the X-Request-ID response header. When an audit
-    store is configured, a handler on the pmcursor.audit logger persists the
+    store is configured, a handler on the attestline.audit logger persists the
     emitted line for /v1/audit-log — the same funnel that captures the org
     registry's lifecycle records. Handler failures are reported via
     logging.raiseExceptions and never break the request path.
@@ -413,12 +413,12 @@ def _token_matches(provided: str, expected_bytes: bytes) -> bool:
 def _is_authorized(
     expected_token: str,
     authorization: str,
-    x_pmcursor_token: str,
+    x_attestline_token: str,
 ) -> bool:
     expected_bytes = expected_token.encode("utf-8")
     parts = authorization.strip(" \t").split(None, 1)
     bearer_token = parts[1].strip(" \t") if len(parts) == 2 and parts[0].lower() == "bearer" else ""
-    header_token = x_pmcursor_token.strip(" \t")
+    header_token = x_attestline_token.strip(" \t")
     return _token_matches(bearer_token, expected_bytes) or _token_matches(
         header_token, expected_bytes
     )
@@ -435,32 +435,32 @@ def _decode_webhook_json(payload_body: bytes, content_type: str) -> Any:
     return json.loads(text)
 
 
-def _presented_token(authorization: str, x_pmcursor_token: str) -> str:
+def _presented_token(authorization: str, x_attestline_token: str) -> str:
     parts = authorization.strip(" \t").split(None, 1)
     if len(parts) == 2 and parts[0].lower() == "bearer":
         return parts[1].strip(" \t")
-    return x_pmcursor_token.strip(" \t")
+    return x_attestline_token.strip(" \t")
 
 
 def _require_auth(
     api_token: str | None,
     authorization: str,
-    x_pmcursor_token: str,
+    x_attestline_token: str,
     org_registry: OrgStore | None = None,
 ) -> str | None:
     resolved_token = (
-        api_token if api_token is not None else os.environ.get("PMCURSOR_API_TOKEN", "")
+        api_token if api_token is not None else os.environ.get("ATTESTLINE_API_TOKEN", "")
     )
-    if resolved_token and _is_authorized(resolved_token, authorization, x_pmcursor_token):
+    if resolved_token and _is_authorized(resolved_token, authorization, x_attestline_token):
         return None
     if org_registry is not None:
         org_id, assigned = org_registry.resolve_key_metered(
-            _presented_token(authorization, x_pmcursor_token)
+            _presented_token(authorization, x_attestline_token)
         )
         if org_id is not None:
             _enforce_quota_for_org(assigned, org_registry.get_org(org_id))
             return org_id
-    presented = _presented_token(authorization, x_pmcursor_token)
+    presented = _presented_token(authorization, x_attestline_token)
     if presented.startswith(f"{SESSION_PREFIX}_"):
         # SSO session — a member-role credential bound to one org. The org
         # must still exist; a removed org's sessions stop resolving here.
@@ -489,7 +489,7 @@ def _require_auth(
     if resolved_token or org_registry is not None:
         _audit(
             "auth_failure",
-            presented=bool(_presented_token(authorization, x_pmcursor_token)),
+            presented=bool(_presented_token(authorization, x_attestline_token)),
         )
         raise HTTPException(status_code=401, detail="Unauthorized")
     return None
@@ -530,7 +530,7 @@ def _enforce_quota_for_org(assigned: int, org: Org | None) -> None:
 def _require_admin(
     api_token: str | None,
     authorization: str,
-    x_pmcursor_token: str,
+    x_attestline_token: str,
     org_registry: OrgStore | None = None,
 ) -> None:
     """Like _require_auth but rejects organization API keys.
@@ -538,7 +538,7 @@ def _require_admin(
     Deployment-level endpoints (cache management, GitHub App credential
     minting) are admin-only: an org key authenticates but gets 403 here.
     """
-    org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+    org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
     if org_id is not None:
         _audit("admin_denied", org_id=org_id)
         raise HTTPException(
@@ -567,7 +567,7 @@ def _require_org_admin(
     org_id: str,
     api_token: str | None,
     authorization: str,
-    x_pmcursor_token: str,
+    x_attestline_token: str,
     org_registry: OrgStore | None = None,
 ) -> None:
     """Like _require_auth but allows deployment admin OR an org-admin key.
@@ -576,14 +576,14 @@ def _require_org_admin(
     deployment admin token, or an org key whose role is 'admin' *and* whose
     org matches the path's org. Member keys and foreign orgs get 403.
     """
-    resolved = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+    resolved = _require_auth(api_token, authorization, x_attestline_token, org_registry)
     if resolved is None:
         return
     role = ""
     if org_registry is not None:
         role = _presented_key_role(
             org_registry,
-            _presented_token(authorization, x_pmcursor_token),
+            _presented_token(authorization, x_attestline_token),
             resolved,
         )
     if resolved != org_id or role != "admin":
@@ -782,7 +782,7 @@ def _dispatch_publish(payload: PublishCommentRequest) -> PublishResult:
         token = (
             None
             if payload.dry_run
-            else _resolve_publish_token("GITHUB_TOKEN", "PMCURSOR_GITHUB_TOKEN")
+            else _resolve_publish_token("GITHUB_TOKEN", "ATTESTLINE_GITHUB_TOKEN")
         )
         return publish_github_pr_comment(
             repo_full_name,
@@ -798,7 +798,7 @@ def _dispatch_publish(payload: PublishCommentRequest) -> PublishResult:
         api_key = (
             None
             if payload.dry_run
-            else _resolve_publish_token("LINEAR_API_KEY", "PMCURSOR_LINEAR_API_KEY")
+            else _resolve_publish_token("LINEAR_API_KEY", "ATTESTLINE_LINEAR_API_KEY")
         )
         return publish_linear_comment(
             issue_id,
@@ -814,7 +814,7 @@ def _dispatch_publish(payload: PublishCommentRequest) -> PublishResult:
     bearer_token = (
         None
         if payload.dry_run
-        else _resolve_publish_token("JIRA_API_TOKEN", "PMCURSOR_JIRA_API_TOKEN")
+        else _resolve_publish_token("JIRA_API_TOKEN", "ATTESTLINE_JIRA_API_TOKEN")
     )
     return publish_jira_comment(
         payload.jira_base_url.strip(),
@@ -831,7 +831,7 @@ def _resolve_rate_limit(rate_limit_per_minute: int | None) -> int | None:
         if rate_limit_per_minute <= 0:
             raise ValueError("rate_limit_per_minute must be a positive integer")
         return rate_limit_per_minute
-    raw_env = os.environ.get("PMCURSOR_RATE_LIMIT_PER_MIN", "").strip()
+    raw_env = os.environ.get("ATTESTLINE_RATE_LIMIT_PER_MIN", "").strip()
     if not raw_env:
         return None
     try:
@@ -876,21 +876,21 @@ def create_app(
     artifact_store: ArtifactStore | None = None,
     keelway_gateway: KeelwayGateway | None = None,
 ) -> FastAPI:
-    """Create and configure the PMCursor FastAPI application."""
+    """Create and configure the Attestline FastAPI application."""
     resolved_audit_store = audit_store if audit_store is not None else default_audit_store()
     resolved_run_history_store = (
         run_history_store if run_history_store is not None else default_run_history_store()
     )
     _configure_audit_log_handler(resolved_audit_store)
-    fastapi_app = FastAPI(title="PMCursor API")
+    fastapi_app = FastAPI(title="Attestline API")
     cache = repo_cache if repo_cache is not None else RepoIndexCache()
     org_registry = org_registry if org_registry is not None else default_org_registry()
     artifact_store = artifact_store if artifact_store is not None else default_artifact_store()
     # Resolve the token the same way _require_auth does so the SSO signing
-    # secret (derived from the API token when PMCURSOR_SSO_SECRET is unset)
+    # secret (derived from the API token when ATTESTLINE_SSO_SECRET is unset)
     # matches between minting (callback/select) and verification (_require_auth).
     resolved_api_token = (
-        api_token if api_token is not None else os.environ.get("PMCURSOR_API_TOKEN", "")
+        api_token if api_token is not None else os.environ.get("ATTESTLINE_API_TOKEN", "")
     ) or None
     sso_config = default_sso_config(os.environ, resolved_api_token)
     effective_llm_client = llm_client if llm_client is not None else default_llm_client()
@@ -900,30 +900,30 @@ def create_app(
     effective_embedder = default_embedder()
     effective_github_app = github_app if github_app is not None else default_github_app()
     effective_github_api_base = (
-        github_api_base or os.environ.get("PMCURSOR_GITHUB_API_BASE") or GITHUB_API_BASE
+        github_api_base or os.environ.get("ATTESTLINE_GITHUB_API_BASE") or GITHUB_API_BASE
     )
     effective_pr_automation = (
         auto_run_pull_requests
         if auto_run_pull_requests is not None
-        else os.environ.get("PMCURSOR_GITHUB_APP_AUTO_RUN", "1").strip().lower()
+        else os.environ.get("ATTESTLINE_GITHUB_APP_AUTO_RUN", "1").strip().lower()
         not in {"0", "false", "no"}
     )
     effective_pr_comments = (
         pr_failure_comments
         if pr_failure_comments is not None
-        else os.environ.get("PMCURSOR_GITHUB_APP_PR_COMMENTS", "1").strip().lower()
+        else os.environ.get("ATTESTLINE_GITHUB_APP_PR_COMMENTS", "1").strip().lower()
         not in {"0", "false", "no"}
     )
     effective_rate_limit = _resolve_rate_limit(rate_limit_per_minute)
     effective_trust_proxy = (
         trust_proxy
         if trust_proxy is not None
-        else os.environ.get("PMCURSOR_TRUST_PROXY", "").strip().lower() in {"1", "true", "yes"}
+        else os.environ.get("ATTESTLINE_TRUST_PROXY", "").strip().lower() in {"1", "true", "yes"}
     )
     raw_cors_origins = (
         cors_origins
         if cors_origins is not None
-        else os.environ.get("PMCURSOR_CORS_ORIGINS", "").split(",")
+        else os.environ.get("ATTESTLINE_CORS_ORIGINS", "").split(",")
     )
     effective_cors_origins = [origin.strip() for origin in raw_cors_origins if origin.strip()]
     if effective_cors_origins:
@@ -935,7 +935,7 @@ def create_app(
             allow_headers=[
                 "Authorization",
                 "Content-Type",
-                "X-PMCursor-Token",
+                "X-Attestline-Token",
                 "X-Request-ID",
             ],
         )
@@ -981,7 +981,7 @@ def create_app(
             if org_registry is not None:
                 presented = _presented_token(
                     request.headers.get("authorization", ""),
-                    request.headers.get("x-pmcursor-token", ""),
+                    request.headers.get("x-attestline-token", ""),
                 )
                 if presented:
                     resolved_org = await asyncio.to_thread(
@@ -1082,11 +1082,11 @@ def create_app(
     @fastapi_app.get("/v1/whoami")
     def whoami(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> dict[str, Any]:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         if org_id is not None:
-            presented = _presented_token(authorization, x_pmcursor_token)
+            presented = _presented_token(authorization, x_attestline_token)
             if presented.startswith(f"{SESSION_PREFIX}_"):
                 session = verify_session(sso_config, presented) if sso_config is not None else None
                 return {
@@ -1112,7 +1112,7 @@ def create_app(
                 "expires_at": None,
             }
         resolved_admin = (
-            api_token if api_token is not None else os.environ.get("PMCURSOR_API_TOKEN", "")
+            api_token if api_token is not None else os.environ.get("ATTESTLINE_API_TOKEN", "")
         )
         if resolved_admin or org_registry is not None:
             return {
@@ -1133,9 +1133,9 @@ def create_app(
     @fastapi_app.get("/metrics", response_class=PlainTextResponse)
     def metrics(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> PlainTextResponse:
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         with metrics_lock:
             current_total_requests = total_requests
             current_error_requests = error_requests
@@ -1144,27 +1144,27 @@ def create_app(
         cache_hits = int(getattr(cache, "hits", 0))
         cache_misses = int(getattr(cache, "misses", 0))
         lines = [
-            "# HELP pmcursor_http_requests_total Total HTTP requests processed.",
-            "# TYPE pmcursor_http_requests_total counter",
-            f"pmcursor_http_requests_total {current_total_requests}",
-            "# HELP pmcursor_http_errors_total Total HTTP error responses (status >= 400).",
-            "# TYPE pmcursor_http_errors_total counter",
-            f"pmcursor_http_errors_total {current_error_requests}",
-            "# HELP pmcursor_rate_limited_total Total HTTP requests rejected by rate limiting (429).",
-            "# TYPE pmcursor_rate_limited_total counter",
-            f"pmcursor_rate_limited_total {rate_limited_count}",
-            "# HELP pmcursor_webhook_duplicates_total Total duplicate webhook deliveries skipped.",
-            "# TYPE pmcursor_webhook_duplicates_total counter",
-            f"pmcursor_webhook_duplicates_total {dup_count}",
-            "# HELP pmcursor_repo_cache_entries Number of cached repository maps.",
-            "# TYPE pmcursor_repo_cache_entries gauge",
-            f"pmcursor_repo_cache_entries {cache.size}",
-            "# HELP pmcursor_repo_cache_hits_total Total repository index cache hits.",
-            "# TYPE pmcursor_repo_cache_hits_total counter",
-            f"pmcursor_repo_cache_hits_total {cache_hits}",
-            "# HELP pmcursor_repo_cache_misses_total Total repository index cache misses.",
-            "# TYPE pmcursor_repo_cache_misses_total counter",
-            f"pmcursor_repo_cache_misses_total {cache_misses}",
+            "# HELP attestline_http_requests_total Total HTTP requests processed.",
+            "# TYPE attestline_http_requests_total counter",
+            f"attestline_http_requests_total {current_total_requests}",
+            "# HELP attestline_http_errors_total Total HTTP error responses (status >= 400).",
+            "# TYPE attestline_http_errors_total counter",
+            f"attestline_http_errors_total {current_error_requests}",
+            "# HELP attestline_rate_limited_total Total HTTP requests rejected by rate limiting (429).",
+            "# TYPE attestline_rate_limited_total counter",
+            f"attestline_rate_limited_total {rate_limited_count}",
+            "# HELP attestline_webhook_duplicates_total Total duplicate webhook deliveries skipped.",
+            "# TYPE attestline_webhook_duplicates_total counter",
+            f"attestline_webhook_duplicates_total {dup_count}",
+            "# HELP attestline_repo_cache_entries Number of cached repository maps.",
+            "# TYPE attestline_repo_cache_entries gauge",
+            f"attestline_repo_cache_entries {cache.size}",
+            "# HELP attestline_repo_cache_hits_total Total repository index cache hits.",
+            "# TYPE attestline_repo_cache_hits_total counter",
+            f"attestline_repo_cache_hits_total {cache_hits}",
+            "# HELP attestline_repo_cache_misses_total Total repository index cache misses.",
+            "# TYPE attestline_repo_cache_misses_total counter",
+            f"attestline_repo_cache_misses_total {cache_misses}",
         ]
         return PlainTextResponse(
             content="\n".join(lines) + "\n",
@@ -1174,9 +1174,9 @@ def create_app(
     @fastapi_app.post("/v1/cache/clear")
     def clear_cache(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> dict[str, Any]:
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         cleared = cache.size
         cache.clear()
         return {"status": "cleared", "cleared_entries": cleared}
@@ -1185,9 +1185,9 @@ def create_app(
     def index_endpoint(
         body: IndexRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> RepoMap:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1198,10 +1198,10 @@ def create_app(
         repo_root: str = ".",
         path: str = "",
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> dict[str, Any]:
         """Read a text file inside an authorized repo root (evidence viewer)."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1228,10 +1228,10 @@ def create_app(
     def plugin_inspect_endpoint(
         repo_root: str = ".",
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> dict[str, Any]:
         """Inspect .cursor-plugin/.claude-plugin manifests and components."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1240,10 +1240,10 @@ def create_app(
     @fastapi_app.get("/v1/mcp/tools")
     def mcp_tools_endpoint(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> dict[str, Any]:
         """Return the MCP server's advertised tool catalog."""
-        _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_auth(api_token, authorization, x_attestline_token, org_registry)
         tools = list_mcp_tool_definitions()
         return {
             "count": len(tools),
@@ -1260,9 +1260,9 @@ def create_app(
     def drift_audit(
         body: DriftAuditRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> DriftReport:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1293,10 +1293,10 @@ def create_app(
     def risk_predict_endpoint(
         body: DriftAuditRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> RiskPrediction:
         """Evidence-backed delivery-risk score calibrated on run history."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1321,10 +1321,10 @@ def create_app(
     def schedule_plan_endpoint(
         body: DriftAuditRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> SchedulePlan:
         """Critical-path schedule over spec requirements (unit durations)."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         _resolve_allowed_repo_root(body.repo_root, allowed_workspace_root, org_id, org_registry)
         return compute_schedule(body.prd_markdown)
 
@@ -1332,11 +1332,11 @@ def create_app(
     def verify_progress_endpoint(
         body: ProgressVerifyRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ProgressReport:
         """Reported vs demonstrable progress: completion claims in the spec
         and requirement/roadmap artifacts, each checked against the index."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1359,11 +1359,11 @@ def create_app(
     def execution_graph_endpoint(
         body: ExecutionGraphRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ExecutionGraph:
         """Execution graph: spec requirements ↔ contracts ↔ artifacts ↔
         drift findings, every edge traceable to a deterministic rule."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1397,9 +1397,9 @@ def create_app(
     def fix_prd_endpoint(
         body: FixPrdRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> FixPrdResult:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1437,9 +1437,9 @@ def create_app(
     def federate_endpoint(
         body: FederateRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> FederateResponse:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         # Every repo root passes the same tenancy boundary as /v1/index —
         # a single out-of-scope root rejects the whole federation rather
         # than silently dropping a tenant's repo.
@@ -1470,9 +1470,9 @@ def create_app(
     def summarize_endpoint(
         body: SummarizeRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> PMDriftSummary:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1490,9 +1490,9 @@ def create_app(
     def semantic_audit(
         body: SemanticAuditRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> SemanticDriftReport:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1511,9 +1511,9 @@ def create_app(
     def tickets_audit(
         body: TicketAuditRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> TicketSyncReport:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1531,9 +1531,9 @@ def create_app(
     def checklist_endpoint(
         body: ChecklistRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> EdgeCaseChecklist:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1548,9 +1548,9 @@ def create_app(
     def canvas_endpoint(
         body: CanvasRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> HTMLResponse:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1568,9 +1568,9 @@ def create_app(
     def release_notes_endpoint(
         body: ReleaseNotesRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ReleaseNotesReport:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1588,9 +1588,9 @@ def create_app(
     def scope_coverage_endpoint(
         body: ScopeCoverageRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ScopeCoverageDetail:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1601,9 +1601,9 @@ def create_app(
     def agent_run_endpoint(
         body: AgentRunRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> AgentRunResult:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             body.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1633,9 +1633,9 @@ def create_app(
     def flags_audit_endpoint(
         payload: FlagAuditRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> FlagAuditReport:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             payload.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1645,9 +1645,9 @@ def create_app(
     def telemetry_verify_endpoint(
         body: TelemetryVerifyRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> TelemetryVerificationReport:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         if (body.events is None) == (body.source is None):
             raise HTTPException(
                 status_code=422,
@@ -1669,9 +1669,9 @@ def create_app(
     def telemetry_audit_endpoint(
         payload: TelemetryAuditRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> TelemetryAuditReport:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             payload.repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -1680,14 +1680,14 @@ def create_app(
 
     @fastapi_app.get("/v1/github-app/manifest")
     def github_app_manifest_endpoint(
-        name: str = "pmcursor-drift",
+        name: str = "attestline-drift",
         webhook_url: str = "",
         redirect_url: str | None = None,
-        homepage_url: str = "https://github.com/creova-gif/pmcursor",
+        homepage_url: str = "https://github.com/creova-gif/attestline",
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> dict[str, Any]:
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         if not webhook_url.strip():
             raise HTTPException(status_code=422, detail="webhook_url is required")
         try:
@@ -1707,9 +1707,9 @@ def create_app(
     def github_app_manifest_conversion_endpoint(
         body: GitHubManifestConversionRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> GitHubAppCredentials:
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         try:
             return exchange_manifest_code(body.code)
         except GitHubAppError as exc:
@@ -1722,15 +1722,15 @@ def create_app(
     def github_app_installation_token_endpoint(
         installation_id: int,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> GitHubInstallationToken:
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         if effective_github_app is None:
             raise HTTPException(
                 status_code=503,
                 detail=(
-                    "GitHub App is not configured. Set PMCURSOR_GITHUB_APP_ID "
-                    "and PMCURSOR_GITHUB_APP_PRIVATE_KEY."
+                    "GitHub App is not configured. Set ATTESTLINE_GITHUB_APP_ID "
+                    "and ATTESTLINE_GITHUB_APP_PRIVATE_KEY."
                 ),
             )
         try:
@@ -1745,9 +1745,9 @@ def create_app(
         since: str | None = None,
         limit: int = 100,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> AuditLogResponse:
-        caller_org = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        caller_org = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         if resolved_audit_store is None:
             return AuditLogResponse(configured=False, events=[])
         # Tenant callers are scoped to their own org's events; the admin token
@@ -1770,17 +1770,17 @@ def create_app(
     def benchmark_opt_in_endpoint(
         body: BenchmarkOptInRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> BenchmarkOptIn:
         """Consent toggle for benchmark cohort participation (org-admin)."""
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         org = _artifact_org(resolved, body.org_id or None)
         if org == DEFAULT_ORG_ID and resolved is None:
             raise HTTPException(
                 status_code=400,
                 detail="benchmark opt-in requires an org credential",
             )
-        _require_org_admin(org, api_token, authorization, x_pmcursor_token, org_registry)
+        _require_org_admin(org, api_token, authorization, x_attestline_token, org_registry)
         store = _require_artifact_store()
         result = set_benchmark_opt_in(store, org, opted_in=body.opted_in, actor=resolved or "admin")
         _audit(
@@ -1793,10 +1793,10 @@ def create_app(
     @fastapi_app.get("/v1/benchmarks", response_model=BenchmarkReport)
     def benchmarks_endpoint(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> BenchmarkReport:
         """k-anonymized, DP-noised cohort benchmarks (opt-in orgs only)."""
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         if org_registry is None or resolved_run_history_store is None:
             return BenchmarkReport(
                 configured=False,
@@ -1847,20 +1847,20 @@ def create_app(
     @fastapi_app.get("/v1/bench/agents/tasks", response_model=list[AgentBenchTaskInfo])
     def agent_bench_tasks_endpoint(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> list[AgentBenchTaskInfo]:
         """Benchmark task catalog — prompts, required tools, call budgets."""
-        _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_auth(api_token, authorization, x_attestline_token, org_registry)
         return bench_task_catalog()
 
     @fastapi_app.post("/v1/bench/agents/reference", response_model=AgentTranscript)
     def agent_bench_reference_endpoint(
         body: AgentBenchRunRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> AgentTranscript:
         """Run the oracle reference agent on a task; returns its transcript."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path, _repo_map = _bench_repo_context(body, org_id)
         if get_bench_task(body.task_id) is None:
             raise HTTPException(status_code=404, detail="unknown benchmark task")
@@ -1888,10 +1888,10 @@ def create_app(
     def agent_bench_score_endpoint(
         body: AgentBenchScoreRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> AgentBenchReport:
         """Score recorded agent transcripts against recomputed ground truth."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path, repo_map = _bench_repo_context(body, org_id)
         truth = _bench_truth(body, repo_path, repo_map)
         report = score_agent_runs(body.task_id, body.transcripts, truth)
@@ -1914,10 +1914,10 @@ def create_app(
     def agent_bench_history_endpoint(
         limit: int = 50,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> AgentBenchHistoryResponse:
         """Past agent-benchmark scoring runs for this org (audit-derived)."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         if resolved_audit_store is None:
             return AgentBenchHistoryResponse(configured=False, entries=[])
         events = resolved_audit_store.query(
@@ -1951,7 +1951,7 @@ def create_app(
     def agent_bench_leaderboard_endpoint(
         limit: int = 200,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> AgentLeaderboardResponse:
         """Cross-agent leaderboard aggregated from scoring history.
 
@@ -1959,7 +1959,7 @@ def create_app(
         covered tasks. History-derived — only recorded ``agent_bench_scored``
         events count, nothing is estimated.
         """
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         if resolved_audit_store is None:
             return AgentLeaderboardResponse(
                 configured=False,
@@ -2001,17 +2001,17 @@ def create_app(
     def comms_opt_in_endpoint(
         body: CommsOptInRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> CommsOptIn:
         """Consent toggle for comms (Slack/Notion) ingestion — org-admin."""
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         org = _artifact_org(resolved, body.org_id or None)
         if org == DEFAULT_ORG_ID and resolved is None:
             raise HTTPException(
                 status_code=400,
                 detail="comms opt-in requires an org credential",
             )
-        _require_org_admin(org, api_token, authorization, x_pmcursor_token, org_registry)
+        _require_org_admin(org, api_token, authorization, x_attestline_token, org_registry)
         store = _require_artifact_store()
         result = set_comms_opt_in(store, org, opted_in=body.opted_in, actor=resolved or "admin")
         _audit(
@@ -2027,10 +2027,10 @@ def create_app(
         org_id: str | None = None,
         limit: int = 50,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> CommsEventsResponse:
         """List stored comms-ingestion events for the caller's org."""
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         return CommsEventsResponse(
@@ -2048,7 +2048,7 @@ def create_app(
     ) -> dict[str, Any]:
         """Slack Events API intake — HMAC-verified, consent-gated."""
         payload_body = await _read_bounded_webhook_body(request)
-        secret = os.environ.get("PMCURSOR_SLACK_SIGNING_SECRET", "")
+        secret = os.environ.get("ATTESTLINE_SLACK_SIGNING_SECRET", "")
         if not secret:
             raise HTTPException(
                 status_code=503,
@@ -2107,7 +2107,7 @@ def create_app(
     ) -> dict[str, Any]:
         """Notion webhook intake — HMAC-verified, consent-gated."""
         payload_body = await _read_bounded_webhook_body(request)
-        secret = os.environ.get("PMCURSOR_NOTION_WEBHOOK_SECRET", "")
+        secret = os.environ.get("ATTESTLINE_NOTION_WEBHOOK_SECRET", "")
         if not secret:
             raise HTTPException(
                 status_code=503,
@@ -2152,10 +2152,10 @@ def create_app(
     @fastapi_app.get("/v1/playbooks", response_model=PlaybookReport)
     def playbooks_endpoint(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> PlaybookReport:
         """Playbook catalog + verified-usage stats from audit events."""
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         events: list[AuditEvent] = []
         configured = resolved_audit_store is not None
         if resolved_audit_store is not None:
@@ -2170,9 +2170,9 @@ def create_app(
     def audit_runs_endpoint(
         limit: int = 100,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> AuditRunsResponse:
-        caller_org = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        caller_org = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         if resolved_run_history_store is None:
             return AuditRunsResponse(configured=False, runs=[])
         # Tenant callers see only their own org's runs; admin/open mode sees all.
@@ -2187,9 +2187,9 @@ def create_app(
         repo_root: str = ".",
         prd_path: str = "PROJECT_SPEC.md",
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OrgDashboardSummary:
-        org_id = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         repo_path = _resolve_allowed_repo_root(
             repo_root, allowed_workspace_root, org_id, org_registry
         )
@@ -2234,8 +2234,8 @@ def create_app(
     # Self-serve signup: unauthenticated org creation, throttled per client
     # IP far below the global limiter so a scripted caller cannot mint
     # unbounded orgs. Deployments that don't want open signup set
-    # PMCURSOR_SIGNUP_ENABLED=0.
-    signup_enabled = os.environ.get("PMCURSOR_SIGNUP_ENABLED", "1").strip().lower() not in {
+    # ATTESTLINE_SIGNUP_ENABLED=0.
+    signup_enabled = os.environ.get("ATTESTLINE_SIGNUP_ENABLED", "1").strip().lower() not in {
         "0",
         "false",
         "no",
@@ -2274,9 +2274,9 @@ def create_app(
     @fastapi_app.get("/v1/orgs", response_model=OrgListResponse)
     def list_orgs_endpoint(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OrgListResponse:
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         registry = _require_org_registry(org_registry)
         return OrgListResponse(orgs=[_org_view(org) for org in registry.list_orgs()])
 
@@ -2284,9 +2284,9 @@ def create_app(
     def create_org_endpoint(
         payload: OrgCreateRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OrgCreateResponse:
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         registry = _require_org_registry(org_registry)
         try:
             org, api_key = registry.create_org(payload.name, org_id=payload.org_id)
@@ -2297,9 +2297,9 @@ def create_app(
     @fastapi_app.get("/v1/orgs/me", response_model=OrgView)
     def org_me_endpoint(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OrgView:
-        caller_org = _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        caller_org = _require_auth(api_token, authorization, x_attestline_token, org_registry)
         if caller_org is None or org_registry is None:
             raise HTTPException(
                 status_code=404,
@@ -2319,9 +2319,9 @@ def create_app(
         org_id: str,
         payload: OrgKeyIssueRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OrgKeyIssueResponse:
-        _require_org_admin(org_id, api_token, authorization, x_pmcursor_token, org_registry)
+        _require_org_admin(org_id, api_token, authorization, x_attestline_token, org_registry)
         registry = _require_org_registry(org_registry)
         try:
             api_key = registry.issue_key(org_id, label=payload.label, role=payload.role)
@@ -2334,9 +2334,9 @@ def create_app(
         org_id: str,
         key_id: str,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> dict[str, Any]:
-        _require_org_admin(org_id, api_token, authorization, x_pmcursor_token, org_registry)
+        _require_org_admin(org_id, api_token, authorization, x_attestline_token, org_registry)
         registry = _require_org_registry(org_registry)
         org = registry.get_org(org_id)
         if org is None or not any(key.key_id == key_id for key in org.keys):
@@ -2350,12 +2350,12 @@ def create_app(
         org_id: str,
         payload: OrgRootsRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OrgView:
         # Roots are the tenant authorization boundary — deployment-admin
         # only. An org-admin key must not be able to self-grant another
         # tenant's repositories on a shared deployment.
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         registry = _require_org_registry(org_registry)
         try:
             updated = registry.set_workspace_roots(org_id, list(payload.workspace_roots))
@@ -2370,12 +2370,12 @@ def create_app(
         org_id: str,
         payload: OrgRootRemoveRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OrgView:
         # Disconnecting narrows access — it cannot grant another tenant's
         # repos the way PUT /roots can, so org-admin keys are allowed here
         # even though they cannot rewrite the full root list.
-        _require_org_admin(org_id, api_token, authorization, x_pmcursor_token, org_registry)
+        _require_org_admin(org_id, api_token, authorization, x_attestline_token, org_registry)
         registry = _require_org_registry(org_registry)
         try:
             updated = registry.remove_workspace_root(org_id, payload.root)
@@ -2399,11 +2399,11 @@ def create_app(
         org_id: str,
         payload: OrgGitHubOrgsRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OrgView:
         # The GitHub-org allowlist is the SSO membership boundary —
         # deployment-admin only, like workspace roots.
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         registry = _require_org_registry(org_registry)
         try:
             updated = registry.set_github_orgs(org_id, list(payload.github_orgs))
@@ -2418,10 +2418,10 @@ def create_app(
         org_id: str,
         payload: OrgQuotaRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OrgView:
         # The plan/quota boundary is billing policy — deployment-admin only.
-        _require_admin(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
         registry = _require_org_registry(org_registry)
         try:
             updated = registry.set_monthly_quota(org_id, payload.monthly_request_quota)
@@ -2477,8 +2477,8 @@ def create_app(
             created_by=art.created_by,
         )
 
-    def _artifact_auth(authorization: str, x_pmcursor_token: str) -> str | None:
-        return _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+    def _artifact_auth(authorization: str, x_attestline_token: str) -> str | None:
+        return _require_auth(api_token, authorization, x_attestline_token, org_registry)
 
     @fastapi_app.get("/v1/artifacts", response_model=ArtifactListResponse)
     def list_artifacts_endpoint(
@@ -2486,9 +2486,9 @@ def create_app(
         product: str | None = None,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ArtifactListResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         try:
@@ -2501,9 +2501,9 @@ def create_app(
     def create_artifact_endpoint(
         payload: ArtifactCreateRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ArtifactView:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, payload.org_id)
         try:
@@ -2546,9 +2546,9 @@ def create_app(
         payload: ArtifactIngestRequest,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ArtifactIngestResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, payload.org_id or org_id)
         try:
@@ -2618,9 +2618,9 @@ def create_app(
         product: str | None = None,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> DecisionLogResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         log = decision_log(store, org, product=product or "")
@@ -2640,9 +2640,9 @@ def create_app(
         payload: DecisionSupersedeRequest,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> DecisionSupersedeResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         try:
@@ -2663,9 +2663,9 @@ def create_app(
         product: str | None = None,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ArtifactScoresResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         arts = store.list_artifacts(org, kind=kind, product=product)
@@ -2681,9 +2681,9 @@ def create_app(
         product: str = "",
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> RoadmapView:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         return compute_roadmap(store, org, product=product)
@@ -2692,9 +2692,9 @@ def create_app(
     def onboarding_endpoint(
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> OnboardingStatus:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         return compute_onboarding(store, org)
@@ -2705,9 +2705,9 @@ def create_app(
         org_id: str | None = None,
         use_llm: bool = False,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> PRDDraft:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         llm = default_llm_client() if use_llm else None
@@ -2722,9 +2722,9 @@ def create_app(
         repo_root: str | None = None,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ExperimentReportResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         art = store.get_artifact(org, artifact_id)
@@ -2760,9 +2760,9 @@ def create_app(
         repo_root: str | None = None,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ReadinessReportResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         art = store.get_artifact(org, artifact_id)
@@ -2794,9 +2794,9 @@ def create_app(
         repo_root: str | None = None,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ArtifactFreshnessResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         art = store.get_artifact(org, artifact_id)
@@ -2827,9 +2827,9 @@ def create_app(
         payload: HandoffRequest,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> HandoffResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id or payload.org_id)
         if effective_keelway_gateway is None:
@@ -2837,7 +2837,7 @@ def create_app(
                 status_code=503,
                 detail=(
                     "Keelway gateway is not configured — set "
-                    "PMCURSOR_KEELWAY_URL and PMCURSOR_KEELWAY_TOKEN"
+                    "ATTESTLINE_KEELWAY_URL and ATTESTLINE_KEELWAY_TOKEN"
                 ),
             )
         tool = (payload.tool or "").strip() or configured_keelway_tool()
@@ -2880,9 +2880,9 @@ def create_app(
         artifact_id: str,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> PriorityScore:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         art = store.get_artifact(org, artifact_id)
@@ -2901,9 +2901,9 @@ def create_app(
         artifact_id: str,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ArtifactView:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         art = store.get_artifact(org, artifact_id)
@@ -2917,9 +2917,9 @@ def create_app(
         payload: ArtifactUpdateRequest,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ArtifactView:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         try:
@@ -2945,9 +2945,9 @@ def create_app(
         artifact_id: str,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> None:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         if not store.delete_artifact(org, artifact_id):
@@ -2978,9 +2978,9 @@ def create_app(
         product: str | None = None,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> FieldListResponse:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         try:
@@ -2996,16 +2996,16 @@ def create_app(
         product: str = "",
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> FieldDefinitionView:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id or payload.org_id)
         _require_org_admin(
             org,
             api_token,
             authorization,
-            x_pmcursor_token,
+            x_attestline_token,
             org_registry,
         )
         field = FieldDefinition(
@@ -3038,16 +3038,16 @@ def create_app(
         product: str = "",
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> None:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         _require_org_admin(
             org,
             api_token,
             authorization,
-            x_pmcursor_token,
+            x_attestline_token,
             org_registry,
         )
         try:
@@ -3097,9 +3097,9 @@ def create_app(
         payload: ArtifactLinkRequest,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ArtifactView:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         verified_at: str | None = None
@@ -3138,9 +3138,9 @@ def create_app(
         ref: str,
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> ArtifactView:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         store = _require_artifact_store()
         org = _artifact_org(resolved, org_id)
         art = store.remove_link(org, artifact_id, link_kind, ref)
@@ -3191,7 +3191,7 @@ def create_app(
         # requires the cookie to echo the signed state, so a callback URL
         # harvested from another browser cannot plant a session there.
         response.set_cookie(
-            "pmcursor_sso_state",
+            "attestline_sso_state",
             state,
             max_age=600,
             httponly=True,
@@ -3204,7 +3204,7 @@ def create_app(
     def github_callback(
         code: str = "",
         state: str = "",
-        pmcursor_sso_state: str = Cookie(default=""),
+        attestline_sso_state: str = Cookie(default=""),
     ) -> RedirectResponse:
         """OAuth redirect target — resolves identity to a session token.
 
@@ -3220,12 +3220,12 @@ def create_app(
                 status_code=302,
                 url=f"{sso_config.ui_url}/workspace{fragment}",
             )
-            response.delete_cookie("pmcursor_sso_state")
+            response.delete_cookie("attestline_sso_state")
             return response
 
         if (
             not code
-            or pmcursor_sso_state != state
+            or attestline_sso_state != state
             or not verify_state(sso_config.session_secret, state)
         ):
             _audit("sso_denied", reason="bad_state")
@@ -3281,22 +3281,23 @@ def create_app(
     @fastapi_app.get("/v1/publish/providers", response_model=PublishProvidersResponse)
     def publish_providers_endpoint(
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> PublishProvidersResponse:
-        _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_auth(api_token, authorization, x_attestline_token, org_registry)
         return PublishProvidersResponse(
-            github=_resolve_publish_token("GITHUB_TOKEN", "PMCURSOR_GITHUB_TOKEN") is not None,
-            linear=_resolve_publish_token("LINEAR_API_KEY", "PMCURSOR_LINEAR_API_KEY") is not None,
-            jira=_resolve_publish_token("JIRA_API_TOKEN", "PMCURSOR_JIRA_API_TOKEN") is not None,
+            github=_resolve_publish_token("GITHUB_TOKEN", "ATTESTLINE_GITHUB_TOKEN") is not None,
+            linear=_resolve_publish_token("LINEAR_API_KEY", "ATTESTLINE_LINEAR_API_KEY")
+            is not None,
+            jira=_resolve_publish_token("JIRA_API_TOKEN", "ATTESTLINE_JIRA_API_TOKEN") is not None,
         )
 
     @fastapi_app.post("/v1/publish", response_model=PublishResult)
     def publish_endpoint(
         payload: PublishCommentRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> PublishResult:
-        _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+        _require_auth(api_token, authorization, x_attestline_token, org_registry)
         try:
             return _dispatch_publish(payload)
         except ValueError as exc:
@@ -3316,7 +3317,7 @@ def create_app(
         secret = (
             webhook_secret
             if webhook_secret is not None
-            else os.environ.get("PMCURSOR_WEBHOOK_SECRET", "")
+            else os.environ.get("ATTESTLINE_WEBHOOK_SECRET", "")
         )
         if not verify_github_signature(payload_body, x_hub_signature_256, secret):
             _audit("webhook_signature_invalid", provider="github")
@@ -3371,7 +3372,7 @@ def create_app(
                     except GitHubAutomationError:
                         response["automation"] = "skipped:no-installation"
                     else:
-                        raw_prd = os.environ.get("PMCURSOR_PRD_PATH", "")
+                        raw_prd = os.environ.get("ATTESTLINE_PRD_PATH", "")
                         prd_candidates = (
                             tuple(p.strip() for p in raw_prd.split(",") if p.strip())
                             or DEFAULT_PRD_CANDIDATES
@@ -3428,7 +3429,7 @@ def create_app(
         secret = (
             linear_webhook_secret
             if linear_webhook_secret is not None
-            else os.environ.get("PMCURSOR_LINEAR_WEBHOOK_SECRET", "")
+            else os.environ.get("ATTESTLINE_LINEAR_WEBHOOK_SECRET", "")
         )
         if not verify_linear_signature(payload_body, linear_signature, secret):
             _audit("webhook_signature_invalid", provider="linear")
@@ -3459,7 +3460,7 @@ def create_app(
         request: WebhookRequest,
         x_hub_signature: str = Header(default="", alias="X-Hub-Signature"),
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
         x_atlassian_webhook_identifier: str = Header(
             default="", alias="X-Atlassian-Webhook-Identifier"
         ),
@@ -3468,14 +3469,14 @@ def create_app(
         jira_secret = (
             jira_webhook_secret
             if jira_webhook_secret is not None
-            else os.environ.get("PMCURSOR_JIRA_WEBHOOK_SECRET", "")
+            else os.environ.get("ATTESTLINE_JIRA_WEBHOOK_SECRET", "")
         )
         if jira_secret:
             if not verify_jira_signature(payload_body, x_hub_signature, jira_secret):
                 _audit("webhook_signature_invalid", provider="jira")
                 raise HTTPException(status_code=401, detail="Invalid Jira webhook signature")
         else:
-            _require_auth(api_token, authorization, x_pmcursor_token, org_registry)
+            _require_auth(api_token, authorization, x_attestline_token, org_registry)
         if (dup := _check_duplicate_delivery("jira", x_atlassian_webhook_identifier)) is not None:
             return dup
         data, root = _parse_webhook_dict_and_repo(
@@ -3499,7 +3500,7 @@ def create_app(
 
     # --- Billing ---------------------------------------------------------
     # Plan catalog + Stripe scaffold (M57). Checkout and webhooks fail
-    # closed until PMCURSOR_STRIPE_* env config exists — the catalog is
+    # closed until ATTESTLINE_STRIPE_* env config exists — the catalog is
     # honest about which tiers are "planned" vs purchasable.
 
     @fastapi_app.get("/v1/billing/plans")
@@ -3510,9 +3511,9 @@ def create_app(
     def billing_summary_endpoint(
         org_id: str | None = None,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> BillingSummary:
-        resolved = _artifact_auth(authorization, x_pmcursor_token)
+        resolved = _artifact_auth(authorization, x_attestline_token)
         registry = _require_org_registry(org_registry)
         org = registry.get_org(_artifact_org(resolved, org_id))
         if org is None:
@@ -3523,12 +3524,14 @@ def create_app(
     def billing_checkout_endpoint(
         payload: BillingCheckoutRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> BillingCheckoutResponse:
         registry = _require_org_registry(org_registry)
-        target_org = _artifact_org(_artifact_auth(authorization, x_pmcursor_token), payload.org_id)
+        target_org = _artifact_org(
+            _artifact_auth(authorization, x_attestline_token), payload.org_id
+        )
         # Plan changes are billing policy — deployment admin or org-admin key.
-        _require_org_admin(target_org, api_token, authorization, x_pmcursor_token, registry)
+        _require_org_admin(target_org, api_token, authorization, x_attestline_token, registry)
         if stripe_secret_key() is None:
             raise HTTPException(
                 status_code=503,
@@ -3603,11 +3606,13 @@ def create_app(
     def billing_portal_endpoint(
         payload: BillingPortalRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> BillingPortalResponse:
         registry = _require_org_registry(org_registry)
-        target_org = _artifact_org(_artifact_auth(authorization, x_pmcursor_token), payload.org_id)
-        _require_org_admin(target_org, api_token, authorization, x_pmcursor_token, registry)
+        target_org = _artifact_org(
+            _artifact_auth(authorization, x_attestline_token), payload.org_id
+        )
+        _require_org_admin(target_org, api_token, authorization, x_attestline_token, registry)
         if stripe_secret_key() is None:
             raise HTTPException(
                 status_code=503,
@@ -3670,11 +3675,13 @@ def create_app(
     def billing_cancel_endpoint(
         payload: BillingSubscriptionRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> BillingSubscriptionResponse:
         registry = _require_org_registry(org_registry)
-        target_org = _artifact_org(_artifact_auth(authorization, x_pmcursor_token), payload.org_id)
-        _require_org_admin(target_org, api_token, authorization, x_pmcursor_token, registry)
+        target_org = _artifact_org(
+            _artifact_auth(authorization, x_attestline_token), payload.org_id
+        )
+        _require_org_admin(target_org, api_token, authorization, x_attestline_token, registry)
         return _billing_subscription_action(target_org, registry, cancel=True)
 
     @fastapi_app.post(
@@ -3684,11 +3691,13 @@ def create_app(
     def billing_resume_endpoint(
         payload: BillingSubscriptionRequest,
         authorization: str = Header(default="", alias="Authorization"),
-        x_pmcursor_token: str = Header(default="", alias="X-PMCursor-Token"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
     ) -> BillingSubscriptionResponse:
         registry = _require_org_registry(org_registry)
-        target_org = _artifact_org(_artifact_auth(authorization, x_pmcursor_token), payload.org_id)
-        _require_org_admin(target_org, api_token, authorization, x_pmcursor_token, registry)
+        target_org = _artifact_org(
+            _artifact_auth(authorization, x_attestline_token), payload.org_id
+        )
+        _require_org_admin(target_org, api_token, authorization, x_attestline_token, registry)
         return _billing_subscription_action(target_org, registry, cancel=False)
 
     return fastapi_app
@@ -3702,11 +3711,11 @@ def _is_loopback_host(host: str) -> bool:
 
 
 def run_server(host: str = "127.0.0.1", port: int = 8000) -> None:
-    """Start the PMCursor FastAPI server using uvicorn."""
-    if not _is_loopback_host(host) and not os.environ.get("PMCURSOR_API_TOKEN", "").strip():
+    """Start the Attestline FastAPI server using uvicorn."""
+    if not _is_loopback_host(host) and not os.environ.get("ATTESTLINE_API_TOKEN", "").strip():
         raise ValueError(
-            f"Refusing to bind non-loopback host '{host}' without PMCURSOR_API_TOKEN set. "
-            "Set PMCURSOR_API_TOKEN or bind to 127.0.0.1."
+            f"Refusing to bind non-loopback host '{host}' without ATTESTLINE_API_TOKEN set. "
+            "Set ATTESTLINE_API_TOKEN or bind to 127.0.0.1."
         )
     raw_concurrency = os.environ.get("WEB_CONCURRENCY", "").strip()
     workers = 1
@@ -3725,19 +3734,19 @@ def run_server(host: str = "127.0.0.1", port: int = 8000) -> None:
         uvicorn_module: Any = importlib.import_module("uvicorn")
     except ModuleNotFoundError as exc:
         raise RuntimeError(
-            "uvicorn is required to run the server. Install with: pip install 'pmcursor[server]'"
+            "uvicorn is required to run the server. Install with: pip install 'attestline[server]'"
         ) from exc
     if workers > 1:
         org_backend = os.environ.get(ENV_ORG_BACKEND, "").strip().lower()
-        if os.environ.get("PMCURSOR_ORG_STORE", "").strip() and org_backend not in {
+        if os.environ.get("ATTESTLINE_ORG_STORE", "").strip() and org_backend not in {
             "sqlite",
             "postgres",
         }:
             raise ValueError(
-                "Refusing to start with WEB_CONCURRENCY>1 while PMCURSOR_ORG_STORE uses "
+                "Refusing to start with WEB_CONCURRENCY>1 while ATTESTLINE_ORG_STORE uses "
                 "the file backend: it is single-writer and worker processes would clobber "
-                "each other's updates. Set PMCURSOR_ORG_BACKEND=sqlite or "
-                "PMCURSOR_ORG_BACKEND=postgres for multi-worker deployments, "
+                "each other's updates. Set ATTESTLINE_ORG_BACKEND=sqlite or "
+                "ATTESTLINE_ORG_BACKEND=postgres for multi-worker deployments, "
                 "or run one worker per node."
             )
         logger.warning(

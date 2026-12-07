@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pmcursor
+import attestline
 
 
 def test_top_level_exports() -> None:
@@ -13,10 +13,10 @@ def test_top_level_exports() -> None:
         "EdgeCaseChecklist",
     ]
     for symbol in expected_exports:
-        assert hasattr(pmcursor, symbol)
-        assert symbol in pmcursor.__all__
+        assert hasattr(attestline, symbol)
+        assert symbol in attestline.__all__
 
 
 def test_validate_plugin_manifests() -> None:
-    result = pmcursor.validate_plugin_manifests(Path("."))
+    result = attestline.validate_plugin_manifests(Path("."))
     assert result.valid is True

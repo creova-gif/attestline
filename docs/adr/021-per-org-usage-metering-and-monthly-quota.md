@@ -57,7 +57,7 @@ quota enforcement must never be an availability boundary, matching the
 `sso_member_record_failed` posture (file-backend saves roll back the
 in-memory increment so store and registry cannot disagree). The file
 backend re-reads the store when another process rewrote it
-((mtime, size) stamp), so `pmcursor orgs` CLI writes are not clobbered
+((mtime, size) stamp), so `attestline orgs` CLI writes are not clobbered
 by a running server's next save — sqlite/postgres read live rows and
 never had this window. Quota and usage survive `orgs migrate` across
 backends (`import_org` carries the fields), and `usage_count` drifts

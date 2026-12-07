@@ -33,7 +33,7 @@ export default function PrCheckView({
         </div>
         <div className="scroll">
           <p className="empty-note">
-            Run a drift audit first — this previews the check-run PMCursor posts
+            Run a drift audit first — this previews the check-run Attestline posts
             to your PR.
           </p>
         </div>
@@ -70,7 +70,7 @@ export default function PrCheckView({
 
       <div className="scroll">
         <p className="prc-note mono">
-          SURFACE: GITHUB PR CHECK RUN · PREVIEW OF WHAT PMCURSOR POSTS
+          SURFACE: GITHUB PR CHECK RUN · PREVIEW OF WHAT ATTESTLINE POSTS
         </p>
 
         <div className="prc-pr">
@@ -89,7 +89,7 @@ export default function PrCheckView({
               ⊢
             </span>
             <div>
-              <div className="prc-app">pmcursor / drift-gate</div>
+              <div className="prc-app">attestline / drift-gate</div>
               <div className="prc-app-sub mono">
                 check run · {report.prd_path}
               </div>
@@ -150,7 +150,7 @@ export default function PrCheckView({
           <div className="prc-foot">
             <span className="prc-link">View evidence in workspace →</span>
             <span className="prc-link mono">
-              pmcursor audit {prdPath}
+              attestline audit {prdPath}
             </span>
             <span className="prc-spacer" />
             <span className="prc-foot-note mono">details · re-run</span>
@@ -182,7 +182,7 @@ export default function PrCheckView({
 
         <div className="prc-statuses">
           <span className={`prc-status ${passed ? "pass" : "fail"}`}>
-            {passed ? "✓" : "✗"} pmcursor / drift-gate
+            {passed ? "✓" : "✗"} attestline / drift-gate
           </span>
           <span className="prc-status pass">
             ✓ {report.matched_contracts}/{report.total_spec_contracts} contracts
@@ -198,7 +198,7 @@ export default function PrCheckView({
 
         <p className="field-note">
           This is a preview rendered from your latest audit — the GitHub Action
-          (<span className="mono">.github/actions/pmcursor-drift</span>) and{" "}
+          (<span className="mono">.github/actions/attestline-drift</span>) and{" "}
           <span className="mono">/v1/publish</span> post the real check run and
           PR comment when configured.
         </p>

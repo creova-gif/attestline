@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pmcursor"
+name = "attestline"
 version = "0.5.1"
-description = "Codebase-Aware AI IDE & Cursor/GStack Plugin for Product Managers"
+description = "Spec-vs-code verification & product engineering intelligence — every claim cited to a file and a line"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -24,10 +24,10 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/creova-gif/pmcursor"
-Repository = "https://github.com/creova-gif/pmcursor"
-Issues = "https://github.com/creova-gif/pmcursor/issues"
-Changelog = "https://github.com/creova-gif/pmcursor/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/creova-gif/attestline"
+Repository = "https://github.com/creova-gif/attestline"
+Issues = "https://github.com/creova-gif/attestline/issues"
+Changelog = "https://github.com/creova-gif/attestline/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 server = ["fastapi>=0.115", "uvicorn>=0.30"]
@@ -37,15 +37,15 @@ github-app = ["PyJWT[crypto]>=2.8"]
 postgres = ["psycopg[binary]>=3.2"]
 
 [project.scripts]
-pmcursor = "pmcursor.cli:main"
+attestline = "attestline.cli:main"
 
 [tool.setuptools]
-packages = ["pmcursor", "api", "web", "indexer"]
-package-dir = { pmcursor = "src/pmcursor", api = "api", web = "web", indexer = "indexer" }
+packages = ["attestline", "api", "web", "indexer"]
+package-dir = { attestline = "src/attestline", api = "api", web = "web", indexer = "indexer" }
 include-package-data = true
 
 [tool.setuptools.package-data]
-pmcursor = ["py.typed"]
+attestline = ["py.typed"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]

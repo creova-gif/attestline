@@ -21,9 +21,9 @@ venv/
 # Local tool scratch
 .gstack/
 
-# Verification skill scratch + evidence (see .cursor/skills/verify-pmcursor/)
-.pmcursor-verify/
-.pmcursor/
+# Verification skill scratch + evidence (see .cursor/skills/verify-attestline/)
+.attestline-verify/
+.attestline/
 .coverage
 .coverage.*
 .vercel-tmp/

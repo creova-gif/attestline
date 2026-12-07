@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pmcursor.models import (
+from attestline.models import (
     DriftReport,
     RepoMap,
     SpecAlignmentScore,

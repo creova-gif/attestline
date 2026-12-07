@@ -14,14 +14,14 @@ workspace roots, and GitHub-org allowlists are exactly the tenant rows a
 control plane needs.
 
 ## Decision
-`PostgresOrgStore` (`src/pmcursor/pg_tenancy.py`) implements `OrgStore`
-against PostgreSQL via `psycopg` (optional `pmcursor[postgres]` extra —
+`PostgresOrgStore` (`src/attestline/pg_tenancy.py`) implements `OrgStore`
+against PostgreSQL via `psycopg` (optional `attestline[postgres]` extra —
 the driver stays out of the base install).
 
-- Backend selection is `PMCURSOR_ORG_BACKEND=postgres`; the connection
-  string comes from `PMCURSOR_PG_DSN` or `PMCURSOR_ORG_STORE` itself
+- Backend selection is `ATTESTLINE_ORG_BACKEND=postgres`; the connection
+  string comes from `ATTESTLINE_PG_DSN` or `ATTESTLINE_ORG_STORE` itself
   (`--store`/`--to-store` are reinterpreted as the DSN, so
-  `pmcursor orgs migrate --to postgres --to-store postgresql://...` moves a
+  `attestline orgs migrate --to postgres --to-store postgresql://...` moves a
   file or SQLite registry wholesale — key hashes carry over, plaintext keys
   keep resolving).
 - Concurrency mirrors the SQLite backend's `BEGIN IMMEDIATE` semantics with
@@ -37,13 +37,13 @@ the driver stays out of the base install).
   identity appears in logs (migrate output) without leaking credentials.
 - `run_server`'s `WEB_CONCURRENCY>1` gate treats postgres like sqlite
   (multi-writer safe). CI runs the backend's integration tests against a
-  real Postgres service container via `PMCURSOR_TEST_PG_DSN`; without it
+  real Postgres service container via `ATTESTLINE_TEST_PG_DSN`; without it
   they skip.
 
 ## Consequences
 - Hosted deployments can run org auth on any number of replicas; the file
   and sqlite backends remain the right choice for single-node installs.
-- `psycopg` is only needed for this backend; `import pmcursor` stays
+- `psycopg` is only needed for this backend; `import attestline` stays
   dependency-free (the driver imports lazily when the backend is selected).
 - The `orgs`/`org_keys`/`org_roots`/`org_github_orgs` schema is a stable
   foundation the billing/accounts layer can extend rather than replace.

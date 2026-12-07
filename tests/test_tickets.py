@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 
 from api.server import _is_authorized
-from pmcursor.cli import main
-from pmcursor.indexer import index_repository
-from pmcursor.models import DriftFinding, DriftReport, SpecAlignmentScore
-from pmcursor.tickets import _format_ticket_comment, audit_ticket_against_repo
+from attestline.cli import main
+from attestline.indexer import index_repository
+from attestline.models import DriftFinding, DriftReport, SpecAlignmentScore
+from attestline.tickets import _format_ticket_comment, audit_ticket_against_repo
 
 
 def _write_sample_repo(tmp_path: Path) -> Path:
@@ -28,14 +28,10 @@ def test_audit_ticket_linear_and_jira(tmp_path: Path) -> None:
     repo_map = index_repository(repo_root)
 
     clean_description = (
-        "Backed by `models.py:3`.\n"
-        "- `TicketItem.item_id: str`\n"
-        "- `TicketItem.priority: int`\n"
+        "Backed by `models.py:3`.\n- `TicketItem.item_id: str`\n- `TicketItem.priority: int`\n"
     )
     drifted_description = (
-        "Backed by `models.py:3`.\n"
-        "- `TicketItem.item_id: str`\n"
-        "- `TicketItem.priority: str`\n"
+        "Backed by `models.py:3`.\n- `TicketItem.item_id: str`\n- `TicketItem.priority: str`\n"
     )
 
     linear_clean = audit_ticket_against_repo(

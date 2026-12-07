@@ -1,0 +1,422 @@
+{
+  "prd_path": "PROJECT_SPEC.md",
+  "org_id": "default",
+  "touched_contracts": [
+    {
+      "contract_kind": "model",
+      "name": "DriftAuditRequest",
+      "citation": "api/__init__.py:25",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "IndexRequest",
+      "citation": "api/__init__.py:31",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "SummarizeRequest",
+      "citation": "api/__init__.py:35",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "TicketAuditRequest",
+      "citation": "api/__init__.py:42",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "ChecklistRequest",
+      "citation": "api/__init__.py:50",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "CanvasRequest",
+      "citation": "api/__init__.py:55",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "ReleaseNotesRequest",
+      "citation": "api/__init__.py:61",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "FlagAuditRequest",
+      "citation": "api/__init__.py:69",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryVerifyRequest",
+      "citation": "api/__init__.py:74",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "GitHubManifestConversionRequest",
+      "citation": "api/__init__.py:81",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "OrgDashboardSummary",
+      "citation": "api/__init__.py:85",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "GitHubWebhookPayload",
+      "citation": "api/__init__.py:100",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "PublishCommentRequest",
+      "citation": "api/__init__.py:108",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "PerformanceBenchmarkResult",
+      "citation": "evals/benchmark.py:19",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "EdgeCaseItem",
+      "citation": "src/pmcursor/checklists.py:24",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "EdgeCaseChecklist",
+      "citation": "src/pmcursor/checklists.py:37",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "FeatureFlagContract",
+      "citation": "src/pmcursor/feature_flags.py:67",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "FlagAuditReport",
+      "citation": "src/pmcursor/feature_flags.py:83",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "GitHubAppCredentials",
+      "citation": "src/pmcursor/github_app.py:28",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "GitHubInstallationToken",
+      "citation": "src/pmcursor/github_app.py:45",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "PullRequestAutomationResult",
+      "citation": "src/pmcursor/github_pr_automation.py:48",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "PMDriftSummary",
+      "citation": "src/pmcursor/llm.py:33",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "PublishResult",
+      "citation": "src/pmcursor/publisher.py:26",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "ScopeCoverageReport",
+      "citation": "src/pmcursor/release_notes.py:22",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "ReleaseNotesEntry",
+      "citation": "src/pmcursor/release_notes.py:36",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "ReleaseNotesReport",
+      "citation": "src/pmcursor/release_notes.py:48",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryConnectorResult",
+      "citation": "src/pmcursor/telemetry_connectors.py:40",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "ObservedTelemetryEvent",
+      "citation": "src/pmcursor/telemetry_verify.py:18",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryDriftItem",
+      "citation": "src/pmcursor/telemetry_verify.py:26",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryVerificationReport",
+      "citation": "src/pmcursor/telemetry_verify.py:36",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "TicketSyncReport",
+      "citation": "src/pmcursor/tickets.py:14",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "FieldContract",
+      "citation": "ui/lib/types.ts:38",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "ModelContract",
+      "citation": "ui/lib/types.ts:45",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "RouteContract",
+      "citation": "ui/lib/types.ts:53",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "TelemetryContract",
+      "citation": "ui/lib/types.ts:63",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "ADRContract",
+      "citation": "ui/lib/types.ts:71",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "RepoMap",
+      "citation": "ui/lib/types.ts:79",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "SpecAlignmentScore",
+      "citation": "ui/lib/types.ts:88",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "DriftFinding",
+      "citation": "ui/lib/types.ts:98",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "DriftReport",
+      "citation": "ui/lib/types.ts:107",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "EdgeCaseItem",
+      "citation": "ui/lib/types.ts:118",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "model",
+      "name": "EdgeCaseChecklist",
+      "citation": "ui/lib/types.ts:127",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /health",
+      "citation": "api/server.py:560",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /readyz",
+      "citation": "api/server.py:564",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /metrics",
+      "citation": "api/server.py:568",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/cache/clear",
+      "citation": "api/server.py:605",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/index",
+      "citation": "api/server.py:615",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/drift/audit",
+      "citation": "api/server.py:625",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/summarize",
+      "citation": "api/server.py:641",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/tickets/audit",
+      "citation": "api/server.py:659",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/checklist",
+      "citation": "api/server.py:677",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/canvas",
+      "citation": "api/server.py:692",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/release-notes",
+      "citation": "api/server.py:710",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/flags/audit",
+      "citation": "api/server.py:728",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/telemetry/verify",
+      "citation": "api/server.py:738",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /v1/github-app/manifest",
+      "citation": "api/server.py:762",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/github-app/manifest/conversions",
+      "citation": "api/server.py:789",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/github-app/installations/{installation_id}/token",
+      "citation": "api/server.py:804",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "GET /v1/dashboard",
+      "citation": "api/server.py:824",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/publish",
+      "citation": "api/server.py:866",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/webhooks/github",
+      "citation": "api/server.py:880",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/webhooks/linear",
+      "citation": "api/server.py:999",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "route",
+      "name": "POST /v1/webhooks/jira",
+      "citation": "api/server.py:1036",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "adr",
+      "name": "ADR-003",
+      "citation": "docs/adr/003-fastapi-webhook-server-and-github-action.md:1",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "adr",
+      "name": "ADR-004",
+      "citation": "docs/adr/004-github-app-pull-request-automation.md:1",
+      "referenced_in_prd": false
+    },
+    {
+      "contract_kind": "adr",
+      "name": "ADR-005",
+      "citation": "docs/adr/005-pr-automation-merge-queue-rerun-and-comments.md:1",
+      "referenced_in_prd": false
+    }
+  ],
+  "impacted_prd_references": [],
+  "drift_report": {
+    "prd_path": "PROJECT_SPEC.md",
+    "status": "DONE",
+    "alignment_score": {
+      "overall_score": 76,
+      "deterministic_score": 100,
+      "workflow_score": 20,
+      "has_acceptance_cards": false,
+      "has_rollback_section": false,
+      "has_out_of_scope_section": false,
+      "has_adr_references": true
+    },
+    "total_spec_contracts": 0,
+    "matched_contracts": 0,
+    "total_citations_checked": 0,
+    "fabricated_citations_count": 0,
+    "findings": []
+  },
+  "markdown_comment": "### PMCursor PR Impact (`default`)\n- **PRD:** `PROJECT_SPEC.md`\n- **Drift Status:** `DONE` (Alignment Score: **76/100**)\n- **Touched Contracts:** 66\n- **PRD References Impacted:** 0\n\n#### Touched Contracts\n- `model` **DriftAuditRequest** (`api/__init__.py:25`) — not referenced in PRD\n- `model` **IndexRequest** (`api/__init__.py:31`) — not referenced in PRD\n- `model` **SummarizeRequest** (`api/__init__.py:35`) — not referenced in PRD\n- `model` **TicketAuditRequest** (`api/__init__.py:42`) — not referenced in PRD\n- `model` **ChecklistRequest** (`api/__init__.py:50`) — not referenced in PRD\n- `model` **CanvasRequest** (`api/__init__.py:55`) — not referenced in PRD\n- `model` **ReleaseNotesRequest** (`api/__init__.py:61`) — not referenced in PRD\n- `model` **FlagAuditRequest** (`api/__init__.py:69`) — not referenced in PRD\n- `model` **TelemetryVerifyRequest** (`api/__init__.py:74`) — not referenced in PRD\n- `model` **GitHubManifestConversionRequest** (`api/__init__.py:81`) — not referenced in PRD\n- `model` **OrgDashboardSummary** (`api/__init__.py:85`) — not referenced in PRD\n- `model` **GitHubWebhookPayload** (`api/__init__.py:100`) — not referenced in PRD\n- `model` **PublishCommentRequest** (`api/__init__.py:108`) — not referenced in PRD\n- `model` **PerformanceBenchmarkResult** (`evals/benchmark.py:19`) — not referenced in PRD\n- `model` **EdgeCaseItem** (`src/pmcursor/checklists.py:24`) — not referenced in PRD\n- `model` **EdgeCaseChecklist** (`src/pmcursor/checklists.py:37`) — not referenced in PRD\n- `model` **FeatureFlagContract** (`src/pmcursor/feature_flags.py:67`) — not referenced in PRD\n- `model` **FlagAuditReport** (`src/pmcursor/feature_flags.py:83`) — not referenced in PRD\n- `model` **GitHubAppCredentials** (`src/pmcursor/github_app.py:28`) — not referenced in PRD\n- `model` **GitHubInstallationToken** (`src/pmcursor/github_app.py:45`) — not referenced in PRD\n- `model` **PullRequestAutomationResult** (`src/pmcursor/github_pr_automation.py:48`) — not referenced in PRD\n- `model` **PMDriftSummary** (`src/pmcursor/llm.py:33`) — not referenced in PRD\n- `model` **PublishResult** (`src/pmcursor/publisher.py:26`) — not referenced in PRD\n- `model` **ScopeCoverageReport** (`src/pmcursor/release_notes.py:22`) — not referenced in PRD\n- `model` **ReleaseNotesEntry** (`src/pmcursor/release_notes.py:36`) — not referenced in PRD\n- `model` **ReleaseNotesReport** (`src/pmcursor/release_notes.py:48`) — not referenced in PRD\n- `model` **TelemetryConnectorResult** (`src/pmcursor/telemetry_connectors.py:40`) — not referenced in PRD\n- `model` **ObservedTelemetryEvent** (`src/pmcursor/telemetry_verify.py:18`) — not referenced in PRD\n- `model` **TelemetryDriftItem** (`src/pmcursor/telemetry_verify.py:26`) — not referenced in PRD\n- `model` **TelemetryVerificationReport** (`src/pmcursor/telemetry_verify.py:36`) — not referenced in PRD\n- `model` **TicketSyncReport** (`src/pmcursor/tickets.py:14`) — not referenced in PRD\n- `model` **FieldContract** (`ui/lib/types.ts:38`) — not referenced in PRD\n- `model` **ModelContract** (`ui/lib/types.ts:45`) — not referenced in PRD\n- `model` **RouteContract** (`ui/lib/types.ts:53`) — not referenced in PRD\n- `model` **TelemetryContract** (`ui/lib/types.ts:63`) — not referenced in PRD\n- `model` **ADRContract** (`ui/lib/types.ts:71`) — not referenced in PRD\n- `model` **RepoMap** (`ui/lib/types.ts:79`) — not referenced in PRD\n- `model` **SpecAlignmentScore** (`ui/lib/types.ts:88`) — not referenced in PRD\n- `model` **DriftFinding** (`ui/lib/types.ts:98`) — not referenced in PRD\n- `model` **DriftReport** (`ui/lib/types.ts:107`) — not referenced in PRD\n- `model` **EdgeCaseItem** (`ui/lib/types.ts:118`) — not referenced in PRD\n- `model` **EdgeCaseChecklist** (`ui/lib/types.ts:127`) — not referenced in PRD\n- `route` **GET /health** (`api/server.py:560`) — not referenced in PRD\n- `route` **GET /readyz** (`api/server.py:564`) — not referenced in PRD\n- `route` **GET /metrics** (`api/server.py:568`) — not referenced in PRD\n- `route` **POST /v1/cache/clear** (`api/server.py:605`) — not referenced in PRD\n- `route` **POST /v1/index** (`api/server.py:615`) — not referenced in PRD\n- `route` **POST /v1/drift/audit** (`api/server.py:625`) — not referenced in PRD\n- `route` **POST /v1/summarize** (`api/server.py:641`) — not referenced in PRD\n- `route` **POST /v1/tickets/audit** (`api/server.py:659`) — not referenced in PRD\n- `route` **POST /v1/checklist** (`api/server.py:677`) — not referenced in PRD\n- `route` **POST /v1/canvas** (`api/server.py:692`) — not referenced in PRD\n- `route` **POST /v1/release-notes** (`api/server.py:710`) — not referenced in PRD\n- `route` **POST /v1/flags/audit** (`api/server.py:728`) — not referenced in PRD\n- `route` **POST /v1/telemetry/verify** (`api/server.py:738`) — not referenced in PRD\n- `route` **GET /v1/github-app/manifest** (`api/server.py:762`) — not referenced in PRD\n- `route` **POST /v1/github-app/manifest/conversions** (`api/server.py:789`) — not referenced in PRD\n- `route` **POST /v1/github-app/installations/{installation_id}/token** (`api/server.py:804`) — not referenced in PRD\n- `route` **GET /v1/dashboard** (`api/server.py:824`) — not referenced in PRD\n- `route` **POST /v1/publish** (`api/server.py:866`) — not referenced in PRD\n- `route` **POST /v1/webhooks/github** (`api/server.py:880`) — not referenced in PRD\n- `route` **POST /v1/webhooks/linear** (`api/server.py:999`) — not referenced in PRD\n- `route` **POST /v1/webhooks/jira** (`api/server.py:1036`) — not referenced in PRD\n- `adr` **ADR-003** (`docs/adr/003-fastapi-webhook-server-and-github-action.md:1`) — not referenced in PRD\n- `adr` **ADR-004** (`docs/adr/004-github-app-pull-request-automation.md:1`) — not referenced in PRD\n- `adr` **ADR-005** (`docs/adr/005-pr-automation-merge-queue-rerun-and-comments.md:1`) — not referenced in PRD"
+}

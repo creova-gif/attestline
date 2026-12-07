@@ -6,7 +6,7 @@
 ## Context
 `api.server._audit()` emits security-relevant events (`auth_failure`,
 `admin_denied`, `repo_root_denied`, `rate_limited`, `webhook_signature_invalid`)
-on the `pmcursor.audit` logger, and the org registries emit lifecycle records
+on the `attestline.audit` logger, and the org registries emit lifecycle records
 (`org_created`, `org_key_issued`, `org_key_revoked`, `org_roots_updated`) on the
 same channel. Neither was queryable: events existed only in log output, so a
 tenant admin — or an operator investigating an incident — had no in-product way
@@ -14,14 +14,14 @@ to answer "what security events touched my org?" The hosted multi-tenant
 direction requires exactly that surface.
 
 ## Decision
-- **`FileAuditStore`** (`src/pmcursor/audit_log.py`): append-only JSON Lines
+- **`FileAuditStore`** (`src/attestline/audit_log.py`): append-only JSON Lines
   store implementing a small `AuditStore` protocol (`append`/`query`). Frozen
   pydantic `AuditEvent` records (`event`, `timestamp`, `org_id`, `fields`);
   `org_id` is promoted out of `fields` so tenant scoping does not depend on
   field naming. Single-line appends are atomic on POSIX — the same trade-off
   the org registry's file backend makes; reads are bounded by
   `MAX_READ_BYTES` (8 MiB tail) and field values are capped at 500 chars.
-- **One funnel:** `AuditStoreLogHandler` attaches to the `pmcursor.audit`
+- **One funnel:** `AuditStoreLogHandler` attaches to the `attestline.audit`
   logger when a store is configured and parses `event=<name> key=value` lines
   back into records. `_audit` no longer writes to the store directly — the
   logger is the single emission point, so server security events *and*
@@ -40,7 +40,7 @@ direction requires exactly that surface.
 - **Org attribution:** `rate_limited` now records the org id when the
   rate-limit bucket is org-keyed; previously only the bucket prefix was
   logged.
-- **Config:** `PMCURSOR_AUDIT_LOG=<path>` via `default_audit_store()`;
+- **Config:** `ATTESTLINE_AUDIT_LOG=<path>` via `default_audit_store()`;
   `create_app(audit_store=...)` accepts an injected store for tests.
 
 ## Alternatives Considered
@@ -58,7 +58,7 @@ direction requires exactly that surface.
   hosted SaaS; admin sees all, org sees own.
 
 ## Consequences & Failure Modes
-- Events written by a *different process* (e.g. `pmcursor orgs` CLI) never
+- Events written by a *different process* (e.g. `attestline orgs` CLI) never
   reach the server's store — the endpoint shows what the server observed.
 - Parsing `key=value` log lines is conservative: only `event=`-prefixed lines
   persist, and a space-containing value must be the last field of the format

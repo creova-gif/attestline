@@ -12,8 +12,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor import sso
-from pmcursor.sso import (
+from attestline import sso
+from attestline.sso import (
     SSOConfig,
     default_sso_config,
     mint_pre_session,
@@ -23,7 +23,7 @@ from pmcursor.sso import (
     verify_session,
     verify_state,
 )
-from pmcursor.tenancy import Org, OrgRegistry
+from attestline.tenancy import Org, OrgRegistry
 
 SECRET = "test-sso-secret"
 
@@ -34,9 +34,7 @@ def _config(tmp_path: Path | None = None) -> SSOConfig:
         client_secret="csec",
         api_base="http://api.test",
         ui_url="http://ui.test",
-        session_secret=hashlib.sha256(
-            f"pmcursor-sso|{SECRET}".encode()
-        ).digest(),
+        session_secret=hashlib.sha256(f"attestline-sso|{SECRET}".encode()).digest(),
         ttl_hours=12,
         github_api_base="https://api.github.com",
         github_oauth_base="https://github.com",
@@ -76,9 +74,7 @@ def test_session_rejects_tamper_wrong_secret_and_shape() -> None:
     config = _config()
     token = mint_session(config, "octocat", "acme")
     assert verify_session(config, token + "x") is None
-    other = SSOConfig(
-        **{**config.__dict__, "session_secret": b"different"}
-    )
+    other = SSOConfig(**{**config.__dict__, "session_secret": b"different"})
     assert verify_session(other, token) is None
     assert verify_session(config, "pmk_abc_def") is None
     assert verify_session(config, "pms_") is None
@@ -111,12 +107,12 @@ def test_default_sso_config_env_resolution(
 ) -> None:
     assert default_sso_config({}, "tok") is None
     env = {
-        "PMCURSOR_GITHUB_OAUTH_CLIENT_ID": "cid",
-        "PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET": "csec",
-        "PMCURSOR_SSO_SECRET": "explicit",
-        "PMCURSOR_PUBLIC_URL": "https://api.example.com/",
-        "PMCURSOR_UI_URL": "https://ui.example.com/",
-        "PMCURSOR_SSO_TTL_HOURS": "4",
+        "ATTESTLINE_GITHUB_OAUTH_CLIENT_ID": "cid",
+        "ATTESTLINE_GITHUB_OAUTH_CLIENT_SECRET": "csec",
+        "ATTESTLINE_SSO_SECRET": "explicit",
+        "ATTESTLINE_PUBLIC_URL": "https://api.example.com/",
+        "ATTESTLINE_UI_URL": "https://ui.example.com/",
+        "ATTESTLINE_SSO_TTL_HOURS": "4",
     }
     config = default_sso_config(env, "tok")
     assert config is not None
@@ -124,7 +120,7 @@ def test_default_sso_config_env_resolution(
     assert config.ui_url == "https://ui.example.com"
     assert config.ttl_hours == 4
     # api_token-derived secret stays stable across resolutions.
-    env.pop("PMCURSOR_SSO_SECRET")
+    env.pop("ATTESTLINE_SSO_SECRET")
     a = default_sso_config(env, "tok")
     b = default_sso_config(env, "tok")
     assert a is not None and b is not None
@@ -139,11 +135,11 @@ def test_default_sso_config_env_resolution(
 # --- endpoint flow -----------------------------------------------------------
 
 ENV = {
-    "PMCURSOR_GITHUB_OAUTH_CLIENT_ID": "cid",
-    "PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET": "csec",
-    "PMCURSOR_SSO_SECRET": SECRET,
-    "PMCURSOR_PUBLIC_URL": "http://api.test",
-    "PMCURSOR_UI_URL": "http://ui.test",
+    "ATTESTLINE_GITHUB_OAUTH_CLIENT_ID": "cid",
+    "ATTESTLINE_GITHUB_OAUTH_CLIENT_SECRET": "csec",
+    "ATTESTLINE_SSO_SECRET": SECRET,
+    "ATTESTLINE_PUBLIC_URL": "http://api.test",
+    "ATTESTLINE_UI_URL": "http://ui.test",
 }
 
 
@@ -158,9 +154,7 @@ def _registry(tmp_path: Path) -> OrgRegistry:
 
 
 def _client(tmp_path: Path, registry: OrgRegistry) -> TestClient:
-    return TestClient(
-        create_app(api_token="admintoken", org_registry=registry)
-    )
+    return TestClient(create_app(api_token="admintoken", org_registry=registry))
 
 
 def _authorize_state(client: TestClient) -> str:
@@ -183,9 +177,7 @@ def test_auth_status_and_authorize(tmp_path: Path, sso_env: None) -> None:
 def test_auth_disabled_without_config(tmp_path: Path) -> None:
     client = _client(tmp_path, _registry(tmp_path))
     assert client.get("/v1/auth/status").json()["github_sso"] is False
-    assert client.get(
-        "/v1/auth/github/authorize", follow_redirects=False
-    ).status_code == 503
+    assert client.get("/v1/auth/github/authorize", follow_redirects=False).status_code == 503
 
 
 def test_callback_rejects_bad_state(tmp_path: Path, sso_env: None) -> None:
@@ -199,15 +191,9 @@ def test_callback_rejects_bad_state(tmp_path: Path, sso_env: None) -> None:
 
 
 def _fake_github(monkeypatch: pytest.MonkeyPatch, login: str, orgs: set[str]) -> None:
-    monkeypatch.setattr(
-        "api.server.exchange_code", lambda cfg, code: "gho_test"
-    )
-    monkeypatch.setattr(
-        "api.server.fetch_user_login", lambda cfg, tok: login
-    )
-    monkeypatch.setattr(
-        "api.server.fetch_user_org_slugs", lambda cfg, tok: orgs
-    )
+    monkeypatch.setattr("api.server.exchange_code", lambda cfg, code: "gho_test")
+    monkeypatch.setattr("api.server.fetch_user_login", lambda cfg, tok: login)
+    monkeypatch.setattr("api.server.fetch_user_org_slugs", lambda cfg, tok: orgs)
 
 
 def test_callback_mints_session_for_single_org(
@@ -290,7 +276,9 @@ def test_callback_still_mints_when_member_record_fails(
     assert "#sso_token=pms_" in resp.headers["location"]
 
 
-def test_callback_no_org_match(tmp_path: Path, sso_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_callback_no_org_match(
+    tmp_path: Path, sso_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     registry = OrgRegistry(tmp_path / "orgs.json")
     registry.create_org("Acme", org_id="acme")
     registry.set_github_orgs("acme", ["other-co"])
@@ -356,23 +344,17 @@ def test_select_rejects_bad_pre_token(tmp_path: Path, sso_env: None) -> None:
     assert resp.status_code == 401
 
 
-def test_session_stops_resolving_after_org_removed(
-    tmp_path: Path, sso_env: None
-) -> None:
+def test_session_stops_resolving_after_org_removed(tmp_path: Path, sso_env: None) -> None:
     """A session for an org that no longer exists gets 401, not a silent pass."""
     config = default_sso_config(ENV, "admintoken")
     assert config is not None
     token = mint_session(config, "octocat", "ghost-org")
     client = _client(tmp_path, _registry(tmp_path))
-    resp = client.get(
-        "/v1/orgs/me", headers={"Authorization": f"Bearer {token}"}
-    )
+    resp = client.get("/v1/orgs/me", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 401
 
 
-def test_github_orgs_endpoint_admin_gated(
-    tmp_path: Path, sso_env: None
-) -> None:
+def test_github_orgs_endpoint_admin_gated(tmp_path: Path, sso_env: None) -> None:
     registry = OrgRegistry(tmp_path / "orgs.json")
     _, key = registry.create_org("Acme", org_id="acme")
     client = _client(tmp_path, registry)
@@ -396,7 +378,7 @@ def test_github_orgs_endpoint_admin_gated(
 def test_sso_events_reach_audit_store(
     tmp_path: Path, sso_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from pmcursor.audit_log import FileAuditStore
+    from attestline.audit_log import FileAuditStore
 
     store = FileAuditStore(tmp_path / "audit.jsonl")
     registry = OrgRegistry(tmp_path / "orgs.json")
@@ -404,9 +386,7 @@ def test_sso_events_reach_audit_store(
     registry.set_github_orgs("acme", ["my-co"])
     _fake_github(monkeypatch, "octocat", {"my-co"})
     client = TestClient(
-        create_app(
-            api_token="admintoken", org_registry=registry, audit_store=store
-        )
+        create_app(api_token="admintoken", org_registry=registry, audit_store=store)
     )
     state = _authorize_state(client)
     client.get(
@@ -418,6 +398,8 @@ def test_sso_events_reach_audit_store(
     minted = [e for e in store.query(limit=50) if e.event == "sso_session_minted"]
     assert minted[0].org_id == "acme"
     assert minted[0].fields["login"] == "octocat"
+
+
 def test_callback_requires_state_cookie(tmp_path: Path, sso_env: None) -> None:
     """A signed state without the browser-bound cookie is rejected — a
     callback URL harvested on another browser cannot plant a session."""
@@ -431,32 +413,26 @@ def test_callback_requires_state_cookie(tmp_path: Path, sso_env: None) -> None:
     assert "sso_error=bad_state" in resp.headers["location"]
 
 
-def test_session_rejected_when_registry_disabled(
-    tmp_path: Path, sso_env: None
-) -> None:
+def test_session_rejected_when_registry_disabled(tmp_path: Path, sso_env: None) -> None:
     """With no org registry a session must not authenticate — there is no
     tenant boundary to enforce workspace roots against."""
     config = default_sso_config(ENV, "admintoken")
     assert config is not None
     token = mint_session(config, "octocat", "acme")
-    # org_registry=None + PMCURSOR_ORG_STORE unset → registry stays None.
-    client = TestClient(
-        create_app(api_token="admintoken", org_registry=None)
-    )
-    resp = client.get(
-        "/v1/whoami", headers={"Authorization": f"Bearer {token}"}
-    )
+    # org_registry=None + ATTESTLINE_ORG_STORE unset → registry stays None.
+    client = TestClient(create_app(api_token="admintoken", org_registry=None))
+    resp = client.get("/v1/whoami", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 401
 
 
 def test_env_token_secret_mint_verify_consistency(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """create_app(api_token=None) + env token + no PMCURSOR_SSO_SECRET:
+    """create_app(api_token=None) + env token + no ATTESTLINE_SSO_SECRET:
     the callback and _require_auth must derive the same signing secret."""
-    monkeypatch.setenv("PMCURSOR_API_TOKEN", "envtok")
-    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_ID", "cid")
-    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET", "csec")
+    monkeypatch.setenv("ATTESTLINE_API_TOKEN", "envtok")
+    monkeypatch.setenv("ATTESTLINE_GITHUB_OAUTH_CLIENT_ID", "cid")
+    monkeypatch.setenv("ATTESTLINE_GITHUB_OAUTH_CLIENT_SECRET", "csec")
     registry = _registry(tmp_path)
     registry.create_org("Acme", org_id="acme")
     client = TestClient(create_app(api_token=None, org_registry=registry))
@@ -464,9 +440,7 @@ def test_env_token_secret_mint_verify_consistency(
     cfg = default_sso_config(os.environ, "envtok")
     assert cfg is not None
     token = mint_session(cfg, "octocat", "acme")
-    resp = client.get(
-        "/v1/whoami", headers={"Authorization": f"Bearer {token}"}
-    )
+    resp = client.get("/v1/whoami", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 200
     assert resp.json()["auth"] == "sso"
 
@@ -476,12 +450,12 @@ def test_empty_optional_env_falls_back_to_defaults() -> None:
     documented defaults instead of breaking the authorize URL."""
     config = default_sso_config(
         {
-            "PMCURSOR_GITHUB_OAUTH_CLIENT_ID": "cid",
-            "PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET": "csec",
-            "PMCURSOR_PUBLIC_URL": "",
-            "PMCURSOR_UI_URL": "",
-            "PMCURSOR_GITHUB_API_BASE": "",
-            "PMCURSOR_GITHUB_OAUTH_BASE": "",
+            "ATTESTLINE_GITHUB_OAUTH_CLIENT_ID": "cid",
+            "ATTESTLINE_GITHUB_OAUTH_CLIENT_SECRET": "csec",
+            "ATTESTLINE_PUBLIC_URL": "",
+            "ATTESTLINE_UI_URL": "",
+            "ATTESTLINE_GITHUB_API_BASE": "",
+            "ATTESTLINE_GITHUB_OAUTH_BASE": "",
         },
         "tok",
     )
@@ -492,9 +466,7 @@ def test_empty_optional_env_falls_back_to_defaults() -> None:
     assert config.github_oauth_base == "https://github.com"
 
 
-def test_sso_sessions_use_org_rate_limit_bucket(
-    tmp_path: Path, sso_env: None
-) -> None:
+def test_sso_sessions_use_org_rate_limit_bucket(tmp_path: Path, sso_env: None) -> None:
     """SSO sessions resolve to their org's rate-limit bucket — a shared
     proxy IP can't pool or starve tenants."""
     registry = _registry(tmp_path)
@@ -511,23 +483,15 @@ def test_sso_sessions_use_org_rate_limit_bucket(
         )
     )
     headers = {"Authorization": f"Bearer {token}"}
-    first = client.get(
-        "/v1/whoami", headers={**headers, "X-Forwarded-For": "1.1.1.1"}
-    )
-    second = client.get(
-        "/v1/whoami", headers={**headers, "X-Forwarded-For": "2.2.2.2"}
-    )
-    third = client.get(
-        "/v1/whoami", headers={**headers, "X-Forwarded-For": "3.3.3.3"}
-    )
+    first = client.get("/v1/whoami", headers={**headers, "X-Forwarded-For": "1.1.1.1"})
+    second = client.get("/v1/whoami", headers={**headers, "X-Forwarded-For": "2.2.2.2"})
+    third = client.get("/v1/whoami", headers={**headers, "X-Forwarded-For": "3.3.3.3"})
     assert first.status_code == 200
     assert second.status_code == 200
     assert third.status_code == 429
 
 
-def test_fetch_user_org_slugs_paginates(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_fetch_user_org_slugs_paginates(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     config = _config(tmp_path)
     pages: dict[int, list[dict[str, str]]] = {
         1: [{"login": f"org-{i}"} for i in range(100)],

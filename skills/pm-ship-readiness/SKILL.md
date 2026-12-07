@@ -10,8 +10,8 @@ Runs the pre-release verification suite adapted from `garrytan/gstack` (`ship`) 
 ## Run all checks
 
 ```bash
-python3 -m pmcursor.cli validate-plugin --repo . && \
-python3 -m pmcursor.cli eval --json && \
+python3 -m attestline.cli validate-plugin --repo . && \
+python3 -m attestline.cli eval --json && \
 pytest
 ```
 
@@ -20,9 +20,9 @@ pytest
 Generate a codebase-cited edge-case QA checklist and audit sprint tickets before release:
 
 ```bash
-PYTHONPATH=src python3 -m pmcursor.cli checklist --repo . --prd PROJECT_SPEC.md
-PYTHONPATH=src python3 -m pmcursor.cli ticket-sync --id <TICKET-ID> --title "<Title>" --body-file <ticket.md> --repo .
-PYTHONPATH=src python3 -m pmcursor.cli release-notes --prd PROJECT_SPEC.md --repo . --base main --version v0.1.0
+PYTHONPATH=src python3 -m attestline.cli checklist --repo . --prd PROJECT_SPEC.md
+PYTHONPATH=src python3 -m attestline.cli ticket-sync --id <TICKET-ID> --title "<Title>" --body-file <ticket.md> --repo .
+PYTHONPATH=src python3 -m attestline.cli release-notes --prd PROJECT_SPEC.md --repo . --base main --version v0.1.0
 ```
 
 Synthesize release notes and verify PRD scope coverage against the `main` diff before shipping.

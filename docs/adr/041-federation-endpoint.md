@@ -7,8 +7,8 @@ Accepted — M60.
 ## Context
 
 The federation engine shipped in M14 (`merge_repo_maps`,
-`index_federated_repos`, `pmcursor federate`) but had no `/v1` route
-and no workspace screen — journey 12 in `PMCURSOR_USER_JOURNEYS.md`
+`index_federated_repos`, `attestline federate`) but had no `/v1` route
+and no workspace screen — journey 12 in `ATTESTLINE_USER_JOURNEYS.md`
 was marked MISSING. This is the same engine-exists/UI-gap shape as
 M59's citation repair.
 

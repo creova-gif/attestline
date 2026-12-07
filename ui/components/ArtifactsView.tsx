@@ -35,7 +35,7 @@ const LINK_KINDS: EvidenceLinkKind[] = [
 
 const LINK_PLACEHOLDER: Record<EvidenceLinkKind, string> = {
   artifact: "REQ-9f3a2b",
-  contract: "src/pmcursor/artifacts.py:42",
+  contract: "src/attestline/artifacts.py:42",
   telemetry: "billing_viewed",
   external: "https://…",
 };
@@ -228,7 +228,7 @@ export default function ArtifactsView({ repoRoot }: { repoRoot: string }) {
         {unconfigured ? (
           <p className="empty-note">
             The artifact store is not configured on this deployment — set
-            PMCURSOR_ARTIFACT_STORE or an org backend to persist product
+            ATTESTLINE_ARTIFACT_STORE or an org backend to persist product
             artifacts.
           </p>
         ) : unauthenticated ? (

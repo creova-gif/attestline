@@ -1,16 +1,16 @@
 {
-  "name": "pmcursor",
-  "displayName": "PMCursor",
+  "name": "attestline",
+  "displayName": "Attestline",
   "version": "0.5.1",
   "description": "Codebase-aware AI workflow plugin for Product Managers. Combines AST contract indexing and spec-drift verification with gstack-style office-hours, spec authoring, and ship-readiness skills.",
   "author": {
     "name": "Justin Mafie"
   },
-  "homepage": "https://github.com/creova-gif/pmcursor",
-  "repository": "https://github.com/creova-gif/pmcursor",
+  "homepage": "https://github.com/creova-gif/attestline",
+  "repository": "https://github.com/creova-gif/attestline",
   "license": "MIT",
   "keywords": [
-    "pmcursor",
+    "attestline",
     "product-management",
     "prd",
     "spec-drift",

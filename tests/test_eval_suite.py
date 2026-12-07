@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pmcursor.eval_runner import run_eval_suite
-from pmcursor.models import EvalSuiteResult
+from attestline.eval_runner import run_eval_suite
+from attestline.models import EvalSuiteResult
 
 
 def test_eval_suite_all_cases_pass() -> None:

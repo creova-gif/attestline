@@ -7,8 +7,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.audit_log import AuditEvent, FileAuditStore
-from pmcursor.playbooks import (
+from attestline.audit_log import AuditEvent, FileAuditStore
+from attestline.playbooks import (
     PLAYBOOKS,
     build_playbook_report,
     playbook_stats,
@@ -92,8 +92,14 @@ def test_playbooks_endpoint(tmp_path: Path) -> None:
     store = FileAuditStore(tmp_path / "audit.jsonl")
     store.append(
         "agent_workflow_run",
-        {"workflow": "release-check", "steps": "4", "failed_steps": "0",
-         "failed_step_ids": "", "verdict": "READY", "org_id": "o"},
+        {
+            "workflow": "release-check",
+            "steps": "4",
+            "failed_steps": "0",
+            "failed_step_ids": "",
+            "verdict": "READY",
+            "org_id": "o",
+        },
     )
     app = create_app(api_token="secret-token", audit_store=store)
     client = TestClient(app)
@@ -101,9 +107,7 @@ def test_playbooks_endpoint(tmp_path: Path) -> None:
     unauth = client.get("/v1/playbooks")
     assert unauth.status_code == 401
 
-    resp = client.get(
-        "/v1/playbooks", headers={"Authorization": "Bearer secret-token"}
-    )
+    resp = client.get("/v1/playbooks", headers={"Authorization": "Bearer secret-token"})
     assert resp.status_code == 200
     body = resp.json()
     assert body["configured"] is True

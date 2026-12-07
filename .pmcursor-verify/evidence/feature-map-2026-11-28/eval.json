@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "seeded_mismatches": 5,
+  "detected_mismatches": 5,
+  "recall": 1.0,
+  "seeded_fabricated_citations": 2,
+  "detected_fabricated_citations": 2,
+  "unflagged_fabricated_citations": 0,
+  "alignment_score": 64
+}

@@ -20,7 +20,7 @@ moat is prose.
 ## Decision
 
 `verify_evidence_link(store, org_id, link, *, repo_map, repo_root)` in
-`src/pmcursor/artifacts.py` is the single verification authority, shared by
+`src/attestline/artifacts.py` is the single verification authority, shared by
 the API and CLI:
 
 - **`artifact`** refs verify store-side — the target must exist in the

@@ -1,4 +1,4 @@
-# ADR-013: UI design-token adoption (PMCursor brand)
+# ADR-013: UI design-token adoption (Attestline brand)
 - **Status:** Accepted
 - **Owner:** Justin Mafie
 
@@ -7,13 +7,13 @@ The `ui/` Next.js app and the `web/canvas.py` HTML surface each shipped their ow
 uncoordinated palette: `ui/app/globals.css` used a light GitHub-style scheme
 (`#f6f7f9` / `#1f6feb`), while `web/canvas.py` used an ad-hoc dark scheme
 (`#0a0a0c` / `#60a5fa` / `#10b981`). Neither matched the approved brand system
-defined on the design workstream (`brand/tokens/PMCURSOR_DESIGN_TOKENS.json`,
-mirrored in `docs/design/PMCURSOR_ENGINEERING_HANDOFF.md` §2–§3).
+defined on the design workstream (`brand/tokens/ATTESTLINE_DESIGN_TOKENS.json`,
+mirrored in `docs/design/ATTESTLINE_ENGINEERING_HANDOFF.md` §2–§3).
 
 ## Decision
 Adopt the `--pmc-*` token system in both surfaces:
 
-- `ui/app/tokens.css` vendors `brand/tokens/pmcursor-tokens.css` verbatim
+- `ui/app/tokens.css` vendors `brand/tokens/attestline-tokens.css` verbatim
   (three-tier tokens: primitives → semantic → component hooks).
 - `ui/` ships **dark-first** (graphite `#101318` canvas) as the product default,
   matching the approved flagship direction; the `[data-theme="light"]` token

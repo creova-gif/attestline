@@ -3,7 +3,7 @@ import CopyCommand from "@/components/CopyCommand";
 import HeroTerminal from "@/components/HeroTerminal";
 import Reveal from "@/components/Reveal";
 
-const GITHUB = "https://github.com/creova-gif/pmcursor";
+const GITHUB = "https://github.com/creova-gif/attestline";
 
 const FEATURES = [
   {
@@ -34,7 +34,7 @@ const STEPS = [
     n: "01",
     title: "Index",
     body: "Your repo becomes a local contract graph — symbols, routes, contracts. Nothing leaves the machine.",
-    cmd: "$ pmcursor index .",
+    cmd: "$ attestline index .",
     note: "✓ 1,204 files · 214 citations",
     noteTone: "signal" as const,
   },
@@ -42,7 +42,7 @@ const STEPS = [
     n: "02",
     title: "Audit",
     body: "Every claim in the spec is checked against the index. Verified, drifted, stale — or fabricated.",
-    cmd: "$ pmcursor audit spec.md",
+    cmd: "$ attestline audit spec.md",
     note: "~ 4 drift   ✗ 1 blocking",
     noteTone: "mixed" as const,
   },
@@ -68,7 +68,7 @@ const PLANS = [
       "Drift + fabricated-citation detection",
       "Community support",
     ],
-    cta: "pip install pmcursor",
+    cta: "pip install attestline",
     ctaHref: "#install",
     highlight: false,
   },
@@ -113,7 +113,7 @@ const FAQS = [
   },
   {
     q: "How is this different from an AI that writes docs?",
-    a: "Generation tools produce prose. PMCursor checks claims deterministically against an index of your actual symbols, routes, and contracts — a fabricated citation fails the audit, it doesn't get published.",
+    a: "Generation tools produce prose. Attestline checks claims deterministically against an index of your actual symbols, routes, and contracts — a fabricated citation fails the audit, it doesn't get published.",
   },
   {
     q: "What does the ship gate actually block on?",
@@ -121,7 +121,7 @@ const FAQS = [
   },
   {
     q: "Can external agents use it too?",
-    a: "Yes — PMCursor ships an MCP server and a benchmark harness. Any agent that can call its tools can be scored on eight deterministic tasks and ranked on the org leaderboard.",
+    a: "Yes — Attestline ships an MCP server and a benchmark harness. Any agent that can call its tools can be scored on eight deterministic tasks and ranked on the org leaderboard.",
   },
   {
     q: "Which languages does the indexer understand?",
@@ -133,7 +133,7 @@ function FeatureCard({ kind }: { kind: string }) {
   if (kind === "audit") {
     return (
       <div className="mk-mini mk-mini-term">
-        <div className="mk-mini-line mk-dim">$ pmcursor audit PROJECT_SPEC.md</div>
+        <div className="mk-mini-line mk-dim">$ attestline audit PROJECT_SPEC.md</div>
         <div className="mk-mini-line mk-signal">✓ REQ-001 <span>verified → src/models.py:12</span></div>
         <div className="mk-mini-line mk-red">✗ REQ-003 <span>fabricated — no such field</span></div>
       </div>
@@ -162,11 +162,11 @@ export default function Page() {
   return (
     <main className="mk">
       <header className="mk-nav">
-        <Link href="/" className="mk-brand" aria-label="PMCursor home">
+        <Link href="/" className="mk-brand" aria-label="Attestline home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/pmcursor-lockup-horizontal.svg"
-            alt="PMCursor"
+            src="/brand/attestline-lockup-horizontal.svg"
+            alt="Attestline"
             width={111}
             height={18}
           />
@@ -192,16 +192,16 @@ export default function Page() {
             cited to a file and a line.
           </h1>
           <p className="mk-lede">
-            PMCursor indexes your repo and audits your spec against it —
+            Attestline indexes your repo and audits your spec against it —
             deterministically. Drift is flagged, fabricated citations are
             caught, and nothing reaches release unverified.
           </p>
           <div className="mk-hero-cta">
             <a className="mk-btn mk-btn-signal" href="#install">
-              pip install pmcursor
+              pip install attestline
             </a>
             <span className="mk-hero-note mono">
-              $ pmcursor audit → 76/100 in 0.8s
+              $ attestline audit → 76/100 in 0.8s
             </span>
           </div>
         </div>
@@ -260,7 +260,7 @@ export default function Page() {
         <Reveal>
           <div className="mk-how-foot">
             <span>The spec stays a living document — updated when the code moves, cited when it matters.</span>
-            <a href="https://github.com/creova-gif/pmcursor/tree/main/docs" className="mk-link-signal">
+            <a href="https://github.com/creova-gif/attestline/tree/main/docs" className="mk-link-signal">
               → Read the docs
             </a>
           </div>
@@ -323,7 +323,7 @@ export default function Page() {
       <section className="mk-install" id="install">
         <Reveal>
           <h2 className="mk-install-title">Verify your spec in one command.</h2>
-          <CopyCommand command="pip install pmcursor && pmcursor audit" />
+          <CopyCommand command="pip install attestline && attestline audit" />
           <div className="mk-install-badges">
             <span>MIT license</span>
             <span>local index — no data leaves your machine</span>
@@ -336,18 +336,18 @@ export default function Page() {
         <div className="mk-footer-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/pmcursor-lockup-horizontal.svg"
-            alt="PMCursor"
+            src="/brand/attestline-lockup-horizontal.svg"
+            alt="Attestline"
             width={100}
             height={16}
           />
           <span className="mk-footer-copy">© creova-gif</span>
         </div>
         <nav className="mk-footer-links" aria-label="Footer">
-          <a href="https://github.com/creova-gif/pmcursor/tree/main/docs">Docs</a>
-          <a href="https://github.com/creova-gif/pmcursor/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/creova-gif/attestline/tree/main/docs">Docs</a>
+          <a href="https://github.com/creova-gif/attestline/blob/main/CHANGELOG.md">Changelog</a>
           <a href={GITHUB}>GitHub</a>
-          <a href="https://github.com/creova-gif/pmcursor/issues">Issues</a>
+          <a href="https://github.com/creova-gif/attestline/issues">Issues</a>
         </nav>
         <span className="mk-footer-note mono">built deterministically · no trackers</span>
       </footer>

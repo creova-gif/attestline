@@ -9,7 +9,7 @@ import {
 } from "@/lib/api";
 import type { OrgView, RepoMap } from "@/lib/types";
 
-const CONFIRM_WORD = "PMCURSOR";
+const CONFIRM_WORD = "ATTESTLINE";
 
 function download(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -99,7 +99,7 @@ export default function DisconnectView({
     try {
       const res = await getAuditLog({ limit: 1000 });
       download(
-        `pmcursor-audit-history-${new Date().toISOString().slice(0, 10)}.json`,
+        `attestline-audit-history-${new Date().toISOString().slice(0, 10)}.json`,
         JSON.stringify(res.events, null, 2),
         "application/json",
       );
@@ -142,7 +142,7 @@ export default function DisconnectView({
                 Removes this repository&apos;s workspace root for the org —
                 audits, check runs, and citation checks against it stop
                 immediately. The GitHub App installation itself is managed on
-                github.com; this revokes PMCursor&apos;s access.
+                github.com; this revokes Attestline&apos;s access.
               </span>
             </div>
 
