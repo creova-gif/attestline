@@ -10,16 +10,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     Artifact,
     ArtifactStore,
     EvidenceLink,
     FileArtifactStore,
     SQLiteArtifactStore,
 )
-from pmcursor.cli import main as cli_main
-from pmcursor.roadmap import compute_roadmap
-from pmcursor.tenancy import OrgRegistry
+from attestline.cli import main as cli_main
+from attestline.roadmap import compute_roadmap
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 STAMP = "2025-01-01T00:00:00+00:00"
@@ -33,9 +33,7 @@ def _sqlite_store(tmp_path: Path) -> SQLiteArtifactStore:
     return SQLiteArtifactStore(tmp_path / "artifacts.db")
 
 
-@pytest.fixture(
-    params=[_file_store, _sqlite_store], ids=["file", "sqlite"]
-)
+@pytest.fixture(params=[_file_store, _sqlite_store], ids=["file", "sqlite"])
 def store(request: Any, tmp_path: Path) -> ArtifactStore:
     built: ArtifactStore = request.param(tmp_path)
     return built
@@ -70,16 +68,12 @@ def test_empty_roadmap(store: ArtifactStore) -> None:
 
 
 def test_horizon_grouping_and_sort(store: ArtifactStore) -> None:
-    _mk(store, "acme", "roadmap_item", "later-item",
-        attrs={"horizon": "later"})
-    _mk(store, "acme", "roadmap_item", "now-item",
-        attrs={"horizon": "now"})
+    _mk(store, "acme", "roadmap_item", "later-item", attrs={"horizon": "later"})
+    _mk(store, "acme", "roadmap_item", "now-item", attrs={"horizon": "now"})
     _mk(store, "acme", "roadmap_item", "no-horizon")
-    _mk(store, "acme", "roadmap_item", "next-item",
-        attrs={"horizon": "next"})
+    _mk(store, "acme", "roadmap_item", "next-item", attrs={"horizon": "next"})
     # Unknown horizon values report unscheduled, never guessed.
-    _mk(store, "acme", "roadmap_item", "weird",
-        attrs={"horizon": "q3-2026"})
+    _mk(store, "acme", "roadmap_item", "weird", attrs={"horizon": "q3-2026"})
 
     view = compute_roadmap(store, "acme")
     assert [i.title for i in view.items] == [
@@ -112,8 +106,7 @@ def test_release_and_requirement_binding(store: ArtifactStore) -> None:
         "Ship alpha",
         attrs={"horizon": "now"},
         links=[
-            EvidenceLink(kind="artifact", ref=req.artifact_id,
-                         verified_at=STAMP),
+            EvidenceLink(kind="artifact", ref=req.artifact_id, verified_at=STAMP),
             EvidenceLink(kind="artifact", ref=req2.artifact_id),
             EvidenceLink(kind="artifact", ref=rel.artifact_id),
             EvidenceLink(kind="artifact", ref=src.artifact_id),
@@ -150,8 +143,7 @@ def test_score_and_missing_factors(store: ArtifactStore) -> None:
             "effort": 2,
         },
     )
-    _mk(store, "acme", "roadmap_item", "unscored",
-        attrs={"horizon": "next", "reach": 5})
+    _mk(store, "acme", "roadmap_item", "unscored", attrs={"horizon": "next", "reach": 5})
 
     view = compute_roadmap(store, "acme")
     by_title = {i.title: i for i in view.items}
@@ -164,12 +156,9 @@ def test_score_and_missing_factors(store: ArtifactStore) -> None:
 
 
 def test_org_and_product_isolation(store: ArtifactStore) -> None:
-    _mk(store, "acme", "roadmap_item", "acme-now",
-        attrs={"horizon": "now"})
-    _mk(store, "acme", "roadmap_item", "acme-mobile",
-        product="mobile", attrs={"horizon": "now"})
-    _mk(store, "other", "roadmap_item", "other-now",
-        attrs={"horizon": "now"})
+    _mk(store, "acme", "roadmap_item", "acme-now", attrs={"horizon": "now"})
+    _mk(store, "acme", "roadmap_item", "acme-mobile", product="mobile", attrs={"horizon": "now"})
+    _mk(store, "other", "roadmap_item", "other-now", attrs={"horizon": "now"})
 
     all_acme = compute_roadmap(store, "acme")
     assert {i.title for i in all_acme.items} == {
@@ -227,9 +216,7 @@ def test_api_roadmap_endpoint(tmp_path: Path) -> None:
             "title": "API item",
             "product": "web",
             "attrs": {"horizon": "now"},
-            "links": [
-                {"kind": "artifact", "ref": req["artifact_id"]}
-            ],
+            "links": [{"kind": "artifact", "ref": req["artifact_id"]}],
         },
         headers=ADMIN,
     ).json()
@@ -240,9 +227,7 @@ def test_api_roadmap_endpoint(tmp_path: Path) -> None:
     assert body["org_id"] == "default"
     assert body["counts"] == {"now": 1}
     assert body["items"][0]["artifact_id"] == item["artifact_id"]
-    assert body["items"][0]["requirements"][0]["artifact_id"] == (
-        req["artifact_id"]
-    )
+    assert body["items"][0]["requirements"][0]["artifact_id"] == (req["artifact_id"])
 
     # Product filter narrows the view.
     res2 = client.get("/v1/roadmap?product=mobile", headers=ADMIN)
@@ -250,17 +235,24 @@ def test_api_roadmap_endpoint(tmp_path: Path) -> None:
     assert res2.json()["items"] == []
 
 
-def test_cli_roadmap(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cli_roadmap(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     store_path = str(tmp_path / "artifacts.json")
 
     def _mk_cli(kind: str, title: str, *extra: str) -> str:
         rc = cli_main(
             [
-                "artifacts", "create", "--store", store_path,
-                "--org-id", "acme", "--kind", kind, "--title", title,
-                "--product", "web",
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                kind,
+                "--title",
+                title,
+                "--product",
+                "web",
             ]
             + list(extra)
         )
@@ -271,14 +263,24 @@ def test_cli_roadmap(
     item = _mk_cli(
         "roadmap_item",
         "CLI item",
-        "--attr", "horizon=next",
+        "--attr",
+        "horizon=next",
     )
     assert (
         cli_main(
             [
-                "artifacts", "link", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", item,
-                "--link-kind", "artifact", "--ref", req,
+                "artifacts",
+                "link",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                item,
+                "--link-kind",
+                "artifact",
+                "--ref",
+                req,
             ]
         )
         == 0
@@ -288,8 +290,12 @@ def test_cli_roadmap(
     assert (
         cli_main(
             [
-                "roadmap", "--store", store_path,
-                "--org-id", "acme", "--json",
+                "roadmap",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--json",
             ]
         )
         == 0
@@ -304,8 +310,11 @@ def test_cli_roadmap(
     assert (
         cli_main(
             [
-                "roadmap", "--store", store_path,
-                "--org-id", "acme",
+                "roadmap",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
             ]
         )
         == 0

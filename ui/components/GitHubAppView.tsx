@@ -118,7 +118,7 @@ export default function GitHubAppView({
         return;
       }
       const m = await getGithubAppManifest({
-        name: "pmcursor-drift",
+        name: "attestline-drift",
         webhook_url: webhookUrl.trim(),
       });
       setManifest(m);
@@ -136,7 +136,7 @@ export default function GitHubAppView({
       const creds = await exchangeGithubManifestCode(code.trim());
       setCredentials(creds);
       setNote(
-        "App created. client_secret, webhook_secret, and the PEM were returned once by GitHub — store them as PMCURSOR_GITHUB_APP_* env vars now; this view only shows them masked.",
+        "App created. client_secret, webhook_secret, and the PEM were returned once by GitHub — store them as ATTESTLINE_GITHUB_APP_* env vars now; this view only shows them masked.",
       );
     });
 
@@ -164,9 +164,9 @@ export default function GitHubAppView({
 
       <div className="scroll gha-wrap">
         <div className="gha-eyebrow mono">GitHub App installation</div>
-        <div className="gha-title">Connect a repository to PMCursor</div>
+        <div className="gha-title">Connect a repository to Attestline</div>
         <div className="gha-sub">
-          PMCursor ships a manifest-driven GitHub App flow: generate the
+          Attestline ships a manifest-driven GitHub App flow: generate the
           manifest, create the app on GitHub, exchange the returned code for
           credentials, then mint per-installation tokens for check runs and PR
           comments.
@@ -183,9 +183,9 @@ export default function GitHubAppView({
               </svg>
             </span>
             <div className="gha-app-meta">
-              <div className="gha-app-name mono">pmcursor-drift</div>
+              <div className="gha-app-name mono">attestline-drift</div>
               <div className="gha-app-sub">
-                by PMCursor · requests the permissions below
+                by Attestline · requests the permissions below
               </div>
             </div>
           </div>
@@ -194,7 +194,7 @@ export default function GitHubAppView({
             <div className="gha-perm-row gha-perm-head">
               <span>Permission</span>
               <span>Access</span>
-              <span>Why PMCursor needs it</span>
+              <span>Why Attestline needs it</span>
             </div>
             {PERMISSIONS.map((p) => (
               <div
@@ -351,8 +351,8 @@ export default function GitHubAppView({
           <div className="gha-step-title">Step 3 — mint an installation token</div>
           <p className="field-note">
             After installing the app on a repo/org, mint a short-lived token for
-            API calls. Requires <span className="mono">PMCURSOR_GITHUB_APP_ID</span>{" "}
-            + <span className="mono">PMCURSOR_GITHUB_APP_PRIVATE_KEY</span> on
+            API calls. Requires <span className="mono">ATTESTLINE_GITHUB_APP_ID</span>{" "}
+            + <span className="mono">ATTESTLINE_GITHUB_APP_PRIVATE_KEY</span> on
             the server.
           </p>
           <div className="gha-form">

@@ -8,14 +8,14 @@ from typing import Any
 
 import pytest
 
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     ArtifactStore,
     FileArtifactStore,
     SQLiteArtifactStore,
 )
-from pmcursor.cli import main as cli_main
-from pmcursor.demo import seed_demo_workspace
-from pmcursor.models import RepoMap, TelemetryContract
+from attestline.cli import main as cli_main
+from attestline.demo import seed_demo_workspace
+from attestline.models import RepoMap, TelemetryContract
 
 
 def _file_store(tmp_path: Path) -> FileArtifactStore:
@@ -26,9 +26,7 @@ def _sqlite_store(tmp_path: Path) -> SQLiteArtifactStore:
     return SQLiteArtifactStore(tmp_path / "artifacts.db")
 
 
-@pytest.fixture(
-    params=[_file_store, _sqlite_store], ids=["file", "sqlite"]
-)
+@pytest.fixture(params=[_file_store, _sqlite_store], ids=["file", "sqlite"])
 def store(request: Any, tmp_path: Path) -> ArtifactStore:
     built: ArtifactStore = request.param(tmp_path)
     return built
@@ -83,13 +81,8 @@ def test_seed_is_idempotent(store: ArtifactStore) -> None:
     second = seed_demo_workspace(store, "demo")
     assert second.already_seeded
     assert second.created == {}
-    assert len(store.list_artifacts("demo")) == len(
-        store.list_artifacts("demo")
-    )
-    assert (
-        len(store.list_artifacts("demo"))
-        == len(first.created)
-    )
+    assert len(store.list_artifacts("demo")) == len(store.list_artifacts("demo"))
+    assert len(store.list_artifacts("demo")) == len(first.created)
 
 
 def test_repo_root_adds_verified_contract_and_telemetry(
@@ -110,9 +103,7 @@ def test_repo_root_adds_verified_contract_and_telemetry(
             )
         ],
     )
-    report = seed_demo_workspace(
-        store, "demo", repo_map=rm, repo_root=root
-    )
+    report = seed_demo_workspace(store, "demo", repo_map=rm, repo_root=root)
     req = store.get_artifact("demo", report.created["requirement"])
     assert req is not None
     kinds = {(l.kind, l.ref) for l in req.links}
@@ -132,14 +123,9 @@ def test_orgs_are_isolated(store: ArtifactStore) -> None:
     assert len(store.list_artifacts("other")) == 9
 
 
-def test_cli_demo(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cli_demo(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     store_path = str(tmp_path / "artifacts.json")
-    assert (
-        cli_main(["demo", "--store", store_path, "--org-id", "demo"])
-        == 0
-    )
+    assert cli_main(["demo", "--store", store_path, "--org-id", "demo"]) == 0
     out = capsys.readouterr().out
     assert "seeded 9 artifacts" in out
     assert "verified_links=" in out
@@ -147,18 +133,19 @@ def test_cli_demo(
     assert "next: handed_off" in out
 
     # Idempotent second run.
-    assert (
-        cli_main(["demo", "--store", store_path, "--org-id", "demo"])
-        == 0
-    )
+    assert cli_main(["demo", "--store", store_path, "--org-id", "demo"]) == 0
     assert "already seeded" in capsys.readouterr().out
 
     # JSON mode.
     assert (
         cli_main(
             [
-                "demo", "--store", store_path,
-                "--org-id", "demo", "--json",
+                "demo",
+                "--store",
+                store_path,
+                "--org-id",
+                "demo",
+                "--json",
             ]
         )
         == 0
@@ -168,14 +155,15 @@ def test_cli_demo(
     assert report["onboarding"]["complete"] == 8
 
 
-def test_cli_demo_bad_repo_root(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cli_demo_bad_repo_root(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     store_path = str(tmp_path / "artifacts.json")
     rc = cli_main(
         [
-            "demo", "--store", store_path,
-            "--repo-root", "/nonexistent-path-xyz",
+            "demo",
+            "--store",
+            store_path,
+            "--repo-root",
+            "/nonexistent-path-xyz",
         ]
     )
     assert rc == 2

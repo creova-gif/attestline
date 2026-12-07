@@ -6,8 +6,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from pmcursor import RepoIndexCache, check_spec_drift
-from pmcursor.eval_runner import run_eval_benchmark
+from attestline import RepoIndexCache, check_spec_drift
+from attestline.eval_runner import run_eval_benchmark
 
 __all__ = [
     "PerformanceBenchmarkResult",
@@ -56,10 +56,7 @@ def run_performance_benchmark(
 
     cache_speedup_ratio = round(cold_index_ms / max(warm_cache_ms, 0.001), 2)
     contracts_indexed = (
-        len(repo_map.models)
-        + len(repo_map.routes)
-        + len(repo_map.telemetry)
-        + len(repo_map.adrs)
+        len(repo_map.models) + len(repo_map.routes) + len(repo_map.telemetry) + len(repo_map.adrs)
     )
 
     return PerformanceBenchmarkResult(
@@ -74,7 +71,7 @@ def run_performance_benchmark(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run PMCursor eval or performance benchmark.")
+    parser = argparse.ArgumentParser(description="Run Attestline eval or performance benchmark.")
     parser.add_argument(
         "--perf",
         action="store_true",

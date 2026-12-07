@@ -3,7 +3,7 @@
 - **Owner:** Justin Mafie
 
 ## Context
-The PMCursor brand kit needed a product-engineering character to accompany the
+The Attestline brand kit needed a product-engineering character to accompany the
 verification workflows (PRD discovery, indexing, drift audits, citation checks,
 release gates). The character must distinguish verified repository evidence from
 recommendations and unresolved requirements, must not imply work that isn't
@@ -34,7 +34,7 @@ gated on product-owner approval.
 
 ## Consequences & Failure Modes
 - Positive: near-zero bundle (≤8 KB budget), zero anthropomorphism risk, direct
-  brand inheritance from the PMCursor name, states that cannot lie.
+  brand inheritance from the Attestline name, states that cannot lie.
 - Risk: an extremely minimal mark may underwhelm marketing surfaces — mitigated
   by keeping the marketing site illustrations separate from the product
   companion.

@@ -169,7 +169,7 @@ export default function Workspace() {
   const [auditedPrd, setAuditedPrd] = useState<string | null>(null);
   const [showOnboard, setShowOnboard] = useState(false);
   const [importNote, setImportNote] = useState<string | null>(null);
-  // Public deployments (PMCURSOR_UI_PUBLIC) send no deployment credential —
+  // Public deployments (ATTESTLINE_UI_PUBLIC) send no deployment credential —
   // a 401 here means the browser must sign in before anything else works.
   const [authGate, setAuthGate] = useState(false);
   const [who, setWho] = useState<WhoAmI | null>(null);
@@ -240,8 +240,8 @@ export default function Workspace() {
     let expected = false;
     try {
       expected =
-        window.sessionStorage.getItem("pmcursor_sso_expect") === "1";
-      window.sessionStorage.removeItem("pmcursor_sso_expect");
+        window.sessionStorage.getItem("attestline_sso_expect") === "1";
+      window.sessionStorage.removeItem("attestline_sso_expect");
     } catch {
       expected = false;
     }
@@ -255,9 +255,9 @@ export default function Workspace() {
     }
     try {
       if (token) setOrgKey(token);
-      if (pre) window.sessionStorage.setItem("pmcursor_sso_pre", pre);
+      if (pre) window.sessionStorage.setItem("attestline_sso_pre", pre);
       if (ssoError)
-        window.sessionStorage.setItem("pmcursor_sso_error", ssoError);
+        window.sessionStorage.setItem("attestline_sso_error", ssoError);
     } catch {
       setError(
         "Sign-in completed, but your browser could not store it — " +
@@ -564,7 +564,7 @@ export default function Workspace() {
         <div className="brand">
           <TurnstileMark />
           <span className="brand-txt">
-            pmcursor
+            attestline
             {who?.org_id ? (
               <span className="brand-org mono">{who.org_id}</span>
             ) : null}
@@ -1061,7 +1061,7 @@ export default function Workspace() {
           <span className="count">⌘K</span>
         </button>
 
-        <div className="rail-footer">pmcursor · ui 0.3.0 · api v1</div>
+        <div className="rail-footer">attestline · ui 0.3.0 · api v1</div>
       </nav>
       {navOpen ? (
         <div
@@ -1194,7 +1194,7 @@ export default function Workspace() {
               </span>
               <span className="cmdk-count mono">
                 {paletteResults.length} result
-                {paletteResults.length === 1 ? "" : "s"} · pmcursor
+                {paletteResults.length === 1 ? "" : "s"} · attestline
               </span>
             </div>
           </div>
@@ -1751,7 +1751,7 @@ export default function Workspace() {
               Verify your spec in <span className="signal">3 steps</span>
             </h2>
             <p className="onb-sub">
-              PMCursor audits a spec against the contracts it finds in a
+              Attestline audits a spec against the contracts it finds in a
               repository — including whether its citations are real.
             </p>
 

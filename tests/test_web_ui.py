@@ -12,7 +12,7 @@ _UI_ROOT = Path(__file__).resolve().parent.parent / "ui"
 
 def test_ui_package_json_declares_nextjs_app() -> None:
     pkg = json.loads((_UI_ROOT / "package.json").read_text())
-    assert pkg["name"] == "pmcursor-ui"
+    assert pkg["name"] == "attestline-ui"
     assert pkg["private"] is True
     assert "next" in pkg["dependencies"]
     assert "react" in pkg["dependencies"]
@@ -21,9 +21,9 @@ def test_ui_package_json_declares_nextjs_app() -> None:
 
 
 def test_ui_proxy_route_targets_v1_and_injects_token() -> None:
-    route = (_UI_ROOT / "app/api/pmcursor/[...path]/route.ts").read_text()
-    assert "PMCURSOR_API_URL" in route
-    assert "PMCURSOR_API_TOKEN" in route
+    route = (_UI_ROOT / "app/api/attestline/[...path]/route.ts").read_text()
+    assert "ATTESTLINE_API_URL" in route
+    assert "ATTESTLINE_API_TOKEN" in route
     assert "/v1/" in route
     assert "Authorization" in route
 
@@ -32,7 +32,7 @@ def test_ui_workspace_is_client_component_using_bff_proxy() -> None:
     workspace = (_UI_ROOT / "components/Workspace.tsx").read_text()
     assert '"use client"' in workspace
     api_client = (_UI_ROOT / "lib/api.ts").read_text()
-    assert "/api/pmcursor/" in api_client
+    assert "/api/attestline/" in api_client
     for endpoint in ("drift/audit", "index", "checklist"):
         assert endpoint in api_client
 
@@ -76,9 +76,7 @@ def test_api_index_endpoint_returns_repo_map(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     (repo / "app").mkdir(parents=True)
     (repo / "app" / "models.py").write_text(
-        "from pydantic import BaseModel\n\n"
-        "class Order(BaseModel):\n"
-        "    order_id: str\n",
+        "from pydantic import BaseModel\n\nclass Order(BaseModel):\n    order_id: str\n",
         encoding="utf-8",
     )
     app = create_app()
@@ -113,16 +111,16 @@ def test_ui_sign_in_view_owns_credential_ceremony() -> None:
         "setOrgKey",
         "clearOrgKey",
         "selectSSOOrg",
-        "pmcursor_sso_pre",
-        "pmcursor_sso_expect",
-        "pmcursor_sso_error",
+        "attestline_sso_pre",
+        "attestline_sso_expect",
+        "attestline_sso_error",
         "getWhoAmI",
     ):
         assert token in view
     # The ceremony moved out of API access — it must not live in two places.
     api_access = (_UI_ROOT / "components/ApiAccessView.tsx").read_text()
     assert "selectSSOOrg" not in api_access
-    assert "pmcursor_sso_pre" not in api_access
+    assert "attestline_sso_pre" not in api_access
     assert "onOpenSignIn" in api_access
 
 
@@ -130,10 +128,8 @@ def test_ui_sign_in_preserves_pre_session_until_selection() -> None:
     # The 401 gate swaps in a fresh SignInView instance; the pre-session
     # picker must survive that remount — remove only after selectSSOOrg.
     view = (_UI_ROOT / "components/SignInView.tsx").read_text()
-    assert view.count('removeItem("pmcursor_sso_pre")') == 1
-    assert view.index("selectSSOOrg({") < view.index(
-        'removeItem("pmcursor_sso_pre")'
-    )
+    assert view.count('removeItem("attestline_sso_pre")') == 1
+    assert view.index("selectSSOOrg({") < view.index('removeItem("attestline_sso_pre")')
 
 
 def test_ui_rejected_stored_credential_can_be_disconnected() -> None:

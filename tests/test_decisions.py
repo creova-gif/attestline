@@ -10,16 +10,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     Artifact,
     ArtifactStore,
     ArtifactStoreError,
     FileArtifactStore,
     SQLiteArtifactStore,
 )
-from pmcursor.cli import main as cli_main
-from pmcursor.decisions import decision_log, supersede_decision
-from pmcursor.tenancy import OrgRegistry
+from attestline.cli import main as cli_main
+from attestline.decisions import decision_log, supersede_decision
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -32,9 +32,7 @@ def _sqlite_store(tmp_path: Path) -> SQLiteArtifactStore:
     return SQLiteArtifactStore(tmp_path / "artifacts.db")
 
 
-@pytest.fixture(
-    params=[_file_store, _sqlite_store], ids=["file", "sqlite"]
-)
+@pytest.fixture(params=[_file_store, _sqlite_store], ids=["file", "sqlite"])
 def store(request: Any, tmp_path: Path) -> ArtifactStore:
     built: ArtifactStore = request.param(tmp_path)
     return built
@@ -49,9 +47,7 @@ def _dec(
 ) -> Artifact:
     if status is not None:
         attrs["status"] = status
-    return store.create_artifact(
-        org, "decision", title, product="web", attrs=attrs, created_by="t"
-    )
+    return store.create_artifact(org, "decision", title, product="web", attrs=attrs, created_by="t")
 
 
 def test_log_defaults_accepted(store: ArtifactStore) -> None:
@@ -72,10 +68,7 @@ def test_supersede_chain(store: ArtifactStore) -> None:
     # Proposed successor is accepted by the transition.
     assert new.attrs["status"] == "accepted"
     # The supersession edge is graph data.
-    assert any(
-        l.kind == "artifact" and l.ref == d2.artifact_id
-        for l in old.links
-    )
+    assert any(l.kind == "artifact" and l.ref == d2.artifact_id for l in old.links)
 
     log = decision_log(store, "acme")
     assert log.counts == {"superseded": 1, "accepted": 1}
@@ -89,9 +82,7 @@ def test_supersede_chain(store: ArtifactStore) -> None:
 def test_supersede_rejections(store: ArtifactStore) -> None:
     d1 = _dec(store, "acme", "d1")
     d2 = _dec(store, "acme", "d2")
-    req = store.create_artifact(
-        "acme", "requirement", "not a decision", created_by="t"
-    )
+    req = store.create_artifact("acme", "requirement", "not a decision", created_by="t")
 
     with pytest.raises(ArtifactStoreError, match="not decision"):
         supersede_decision(store, "acme", d1.artifact_id, req.artifact_id)
@@ -200,9 +191,18 @@ def test_cli_decisions(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         assert (
             cli_main(
                 [
-                    "artifacts", "create", "--store", store_path,
-                    "--org-id", "acme", "--kind", "decision",
-                    "--title", title, "--product", "web",
+                    "artifacts",
+                    "create",
+                    "--store",
+                    store_path,
+                    "--org-id",
+                    "acme",
+                    "--kind",
+                    "decision",
+                    "--title",
+                    title,
+                    "--product",
+                    "web",
                 ]
             )
             == 0
@@ -216,9 +216,16 @@ def test_cli_decisions(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert (
         cli_main(
             [
-                "artifacts", "supersede", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", d1,
-                "--superseded-by", d2,
+                "artifacts",
+                "supersede",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                d1,
+                "--superseded-by",
+                d2,
             ]
         )
         == 0
@@ -229,8 +236,12 @@ def test_cli_decisions(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert (
         cli_main(
             [
-                "artifacts", "decisions", "--store", store_path,
-                "--org-id", "acme",
+                "artifacts",
+                "decisions",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
             ]
         )
         == 0
@@ -241,8 +252,13 @@ def test_cli_decisions(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert (
         cli_main(
             [
-                "artifacts", "decisions", "--store", store_path,
-                "--org-id", "acme", "--json",
+                "artifacts",
+                "decisions",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--json",
             ]
         )
         == 0
@@ -255,8 +271,12 @@ def test_cli_decisions(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert (
         cli_main(
             [
-                "artifacts", "supersede", "--store", store_path,
-                "--org-id", "acme",
+                "artifacts",
+                "supersede",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
             ]
         )
         == 2

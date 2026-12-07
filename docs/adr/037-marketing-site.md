@@ -6,7 +6,7 @@ Accepted — M56.
 
 ## Context
 
-P4 calls for the marketing site; `PMCURSOR_MARKETING_WEBSITE.md`
+P4 calls for the marketing site; `ATTESTLINE_MARKETING_WEBSITE.md`
 specifies 9 Paper artboards, an install-first CTA strategy, a
 claims-traceability rule, and a hard "no trackers" commitment. The
 spec recommends Next.js + Tailwind, but also mandates static-first
@@ -23,7 +23,7 @@ page).
 
 Honesty constraints honored from the spec:
 
-- Claims trace to `PMCURSOR_DISCOVERY.md` §2 — shipped vs
+- Claims trace to `ATTESTLINE_DISCOVERY.md` §2 — shipped vs
   engine-shipped/UI-planned statuses are labeled per card.
 - Pricing shows "Planned — spec pricing $29–49/PM/mo, not yet
   available" with a waitlist path; no fake checkout.
@@ -32,7 +32,7 @@ Honesty constraints honored from the spec:
 - Footer states the only third-party request is the Google Fonts CDN
   (OFL fonts); zero ad-tech, cookies, or analytics.
 
-Tokens come from `brand/tokens/pmcursor-tokens.css` verbatim.
+Tokens come from `brand/tokens/attestline-tokens.css` verbatim.
 
 ## Consequences
 

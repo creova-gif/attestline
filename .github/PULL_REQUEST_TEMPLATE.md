@@ -7,8 +7,8 @@
 - [ ] `uvx ruff check src indexer api web evals tests`
 - [ ] `MYPYPATH=src mypy --strict src indexer api web evals tests`
 - [ ] `pytest -v`
-- [ ] `PYTHONPATH=src python3 -m pmcursor.cli validate-plugin --repo .`
-- [ ] `PYTHONPATH=src python3 -m pmcursor.cli eval --json`
+- [ ] `PYTHONPATH=src python3 -m attestline.cli validate-plugin --repo .`
+- [ ] `PYTHONPATH=src python3 -m attestline.cli eval --json`
 
 ## ADR Check
 

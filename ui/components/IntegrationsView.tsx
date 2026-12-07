@@ -15,14 +15,14 @@ import type {
 } from "@/lib/types";
 
 const MCP_TOOLS = [
-  "pmcursor_index",
-  "pmcursor_drift",
-  "pmcursor_checklist",
-  "pmcursor_ticket_sync",
-  "pmcursor_release_notes",
-  "pmcursor_flags",
-  "pmcursor_semantic_audit",
-  "pmcursor_telemetry_verify",
+  "attestline_index",
+  "attestline_drift",
+  "attestline_checklist",
+  "attestline_ticket_sync",
+  "attestline_release_notes",
+  "attestline_flags",
+  "attestline_semantic_audit",
+  "attestline_telemetry_verify",
 ];
 
 const WEBHOOK_ENDPOINTS = [
@@ -329,7 +329,7 @@ export default function IntegrationsView({
                 delivery-deduplicated.
               </div>
               <div>
-                Set <span className="mono">PMCURSOR_SLACK_SIGNING_SECRET</span>{" "}
+                Set <span className="mono">ATTESTLINE_SLACK_SIGNING_SECRET</span>{" "}
                 on the API; events store as artifacts only after your org opts
                 in. Excerpts truncated — raw payloads never kept.
               </div>
@@ -377,7 +377,7 @@ export default function IntegrationsView({
                 supported.
               </div>
               <div>
-                Set <span className="mono">PMCURSOR_NOTION_WEBHOOK_SECRET</span>{" "}
+                Set <span className="mono">ATTESTLINE_NOTION_WEBHOOK_SECRET</span>{" "}
                 on the API; shares the same org opt-in as Slack.
               </div>
             </div>
@@ -403,7 +403,7 @@ export default function IntegrationsView({
             </div>
             <div className="int-card-body">
               <div>
-                <span className="mono">pmcursor mcp</span> — stdio transport,
+                <span className="mono">attestline mcp</span> — stdio transport,
                 runs on your machine, indexes only your workspace root.
               </div>
               <div className="int-tools">
@@ -420,7 +420,7 @@ export default function IntegrationsView({
                 type="button"
                 className="int-link"
                 onClick={() => {
-                  void navigator.clipboard?.writeText("pmcursor mcp");
+                  void navigator.clipboard?.writeText("attestline mcp");
                 }}
               >
                 Copy command →
@@ -440,12 +440,12 @@ export default function IntegrationsView({
             <div className="int-card-body">
               <div>
                 <span className="mono">.cursor-plugin/plugin.json</span> ships
-                with PMCursor — install via the Cursor plugin directory or
+                with Attestline — install via the Cursor plugin directory or
                 point your client at the repo.
               </div>
               <div>
                 Validate manifests with{" "}
-                <span className="mono">pmcursor validate-plugin</span>.
+                <span className="mono">attestline validate-plugin</span>.
               </div>
             </div>
             <div className="int-card-foot">
@@ -455,7 +455,7 @@ export default function IntegrationsView({
                 className="int-link"
                 onClick={() => {
                   void navigator.clipboard?.writeText(
-                    "pmcursor validate-plugin --repo .",
+                    "attestline validate-plugin --repo .",
                   );
                 }}
               >
@@ -490,7 +490,7 @@ export default function IntegrationsView({
                 className="int-link"
                 onClick={() => {
                   void navigator.clipboard?.writeText(
-                    "pmcursor validate-plugin --repo .",
+                    "attestline validate-plugin --repo .",
                   );
                 }}
               >

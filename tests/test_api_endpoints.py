@@ -7,10 +7,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.checklists import EdgeCaseChecklist
-from pmcursor.cli import main as cli_main
-from pmcursor.models import SemanticDriftReport
-from pmcursor.tickets import TicketSyncReport
+from attestline.checklists import EdgeCaseChecklist
+from attestline.cli import main as cli_main
+from attestline.models import SemanticDriftReport
+from attestline.tickets import TicketSyncReport
 
 
 def _create_sample_repo(base: Path) -> Path:
@@ -165,7 +165,7 @@ def test_tickets_audit_endpoint_returns_200(tmp_path: Path) -> None:
     response = client.post(
         "/v1/tickets/audit",
         json=_payload_for_endpoint("/v1/tickets/audit", repo_root),
-        headers={"X-PMCursor-Token": "secret-token"},
+        headers={"X-Attestline-Token": "secret-token"},
     )
 
     assert response.status_code == 200
@@ -234,9 +234,7 @@ def test_semantic_audit_endpoint_returns_200(tmp_path: Path) -> None:
     assert report.claims[0].verdict == "unknown"
 
 
-def test_cli_checklist_stdout_and_json(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cli_checklist_stdout_and_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     repo_root = _create_sample_repo(tmp_path)
 
     exit_code_md = cli_main(["checklist", "--repo", str(repo_root)])
@@ -371,9 +369,10 @@ def test_scope_coverage_returns_per_contract_items(tmp_path: Path) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["total_repo_contracts"] == len(body["items"])
-    assert body["covered_contracts"] + sum(
-        1 for item in body["items"] if not item["covered"]
-    ) == body["total_repo_contracts"]
+    assert (
+        body["covered_contracts"] + sum(1 for item in body["items"] if not item["covered"])
+        == body["total_repo_contracts"]
+    )
     kinds = {item["contract_kind"] for item in body["items"]}
     assert "model" in kinds
     # The sample PRD references the Order model, so it must be covered.
@@ -419,9 +418,7 @@ def test_repo_file_missing_path_422_and_missing_file_404(tmp_path: Path) -> None
     client = TestClient(app)
     headers = {"Authorization": "Bearer secret-token"}
 
-    no_path = client.get(
-        "/v1/repo/file", params={"repo_root": str(repo_root)}, headers=headers
-    )
+    no_path = client.get("/v1/repo/file", params={"repo_root": str(repo_root)}, headers=headers)
     assert no_path.status_code == 422
 
     missing = client.get(
@@ -529,8 +526,8 @@ def test_mcp_tools_lists_advertised_tools(tmp_path: Path) -> None:
     body = response.json()
     names = {t["name"] for t in body["tools"]}
     assert body["count"] == len(body["tools"])
-    assert "pmcursor_index" in names
-    assert "pmcursor_drift" in names
+    assert "attestline_index" in names
+    assert "attestline_drift" in names
     assert all(t["description"] for t in body["tools"])
 
     unauth = client.get("/v1/mcp/tools")

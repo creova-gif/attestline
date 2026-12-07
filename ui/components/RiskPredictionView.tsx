@@ -183,7 +183,7 @@ export default function RiskPredictionView({
             findings growth ≥ 3, new fabricated citations, or a transition to
             BLOCKED. Outcome labels
             come only from your persisted audit-run history
-            (PMCURSOR_RUN_HISTORY) — no external signals, no fabricated
+            (ATTESTLINE_RUN_HISTORY) — no external signals, no fabricated
             confidence.
           </div>
         </>

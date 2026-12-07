@@ -1,12 +1,12 @@
 name: Feature Request
-description: Propose a new capability, contract extractor, or integration for PMCursor
+description: Propose a new capability, contract extractor, or integration for Attestline
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Have an idea for PMCursor? Describe the problem you're trying to solve and how it fits into contract indexing or spec-vs-code alignment.
+        Have an idea for Attestline? Describe the problem you're trying to solve and how it fits into contract indexing or spec-vs-code alignment.
   - type: textarea
     id: problem
     attributes:

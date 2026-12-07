@@ -204,7 +204,7 @@ export default function PublishView({ report }: { report?: DriftReport | null })
           <h3 className="pub-title">Publish findings to…</h3>
           <p className="pub-sub">
             {openFindings === null
-              ? "Post the comment below to a destination. Live publishes call the provider API from the PMCursor server using its configured tokens."
+              ? "Post the comment below to a destination. Live publishes call the provider API from the Attestline server using its configured tokens."
               : `${openFindings} open finding${openFindings === 1 ? "" : "s"} in the latest audit. Post the comment below to a destination — live publishes call the provider API using the server's configured tokens.`}
           </p>
         </div>
@@ -282,7 +282,7 @@ export default function PublishView({ report }: { report?: DriftReport | null })
         ) : null}
 
         <p className="field-note">
-          Live publish calls the provider API from the PMCursor server using its
+          Live publish calls the provider API from the Attestline server using its
           configured tokens. Dry run previews the payload without posting.
         </p>
       </div>

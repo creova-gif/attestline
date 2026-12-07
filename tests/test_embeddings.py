@@ -9,7 +9,7 @@ from typing import Any, Self
 
 import pytest
 
-from pmcursor.embeddings import (
+from attestline.embeddings import (
     DEFAULT_EMBED_MODEL,
     ENV_EMBED_KEY,
     EmbedUnavailableError,
@@ -88,12 +88,7 @@ def test_embedder_batches_over_64(monkeypatch: pytest.MonkeyPatch) -> None:
         assert isinstance(body, bytes)
         payload = json.loads(body.decode())
         return _FakeResponse(
-            {
-                "data": [
-                    {"index": i, "embedding": [float(i)]}
-                    for i in range(len(payload["input"]))
-                ]
-            }
+            {"data": [{"index": i, "embedding": [float(i)]} for i in range(len(payload["input"]))]}
         )
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
@@ -111,9 +106,7 @@ def test_embedder_unavailable_on_http_error(
     def fake_urlopen(req: urllib.request.Request, timeout: int) -> None:
         import http.client as _hc
 
-        raise urllib.error.HTTPError(
-            req.full_url, 500, "err", _hc.HTTPMessage(), io.BytesIO(b"")
-        )
+        raise urllib.error.HTTPError(req.full_url, 500, "err", _hc.HTTPMessage(), io.BytesIO(b""))
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     emb = OpenAICompatibleEmbedder(api_key="sk-test")

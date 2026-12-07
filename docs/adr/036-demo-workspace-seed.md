@@ -9,12 +9,12 @@ Accepted — M55.
 P4 calls for a demo workspace. A demo that fabricates verified
 stamps or stages fake handoffs would be self-refuting for a product
 whose pitch is *verifiable claims*. The seed must produce state a
-user could have produced themselves — and `pmcursor onboard` (M54)
+user could have produced themselves — and `attestline onboard` (M54)
 should be able to verify it.
 
 ## Decision
 
-`src/pmcursor/demo.py` `seed_demo_workspace` populates an org with a
+`src/attestline/demo.py` `seed_demo_workspace` populates an org with a
 coherent nine-artifact chain — two verbatim `source` feedback items,
 `insight`, `opportunity`, a RICE-scored `requirement`,
 `roadmap_item` (horizon `now`), `release`, `experiment`, and
@@ -36,12 +36,12 @@ Honesty constraints:
 Idempotency: every artifact carries `attrs.demo_seed`; a second run
 reports `already_seeded` and writes nothing.
 
-`pmcursor demo [--org-id demo] [--repo-root .] [--json]` exposes it;
+`attestline demo [--org-id demo] [--repo-root .] [--json]` exposes it;
 no API endpoint — seeding is a local/operator action.
 
 ## Consequences
 
-- `pmcursor demo && pmcursor onboard` is a five-second product tour
+- `attestline demo && attestline onboard` is a five-second product tour
   computed entirely from stored state.
 - The demo doubles as a fixture for the E2E journey test's shape —
   same entities, same link semantics.

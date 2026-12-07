@@ -8,10 +8,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from pmcursor.audit_log import AuditEvent
-from pmcursor.drift import check_spec_drift
-from pmcursor.indexer import index_repository
-from pmcursor.models import (
+from attestline.audit_log import AuditEvent
+from attestline.drift import check_spec_drift
+from attestline.indexer import index_repository
+from attestline.models import (
     AgentTranscript,
     CompletionStatus,
     DriftReport,
@@ -19,8 +19,8 @@ from pmcursor.models import (
     PRImpactReport,
     RepoMap,
 )
-from pmcursor.run_history import AuditRunRecord
-from pmcursor.tickets import TicketProvider
+from attestline.run_history import AuditRunRecord
+from attestline.tickets import TicketProvider
 
 _HUNK_HEADER_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
@@ -694,7 +694,7 @@ def _format_pr_comment(
 ) -> str:
     score = drift_report.alignment_score.overall_score
     lines = [
-        f"### PMCursor PR Impact (`{org_id}`)",
+        f"### Attestline PR Impact (`{org_id}`)",
         f"- **PRD:** `{prd_path}`",
         f"- **Drift Status:** `{drift_report.status}` (Alignment Score: **{score}/100**)",
         f"- **Touched Contracts:** {len(touched_contracts)}",

@@ -116,7 +116,7 @@ function TargetCard({
             <p className="field-note">
               Claude Code discovers <code>.claude-plugin/plugin.json</code>{" "}
               when this repository is registered as a plugin source — there is
-              no PMCursor-specific install command.
+              no Attestline-specific install command.
             </p>
           )}
         </>
@@ -175,12 +175,12 @@ export default function PluginInstallView({ repoRoot }: { repoRoot: string }) {
           <h3 className="plug-title">Plugin installation</h3>
           <p className="plug-sub">
             {inspection
-              ? `${detected} target${detected === 1 ? "" : "s"} detected in repo · validated by pmcursor validate-plugin`
+              ? `${detected} target${detected === 1 ? "" : "s"} detected in repo · validated by attestline validate-plugin`
               : "Scanning for .cursor-plugin and .claude-plugin manifests…"}
           </p>
           {inspection ? (
             <p className="plug-spec mono">
-              plugin spec v1 · pmcursor {inspection.version}
+              plugin spec v1 · attestline {inspection.version}
             </p>
           ) : null}
         </div>
@@ -239,7 +239,7 @@ export default function PluginInstallView({ repoRoot }: { repoRoot: string }) {
               )}
               <p className="field-note">
                 Verified server-side by the same engine as{" "}
-                <code>pmcursor validate-plugin --repo .</code> — re-run the CLI
+                <code>attestline validate-plugin --repo .</code> — re-run the CLI
                 for the canonical local check.
               </p>
             </div>

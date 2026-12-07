@@ -100,7 +100,7 @@ function PlanCard({
       ) : plan.billing_status === "planned" ? (
         <a
           className="dash-action"
-          href="https://github.com/creova-gif/pmcursor"
+          href="https://github.com/creova-gif/attestline"
           target="_blank"
           rel="noreferrer"
         >

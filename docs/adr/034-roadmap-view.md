@@ -13,7 +13,7 @@ A roadmap is the artifact-graph's *ordering* surface — the question
 
 ## Decision
 
-`src/pmcursor/roadmap.py` `compute_roadmap` projects an org's
+`src/attestline/roadmap.py` `compute_roadmap` projects an org's
 `roadmap_item` artifacts into a `RoadmapView` on read:
 
 - **Horizon** — `attrs.horizon` normalized to `now`/`next`/`later`;
@@ -33,7 +33,7 @@ A roadmap is the artifact-graph's *ordering* surface — the question
   then descending score (unscored last), then title. Deterministic.
 
 `GET /v1/roadmap` (`product`/`org_id` filters, standard artifact auth)
-and `pmcursor roadmap [--product] [--json]` expose the view. Both
+and `attestline roadmap [--product] [--json]` expose the view. Both
 backends (file/SQLite/Postgres) work through the shared
 `ArtifactStore` protocol; `product=""` maps to `None` so empty means
 "all products", matching the `decision_log`/`draft_prd` convention.

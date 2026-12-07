@@ -6,10 +6,10 @@ Accepted — M61.
 
 ## Context
 
-Journey 15 (`PMCURSOR_USER_JOURNEYS.md`) specs disconnecting a repo:
+Journey 15 (`ATTESTLINE_USER_JOURNEYS.md`) specs disconnecting a repo:
 warning sheet → revoke access → purge cache scope → evidence labeled
 stale, history retained. The engine half existed (`remove_workspace_root`
-on every `OrgStore`, `pmcursor orgs remove-root`, scope-aware
+on every `OrgStore`, `attestline orgs remove-root`, scope-aware
 `RepoIndexCache.clear`) but there was no per-root HTTP route and no UI —
 the only API path was `PUT /v1/orgs/{id}/roots`, deployment-admin only,
 rewriting the whole list.

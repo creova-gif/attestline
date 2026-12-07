@@ -68,9 +68,9 @@ export default function PrdImportView({
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const pending = sessionStorage.getItem("pmcursor:prd-import-markdown");
+    const pending = sessionStorage.getItem("attestline:prd-import-markdown");
     if (pending) {
-      sessionStorage.removeItem("pmcursor:prd-import-markdown");
+      sessionStorage.removeItem("attestline:prd-import-markdown");
       setMarkdown(pending);
       setSource("sample spec");
     }
@@ -181,7 +181,7 @@ export default function PrdImportView({
 
         <div className="prdimp-title">Import PRD</div>
         <div className="prdimp-sub">
-          Point pmcursor at your product spec — requirements become
+          Point attestline at your product spec — requirements become
           verifiable, linkable artifacts in the org workspace.
         </div>
 
@@ -347,7 +347,7 @@ export default function PrdImportView({
               <div>
                 <div className="prdimp-next-name">Index</div>
                 <div className="prdimp-next-desc">
-                  pmcursor index — builds the REQ ↔ code graph locally
+                  attestline index — builds the REQ ↔ code graph locally
                 </div>
               </div>
             </div>

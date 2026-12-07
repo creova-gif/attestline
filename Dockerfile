@@ -22,18 +22,18 @@ ENV PYTHONPATH="/app/src:/app" \
 
 WORKDIR /app
 
-RUN groupadd --system pmcursor \
-    && useradd --system --gid pmcursor --create-home --home-dir /home/pmcursor pmcursor \
-    && mkdir -p /orgs && chown pmcursor:pmcursor /orgs
+RUN groupadd --system attestline \
+    && useradd --system --gid attestline --create-home --home-dir /home/attestline attestline \
+    && mkdir -p /orgs && chown attestline:attestline /orgs
 
 COPY --from=builder /install /usr/local
-COPY --chown=pmcursor:pmcursor pyproject.toml ./
-COPY --chown=pmcursor:pmcursor src/ ./src/
-COPY --chown=pmcursor:pmcursor api/ ./api/
-COPY --chown=pmcursor:pmcursor web/ ./web/
-COPY --chown=pmcursor:pmcursor indexer/ ./indexer/
+COPY --chown=attestline:attestline pyproject.toml ./
+COPY --chown=attestline:attestline src/ ./src/
+COPY --chown=attestline:attestline api/ ./api/
+COPY --chown=attestline:attestline web/ ./web/
+COPY --chown=attestline:attestline indexer/ ./indexer/
 
-USER pmcursor
+USER attestline
 
 EXPOSE 8000
 

@@ -12,8 +12,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import FileArtifactStore
-from pmcursor.comms import (
+from attestline.artifacts import FileArtifactStore
+from attestline.comms import (
     comms_opt_in,
     list_comms_events,
     parse_notion_event,
@@ -23,7 +23,7 @@ from pmcursor.comms import (
     verify_notion_signature,
     verify_slack_signature,
 )
-from pmcursor.tenancy import OrgRegistry
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 SLACK_SECRET = "slack-signing-secret"
@@ -39,9 +39,7 @@ def _registry(tmp_path: Path, org_ids: list[str]) -> OrgRegistry:
 
 def _slack_sig(body: bytes, ts: str, secret: str = SLACK_SECRET) -> str:
     basestring = f"v0:{ts}:".encode() + body
-    return "v0=" + hmac.new(
-        secret.encode(), basestring, hashlib.sha256
-    ).hexdigest()
+    return "v0=" + hmac.new(secret.encode(), basestring, hashlib.sha256).hexdigest()
 
 
 def test_opt_in_upsert_and_read(tmp_path: Path) -> None:
@@ -145,8 +143,8 @@ def test_record_and_list_events(tmp_path: Path) -> None:
 def _app(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[TestClient, OrgRegistry, FileArtifactStore]:
-    monkeypatch.setenv("PMCURSOR_SLACK_SIGNING_SECRET", SLACK_SECRET)
-    monkeypatch.setenv("PMCURSOR_NOTION_WEBHOOK_SECRET", NOTION_SECRET)
+    monkeypatch.setenv("ATTESTLINE_SLACK_SIGNING_SECRET", SLACK_SECRET)
+    monkeypatch.setenv("ATTESTLINE_NOTION_WEBHOOK_SECRET", NOTION_SECRET)
     reg = _registry(tmp_path, ["acme"])
     store = FileArtifactStore(tmp_path / "a.json")
     app = create_app(
@@ -158,14 +156,9 @@ def _app(
     return TestClient(app), reg, store
 
 
-def test_comms_opt_in_endpoint_auth(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_comms_opt_in_endpoint_auth(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     client, reg, _ = _app(tmp_path, monkeypatch)
-    assert (
-        client.put("/v1/comms/opt-in", json={"opted_in": True}).status_code
-        == 401
-    )
+    assert client.put("/v1/comms/opt-in", json={"opted_in": True}).status_code == 401
     member_key = reg.issue_key("acme", label="m", role="member")
     member = client.put(
         "/v1/comms/opt-in",
@@ -182,9 +175,7 @@ def test_comms_opt_in_endpoint_auth(
     assert ok.json()["opted_in"] is True
 
 
-def test_slack_webhook_flow(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_slack_webhook_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     client, _, _ = _app(tmp_path, monkeypatch)
     payload = {
         "type": "event_callback",
@@ -213,9 +204,7 @@ def test_slack_webhook_flow(
     assert bad.status_code == 401
 
     # url_verification challenge works without opt-in.
-    challenge_body = json.dumps(
-        {"type": "url_verification", "challenge": "chal-1"}
-    ).encode()
+    challenge_body = json.dumps({"type": "url_verification", "challenge": "chal-1"}).encode()
     chal = client.post(
         "/v1/webhooks/slack",
         content=challenge_body,
@@ -281,9 +270,7 @@ def test_slack_webhook_flow(
     assert events.json()["opted_in"] is True
 
 
-def test_notion_webhook_flow(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_notion_webhook_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     client, _, _ = _app(tmp_path, monkeypatch)
     # Handshake echoes the verification token before consent.
     hs = json.dumps({"verification_token": "vtok-1"}).encode()
@@ -300,9 +287,7 @@ def test_notion_webhook_flow(
     assert resp.json()["verification_token"] == "vtok-1"
 
     # Signed event without opt-in → ignored.
-    ev = json.dumps(
-        {"id": "e1", "type": "page.content_updated", "timestamp": "t"}
-    ).encode()
+    ev = json.dumps({"id": "e1", "type": "page.content_updated", "timestamp": "t"}).encode()
     ev_sig = hmac.new(NOTION_SECRET.encode(), ev, hashlib.sha256).hexdigest()
     resp = client.post(
         "/v1/webhooks/notion?org_id=acme",

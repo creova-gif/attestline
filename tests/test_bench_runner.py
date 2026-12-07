@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from pmcursor.bench_runner import (
+from attestline.bench_runner import (
     BENCH_AGENTS,
     _parse_claude_events,
     _parse_codex_events,
@@ -23,8 +23,8 @@ from pmcursor.bench_runner import (
     fetch_agent_leaderboard,
     submit_agent_score,
 )
-from pmcursor.cli import main
-from pmcursor.models import AgentTranscript
+from attestline.cli import main
+from attestline.models import AgentTranscript
 
 CODEX_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
     [
@@ -32,19 +32,19 @@ CODEX_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
         '{"type":"turn.started"}',
         (
             '{"type":"item.completed","item":{"id":"i1","type":"mcp_tool_call",'
-            '"server":"pmcursor","tool":"pmcursor_index",'
+            '"server":"attestline","tool":"attestline_index",'
             '"arguments":{"repo_root":"/repo"},"result":null,"error":null,'
             '"status":"in_progress"}}'
         ),
         (
             '{"type":"item.completed","item":{"id":"i1","type":"mcp_tool_call",'
-            '"server":"pmcursor","tool":"pmcursor_index",'
+            '"server":"attestline","tool":"attestline_index",'
             '"arguments":{"repo_root":"/repo"},"result":{"content":[]},'
             '"error":null,"status":"completed"}}'
         ),
         (
             '{"type":"item.completed","item":{"id":"i2","type":"mcp_tool_call",'
-            '"server":"pmcursor","tool":"pmcursor_drift",'
+            '"server":"attestline","tool":"attestline_drift",'
             '"arguments":{"repo_root":"/repo","prd_markdown":"x"},'
             '"result":null,"error":"boom","status":"failed"}}'
         ),
@@ -60,7 +60,7 @@ CLAUDE_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
         '{"type":"system","subtype":"init"}',
         (
             '{"type":"assistant","message":{"content":['
-            '{"type":"tool_use","id":"tu1","name":"mcp__pmcursor__pmcursor_index",'
+            '{"type":"tool_use","id":"tu1","name":"mcp__attestline__attestline_index",'
             '"input":{"repo_root":"/repo"}},'
             '{"type":"tool_use","id":"tu2","name":"Bash","input":{"command":"ls"}}'
             "]}}"
@@ -73,7 +73,7 @@ CLAUDE_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
         ),
         (
             '{"type":"assistant","message":{"content":['
-            '{"type":"tool_use","id":"tu3","name":"mcp__pmcursor__pmcursor_drift",'
+            '{"type":"tool_use","id":"tu3","name":"mcp__attestline__attestline_drift",'
             '"input":{"repo_root":"/repo","prd_markdown":"x"}}'
             "]}}"
         ),
@@ -107,7 +107,7 @@ def test_build_task_prompt_includes_inputs() -> None:
     assert "/repo" in prompt
     assert "# Spec" in prompt
     assert "SPEC.md" in prompt
-    assert "pmcursor" in prompt
+    assert "attestline" in prompt
 
 
 def test_build_task_prompt_unknown_task() -> None:
@@ -118,7 +118,7 @@ def test_build_task_prompt_unknown_task() -> None:
 def test_parse_codex_events() -> None:
     t = _parse_codex_events(CODEX_STREAM, agent="Codex CLI", task_id="repo-index-report")
     # in_progress + completed for i1 dedupe to one call; i2 failed is an error
-    assert [c.tool for c in t.calls] == ["pmcursor_index", "pmcursor_drift"]
+    assert [c.tool for c in t.calls] == ["attestline_index", "attestline_drift"]
     assert t.calls[0].is_error is False
     assert t.calls[1].is_error is True
     assert t.calls[0].arguments == {"repo_root": "/repo"}
@@ -129,7 +129,7 @@ def test_parse_codex_events() -> None:
 def test_parse_claude_events() -> None:
     t = _parse_claude_events(CLAUDE_STREAM, agent="Claude Code", task_id="x")
     # non-MCP tool_use (Bash) is excluded
-    assert [c.tool for c in t.calls] == ["pmcursor_index", "pmcursor_drift"]
+    assert [c.tool for c in t.calls] == ["attestline_index", "attestline_drift"]
     assert t.calls[0].is_error is False
     assert t.calls[1].is_error is True
     assert t.final_answer == "done"
@@ -142,7 +142,7 @@ CURSOR_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
         '{"type":"system","subtype":"init"}',
         (
             '{"type":"assistant","message":{"content":['
-            '{"type":"tool_use","id":"cu1","name":"pmcursor_pmcursor_index",'
+            '{"type":"tool_use","id":"cu1","name":"attestline_attestline_index",'
             '"input":{"repo_root":"/repo"}},'
             '{"type":"tool_use","id":"cu2","name":"Shell","input":{"command":"ls"}}'
             "]}}"
@@ -155,7 +155,7 @@ CURSOR_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
         ),
         (
             '{"type":"assistant","message":{"content":['
-            '{"type":"tool_use","id":"cu3","name":"mcp_pmcursor_pmcursor_drift",'
+            '{"type":"tool_use","id":"cu3","name":"mcp_attestline_attestline_drift",'
             '"input":{"repo_root":"/repo"}}'
             "]}}"
         ),
@@ -173,12 +173,12 @@ GEMINI_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
     [
         '{"type":"init","timestamp":"2026-01-01T00:00:00Z"}',
         (
-            '{"type":"tool_use","tool_name":"pmcursor_pmcursor_index",'
+            '{"type":"tool_use","tool_name":"attestline_attestline_index",'
             '"parameters":{"repo_root":"/repo"}}'
         ),
         '{"type":"tool_result","status":"success","output":"ok"}',
         (
-            '{"type":"tool_use","tool_name":"pmcursor_pmcursor_drift",'
+            '{"type":"tool_use","tool_name":"attestline_attestline_drift",'
             '"parameters":{"repo_root":"/repo"}}'
         ),
         '{"type":"tool_result","status":"error","error":"boom"}',
@@ -190,8 +190,8 @@ GEMINI_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
 
 def test_parse_cursor_events() -> None:
     t = _parse_cursor_events(CURSOR_STREAM, agent="Cursor Agent", task_id="x")
-    # non-pmcursor tools (Shell) excluded; names normalized from agent prefixes
-    assert [c.tool for c in t.calls] == ["pmcursor_index", "pmcursor_drift"]
+    # non-attestline tools (Shell) excluded; names normalized from agent prefixes
+    assert [c.tool for c in t.calls] == ["attestline_index", "attestline_drift"]
     assert t.calls[0].is_error is False
     assert t.calls[1].is_error is True
     assert t.final_answer == "cursor done"
@@ -200,7 +200,7 @@ def test_parse_cursor_events() -> None:
 
 def test_parse_gemini_events() -> None:
     t = _parse_gemini_events(GEMINI_STREAM, agent="Gemini CLI", task_id="x")
-    assert [c.tool for c in t.calls] == ["pmcursor_index", "pmcursor_drift"]
+    assert [c.tool for c in t.calls] == ["attestline_index", "attestline_drift"]
     assert t.calls[0].is_error is False
     assert t.calls[1].is_error is True
     assert t.calls[0].arguments == {"repo_root": "/repo"}
@@ -226,7 +226,7 @@ def test_parse_events_ignores_garbage() -> None:
 
 def test_cli_bench_run_unknown_agent_on_path(monkeypatch: pytest.MonkeyPatch) -> None:
     # 'codex' may exist on this machine; force unavailability deterministically.
-    monkeypatch.setattr("pmcursor.cli.agent_available", lambda _a: False)
+    monkeypatch.setattr("attestline.cli.agent_available", lambda _a: False)
     code = main(
         [
             "bench-run",
@@ -259,7 +259,7 @@ def test_cli_bench_run_bad_repo_root() -> None:
 def test_cli_bench_run_unknown_task_fails_cleanly(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("pmcursor.cli.agent_available", lambda _a: True)
+    monkeypatch.setattr("attestline.cli.agent_available", lambda _a: True)
     code = main(
         [
             "bench-run",
@@ -296,7 +296,7 @@ def test_submit_agent_score_posts_and_parses(
 
     def fake_urlopen(req: urllib.request.Request, timeout: int = 0) -> io.BytesIO:
         captured["url"] = req.full_url
-        captured["token"] = req.get_header("X-pmcursor-token")
+        captured["token"] = req.get_header("X-attestline-token")
         data = req.data
         assert isinstance(data, bytes)
         captured["body"] = json.loads(data.decode())
@@ -382,7 +382,7 @@ def test_fetch_agent_leaderboard_gets_and_parses(
 
     def fake_urlopen(req: urllib.request.Request, timeout: int = 0) -> io.BytesIO:
         captured["url"] = req.full_url
-        captured["token"] = req.get_header("X-pmcursor-token")
+        captured["token"] = req.get_header("X-attestline-token")
         captured["method"] = req.get_method()
         return io.BytesIO(
             json.dumps(
@@ -435,7 +435,7 @@ def test_bench_leaderboard_cli_requires_token(
 ) -> None:
     rc = main(["bench-leaderboard", "--api-token", ""])
     assert rc == 2
-    assert "PMCURSOR_API_TOKEN" in capsys.readouterr().err
+    assert "ATTESTLINE_API_TOKEN" in capsys.readouterr().err
 
 
 def test_bench_run_runs_requires_all_tasks(
@@ -443,7 +443,7 @@ def test_bench_run_runs_requires_all_tasks(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    import pmcursor.cli as cli_mod
+    import attestline.cli as cli_mod
 
     monkeypatch.setattr(cli_mod, "agent_available", lambda _a: True)
     rc = main(
@@ -468,7 +468,7 @@ def test_bench_run_runs_must_be_positive(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    import pmcursor.cli as cli_mod
+    import attestline.cli as cli_mod
 
     monkeypatch.setattr(cli_mod, "agent_available", lambda _a: True)
     rc = main(

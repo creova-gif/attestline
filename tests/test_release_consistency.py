@@ -78,9 +78,7 @@ def test_changelog_structure() -> None:
         f"First CHANGELOG section must be [Unreleased], got [{headings[0]}]"
     )
     versions = headings[1:]
-    assert len(versions) == len(set(versions)), (
-        f"Duplicate CHANGELOG version sections: {versions}"
-    )
+    assert len(versions) == len(set(versions)), f"Duplicate CHANGELOG version sections: {versions}"
     for version in versions:
         assert re.fullmatch(r"\d+\.\d+\.\d+", version), (
             f"CHANGELOG section [{version}] is not a semver heading"

@@ -6,8 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.mcp_server import RepoIndexCache
-from pmcursor.tenancy import OrgRegistry
+from attestline.mcp_server import RepoIndexCache
+from attestline.tenancy import OrgRegistry
 
 
 def _client(
@@ -39,9 +39,7 @@ def _repo(path: Path) -> Path:
 
 def test_disconnect_requires_auth(tmp_path: Path) -> None:
     client, _registry = _client(tmp_path, api_token="sekret")
-    missing = client.post(
-        "/v1/orgs/acme/roots/remove", json={"root": str(tmp_path / "ws")}
-    )
+    missing = client.post("/v1/orgs/acme/roots/remove", json={"root": str(tmp_path / "ws")})
     assert missing.status_code == 401
 
 
@@ -118,9 +116,7 @@ def test_disconnect_purges_cached_index(tmp_path: Path) -> None:
     headers = {"Authorization": f"Bearer {admin_key}"}
     repo = _repo(tmp_path / "ws" / "backend")
 
-    indexed = client.post(
-        "/v1/index", json={"repo_root": str(repo)}, headers=headers
-    )
+    indexed = client.post("/v1/index", json={"repo_root": str(repo)}, headers=headers)
     assert indexed.status_code == 200
     assert cache.size == 1
 
@@ -134,9 +130,7 @@ def test_disconnect_purges_cached_index(tmp_path: Path) -> None:
 
     # Re-adding the root re-indexes rather than serving a stale map.
     registry.set_workspace_roots("acme", [str(tmp_path / "ws")])
-    again = client.post(
-        "/v1/index", json={"repo_root": str(repo)}, headers=headers
-    )
+    again = client.post("/v1/index", json={"repo_root": str(repo)}, headers=headers)
     assert again.status_code == 200
     assert cache.misses >= 2
 

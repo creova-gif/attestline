@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-ACTION_YML = REPO_ROOT / ".github" / "actions" / "pmcursor-drift" / "action.yml"
+ACTION_YML = REPO_ROOT / ".github" / "actions" / "attestline-drift" / "action.yml"
 
 
 def _read_action_yml() -> str:
@@ -15,7 +15,7 @@ def _read_action_yml() -> str:
 def test_action_yaml_metadata_and_inputs() -> None:
     content = _read_action_yml()
 
-    assert re.search(r'^name:\s*"PMCursor Spec Drift Check"', content, re.MULTILINE)
+    assert re.search(r'^name:\s*"Attestline Spec Drift Check"', content, re.MULTILINE)
     assert re.search(r"^description:\s*\S+", content, re.MULTILINE)
 
     for input_name in (
@@ -26,9 +26,9 @@ def test_action_yaml_metadata_and_inputs() -> None:
         "step-summary",
         "checklist",
     ):
-        assert re.search(
-            rf"^  {re.escape(input_name)}:\s*$", content, re.MULTILINE
-        ), f"Missing input {input_name}"
+        assert re.search(rf"^  {re.escape(input_name)}:\s*$", content, re.MULTILINE), (
+            f"Missing input {input_name}"
+        )
 
     assert re.search(r'default:\s*"true"', content)
     assert re.search(r'default:\s*"false"', content)
@@ -49,7 +49,7 @@ def test_action_yaml_outputs_and_drift_step() -> None:
     assert "--fail-on-drift" in content
     assert "GITHUB_STEP_SUMMARY" in content
     assert "GITHUB_OUTPUT" in content
-    assert 'pmcursor checklist --repo "$INPUT_REPO" --prd "$INPUT_PRD"' in content
+    assert 'attestline checklist --repo "$INPUT_REPO" --prd "$INPUT_PRD"' in content
 
     run_blocks = re.split(r"^\s+run:\s*\|?\s*$", content, flags=re.MULTILINE)[1:]
     for block in run_blocks:

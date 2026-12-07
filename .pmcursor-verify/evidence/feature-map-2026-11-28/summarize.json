@@ -1,0 +1,11 @@
+{
+  "prd_path": "PROJECT_SPEC.md",
+  "method": "deterministic",
+  "ship_recommendation": "ship",
+  "headline": "Spec is aligned — PROJECT_SPEC.md scores 76/100",
+  "narrative_markdown": "## Spec is aligned — PROJECT_SPEC.md scores 76/100\n\n- **Status:** `DONE`\n- **Findings:** 0 (0 fabricated citations of 0 checked)\n- **Spec contracts matched:** 0/0\n\nNo drift findings — the spec matches the indexed contracts.",
+  "top_risks": [],
+  "suggested_spec_edits": [],
+  "drift_status": "DONE",
+  "alignment_score": 76
+}

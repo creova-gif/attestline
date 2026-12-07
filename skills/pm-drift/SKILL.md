@@ -11,15 +11,15 @@ Checks a PRD or spec against the repository's AST contracts to catch schema mism
 
 1. Run the CLI drift audit in Markdown or JSON mode:
    ```bash
-   python3 -m pmcursor.cli drift --prd <path-to-prd.md> --repo . --md
+   python3 -m attestline.cli drift --prd <path-to-prd.md> --repo . --md
    ```
    For CI pipelines that fail on drift:
    ```bash
-   python3 -m pmcursor.cli drift --prd <path-to-prd.md> --repo . --json --fail-on-drift
+   python3 -m attestline.cli drift --prd <path-to-prd.md> --repo . --json --fail-on-drift
    ```
-   To audit Linear or Jira ticket specs against the `RepoMap` alongside PRD drift checks, run `pmcursor ticket-sync`:
+   To audit Linear or Jira ticket specs against the `RepoMap` alongside PRD drift checks, run `attestline ticket-sync`:
    ```bash
-   python3 -m pmcursor.cli ticket-sync --id <TICKET-ID> --title "<Title>" --body-file <ticket.md> --repo .
+   python3 -m attestline.cli ticket-sync --id <TICKET-ID> --title "<Title>" --body-file <ticket.md> --repo .
    ```
 
 2. Review findings by category:

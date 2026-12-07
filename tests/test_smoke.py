@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from api import compute_pr_impact, handle_github_webhook, verify_github_signature
-from pmcursor import (
+from attestline import (
     check_spec_drift,
     fix_prd_markdown,
     format_drift_report_markdown,
@@ -18,7 +18,7 @@ from pmcursor import (
     run_semantic_eval_benchmark,
     validate_plugin_manifests,
 )
-from pmcursor.cli import main
+from attestline.cli import main
 from web.canvas import render_split_pane_canvas
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -31,14 +31,14 @@ def test_healthcheck() -> None:
 def test_plugin_manifests_are_valid() -> None:
     result = validate_plugin_manifests(REPO_ROOT)
     assert result.valid is True, f"Plugin validation errors: {result.errors}"
-    assert result.plugin_name == "pmcursor"
+    assert result.plugin_name == "attestline"
     assert result.version == "0.5.1"
     assert "skills/pm-office-hours/SKILL.md" in result.checked_components
     assert "skills/pm-spec/SKILL.md" in result.checked_components
     assert "skills/pm-drift/SKILL.md" in result.checked_components
     assert "skills/pm-ship-readiness/SKILL.md" in result.checked_components
     assert "agents/spec-drift-auditor.md" in result.checked_components
-    assert "rules/pmcursor-citations.mdc" in result.checked_components
+    assert "rules/attestline-citations.mdc" in result.checked_components
 
 
 def test_eval_benchmark_exceeds_acceptance_thresholds() -> None:
@@ -150,9 +150,7 @@ def test_multistack_zod_sql_openapi_and_telemetry(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     (route_dir / "route.ts").write_text(
-        "export async function GET() {\n"
-        "  return Response.json({ ok: true });\n"
-        "}\n",
+        "export async function GET() {\n  return Response.json({ ok: true });\n}\n",
         encoding="utf-8",
     )
     (db_dir / "schema.sql").write_text(
@@ -241,17 +239,11 @@ def test_fix_prd_self_healing_and_idempotency(tmp_path: Path) -> None:
     app_dir = tmp_path / "app"
     app_dir.mkdir(parents=True)
     (app_dir / "models.py").write_text(
-        "from pydantic import BaseModel\n\n"
-        "class Plan(BaseModel):\n"
-        "    price_cents: int\n",
+        "from pydantic import BaseModel\n\nclass Plan(BaseModel):\n    price_cents: int\n",
         encoding="utf-8",
     )
     prd_file = tmp_path / "PRD.md"
-    original_prd = (
-        "# Plan PRD\n"
-        "Model at `app/models.py:99`.\n"
-        "- `Plan.price_cents: float`\n"
-    )
+    original_prd = "# Plan PRD\nModel at `app/models.py:99`.\n- `Plan.price_cents: float`\n"
     prd_file.write_text(original_prd, encoding="utf-8")
 
     rc_dry = main(["fix-prd", "--prd", str(prd_file), "--repo", str(tmp_path), "--dry-run"])
@@ -393,9 +385,7 @@ def test_cli_commands(tmp_path: Path) -> None:
     assert rc_plugin == 0
 
     out_file = tmp_path / "repo_map.json"
-    rc_index = main(
-        ["index", "--repo", str(REPO_ROOT), "--output", str(out_file), "--json"]
-    )
+    rc_index = main(["index", "--repo", str(REPO_ROOT), "--output", str(out_file), "--json"])
     assert rc_index == 0
     loaded = json.loads(out_file.read_text(encoding="utf-8"))
     assert len(loaded["models"]) >= 8

@@ -1,4 +1,4 @@
-# PMCursor — Current-State Audit (CREOVA Directive, Phase 0)
+# Attestline — Current-State Audit (CREOVA Directive, Phase 0)
 
 **Date:** 2026-12-01 · **Base:** `d30050e` (main, v0.4.0 + 6 commits) · **Method:** code-verified inventory, not doc claims. Every row cites shipped code or names the absence.
 
@@ -6,13 +6,13 @@
 
 | Layer | Evidence | Maturity |
 |---|---|---|
-| Contract indexer | `src/pmcursor/indexer.py` — AST/regex extractors for Pydantic, Zod, Next.js routes, OpenAPI, SQL DDL, ADRs, telemetry events; 2MB cap, path-safe | Production |
-| Drift verification | `src/pmcursor/drift.py` — citation `file:line` verification, `fix-prd` self-healing, 0-fabricated-citation eval | Production |
+| Contract indexer | `src/attestline/indexer.py` — AST/regex extractors for Pydantic, Zod, Next.js routes, OpenAPI, SQL DDL, ADRs, telemetry events; 2MB cap, path-safe | Production |
+| Drift verification | `src/attestline/drift.py` — citation `file:line` verification, `fix-prd` self-healing, 0-fabricated-citation eval | Production |
 | Semantic audit | `semantic_drift.py` + `embeddings.py` — normative-claim extraction, LLM judge, IDF+cosine hybrid evidence retrieval, offline mode | Production |
 | Delivery gates | GitHub App PR automation (`github_pr_automation.py`), check runs, merge queue, `pr-impact`, flags/telemetry/summary audits | Production |
 | Release intelligence | `release_notes.py`, readiness scoring, scope coverage, `PublishView`/`ReadinessView`/`ReleaseNotesView` | Engine prod, UI partial |
 | Multi-tenancy | `tenancy.py`/`sqlite`/`pg_tenancy.py` — file→sqlite→postgres `OrgStore`, `pmk_` keys + roles, `pms_` SSO, roots, usage metering + quota (M40) | Production |
-| Security | audit log (`PMCURSOR_AUDIT_LOG`), request-id correlation, HMAC webhooks, SSO member directory | Production |
+| Security | audit log (`ATTESTLINE_AUDIT_LOG`), request-id correlation, HMAC webhooks, SSO member directory | Production |
 | UI | Next.js 16 app — 13 views (Workspace/Verify/Release/Admin/Account IA), token-adopted dark theme | ~13 of 53 designed screens |
 | Distribution | CLI (`pip`), MCP server, GitHub Action, dual plugin manifests, v0.4.0 wheel | Production |
 
@@ -44,7 +44,7 @@
 2. **~13/53 designed screens shipped.** Biggest designed-but-absent: Living PRD depth (REQ pills, evidence inspector), onboarding funnel, evidence inspector, marketing site.
 3. **No multiplayer/collab** (comments, presence, shared sessions) — entirely greenfield.
 4. **No billing/subscription** — metering+quota enforcement shipped (M40), plans/Stripe are a business decision.
-5. **Naming risk unresolved** — `pmcursor.com` (FathomKey PII) + Cursor adjacency documented in `PMCURSOR_NAMING_RESEARCH.md`; never resolved.
+5. **Naming risk unresolved** — `attestline.com` (FathomKey PII) + Cursor adjacency documented in `ATTESTLINE_NAMING_RESEARCH.md`; never resolved.
 6. **Marketing site: 11 designed artboards, 0 shipped.**
 
 ## 4. What NOT to rebuild

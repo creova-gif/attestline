@@ -6,7 +6,7 @@ Two tiers:
   backend resolution, DSN resolution, credential redaction, and the
   missing-``psycopg`` error path.
 - Integration tests run against a real PostgreSQL when
-  ``PMCURSOR_TEST_PG_DSN`` is set (CI provides a service container). They
+  ``ATTESTLINE_TEST_PG_DSN`` is set (CI provides a service container). They
   drive the full ``OrgStore`` surface plus ``migrate_registry``.
 """
 
@@ -20,9 +20,9 @@ from typing import Any, Self
 
 import pytest
 
-import pmcursor.pg_tenancy as pg_mod
-from pmcursor.pg_tenancy import PostgresOrgStore, _redact_dsn
-from pmcursor.tenancy import (
+import attestline.pg_tenancy as pg_mod
+from attestline.pg_tenancy import PostgresOrgStore, _redact_dsn
+from attestline.tenancy import (
     OrgRegistry,
     OrgRegistryError,
     SQLiteOrgRegistry,
@@ -31,7 +31,7 @@ from pmcursor.tenancy import (
     org_registry_for_path,
 )
 
-TEST_DSN_ENV = "PMCURSOR_TEST_PG_DSN"
+TEST_DSN_ENV = "ATTESTLINE_TEST_PG_DSN"
 
 
 class _FakeCursor:
@@ -109,20 +109,16 @@ def pg_store() -> Iterator[PostgresOrgStore]:
 
 
 def test_redact_dsn_uri_and_keyword_forms() -> None:
-    assert _redact_dsn("postgresql://u:secret@h:5432/db") == (
-        "postgresql://u:***@h:5432/db"
-    )
+    assert _redact_dsn("postgresql://u:secret@h:5432/db") == ("postgresql://u:***@h:5432/db")
     assert _redact_dsn("postgresql://u@h/db") == "postgresql://u@h/db"
-    assert _redact_dsn("host=h password=secret dbname=d") == (
-        "host=h password=*** dbname=d"
-    )
+    assert _redact_dsn("host=h password=secret dbname=d") == ("host=h password=*** dbname=d")
     assert _redact_dsn("host=h dbname=d") == "host=h dbname=d"
     assert _redact_dsn("postgresql://u@h/db?password=s&sslmode=require") == (
         "postgresql://u@h/db?password=***&sslmode=require"
     )
-    assert _redact_dsn(
-        "postgresql://u:p@h/db?password=s2"
-    ) == "postgresql://u:***@h/db?password=***"
+    assert (
+        _redact_dsn("postgresql://u:p@h/db?password=s2") == "postgresql://u:***@h/db?password=***"
+    )
 
 
 def test_postgres_backend_selected(fake_pg: _FakeConn) -> None:
@@ -140,28 +136,26 @@ def test_postgres_missing_dsn_error(fake_pg: _FakeConn) -> None:
 
 def test_postgres_requires_psycopg(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pg_mod, "psycopg", None)
-    with pytest.raises(OrgRegistryError, match=r"pmcursor\[postgres\]"):
+    with pytest.raises(OrgRegistryError, match=r"attestline\[postgres\]"):
         PostgresOrgStore("postgresql://u@h/db")
 
 
 def test_default_org_registry_postgres_dsn_env(fake_pg: _FakeConn) -> None:
     env = {
-        "PMCURSOR_ORG_BACKEND": "postgres",
-        "PMCURSOR_PG_DSN": "postgresql://u@h/db",
+        "ATTESTLINE_ORG_BACKEND": "postgres",
+        "ATTESTLINE_PG_DSN": "postgresql://u@h/db",
     }
     registry = default_org_registry(env)
     assert isinstance(registry, PostgresOrgStore)
     registry.close()
 
 
-def test_pg_dsn_ignored_for_file_backend(
-    fake_pg: _FakeConn, tmp_path: Path
-) -> None:
+def test_pg_dsn_ignored_for_file_backend(fake_pg: _FakeConn, tmp_path: Path) -> None:
     store = tmp_path / "orgs.json"
     env = {
-        "PMCURSOR_ORG_BACKEND": "file",
-        "PMCURSOR_ORG_STORE": str(store),
-        "PMCURSOR_PG_DSN": "postgresql://u@h/db",
+        "ATTESTLINE_ORG_BACKEND": "file",
+        "ATTESTLINE_ORG_STORE": str(store),
+        "ATTESTLINE_PG_DSN": "postgresql://u@h/db",
     }
     registry = default_org_registry(env)
     assert isinstance(registry, OrgRegistry)
@@ -170,10 +164,7 @@ def test_pg_dsn_ignored_for_file_backend(
 
 
 def test_pg_dsn_alone_does_not_enable_registry() -> None:
-    assert (
-        default_org_registry({"PMCURSOR_PG_DSN": "postgresql://u@h/db"})
-        is None
-    )
+    assert default_org_registry({"ATTESTLINE_PG_DSN": "postgresql://u@h/db"}) is None
 
 
 def test_unknown_backend_lists_postgres(tmp_path: Path) -> None:
@@ -181,7 +172,7 @@ def test_unknown_backend_lists_postgres(tmp_path: Path) -> None:
         org_registry_for_path(tmp_path / "x", "banana")
 
 
-# --- Real-Postgres integration (skipped without PMCURSOR_TEST_PG_DSN) ---
+# --- Real-Postgres integration (skipped without ATTESTLINE_TEST_PG_DSN) ---
 
 
 def test_pg_create_resolve_revoke(pg_store: PostgresOrgStore) -> None:
@@ -204,9 +195,7 @@ def test_pg_duplicate_org_rejected(pg_store: PostgresOrgStore) -> None:
         pg_store.create_org("acme")
 
 
-def test_pg_workspace_roots_atomic_swap(
-    pg_store: PostgresOrgStore, tmp_path: Path
-) -> None:
+def test_pg_workspace_roots_atomic_swap(pg_store: PostgresOrgStore, tmp_path: Path) -> None:
     pg_store.create_org("acme")
     a = tmp_path / "a"
     b = tmp_path / "b"
@@ -266,9 +255,7 @@ def test_pg_store_path_redacts_password(pg_store: PostgresOrgStore) -> None:
     assert "secret" not in display
 
 
-def test_pg_import_and_migrate(
-    pg_store: PostgresOrgStore, tmp_path: Path
-) -> None:
+def test_pg_import_and_migrate(pg_store: PostgresOrgStore, tmp_path: Path) -> None:
     source = SQLiteOrgRegistry(tmp_path / "src.db")
     org, plaintext = source.create_org("acme")
     source.add_workspace_root("acme", str(tmp_path))

@@ -7,7 +7,7 @@
 ADR-007 deferred "per-tenant workspace scoping" as an accounts-layer concern, leaving a real isolation hole: any authenticated org key could reach *any* repository under the deployment's `allowed_workspace_root` — org A could index org B's repos when co-located on the same workspace. M23/M24 scoped *identity*, *rate limits*, and *caches* to the org, but repo access was still deployment-global for all callers.
 
 ## Decision
-`Org.workspace_roots` is a list of absolute repo-root paths the org may reach, administered out-of-band by the deployment admin (`pmcursor orgs add-root|remove-root`, persisted in the org store, audit-logged as `org_roots_updated`).
+`Org.workspace_roots` is a list of absolute repo-root paths the org may reach, administered out-of-band by the deployment admin (`attestline orgs add-root|remove-root`, persisted in the org store, audit-logged as `org_roots_updated`).
 
 `_resolve_allowed_repo_root` now takes the bound `org_id` + registry: for org-key-authenticated requests the resolved repo path must be relative to **both** an org-registered root (deny → 403 `repo_root_denied` audit event) **and** the deployment's global `allowed_workspace_root` when configured (org roots can only narrow, never widen, the deployment sandbox).
 
@@ -24,6 +24,6 @@ Applied to every repo-touching endpoint: `/v1/index`, `/v1/drift/audit`, `/v1/su
 
 ## Consequences and failure modes
 - **Back-compat tightening:** org keys created before this change have `workspace_roots: []` and lose repo access until an admin registers roots — deliberate; documented in CHANGELOG.
-- `pmcursor orgs list` now shows each org's root count; `add-root` stores paths resolved (no symlink/relative ambiguity at check time).
+- `attestline orgs list` now shows each org's root count; `add-root` stores paths resolved (no symlink/relative ambiguity at check time).
 - A root registered then removed restores denial immediately (registry writes are atomic; in-memory state shared).
 - Org roots do not need to exist on disk at registration — resolution happens per request; a removed/moved root simply denies.

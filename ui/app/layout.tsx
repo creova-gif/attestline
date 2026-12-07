@@ -14,7 +14,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PMCursor",
+  title: "Attestline",
   description:
     "Living PRD versus repository contracts — the drift verification workspace.",
 };

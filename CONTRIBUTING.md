@@ -1,6 +1,6 @@
-# Contributing to PMCursor
+# Contributing to Attestline
 
-Thank you for contributing to PMCursor! Please follow the setup and quality guidelines below before opening a pull request.
+Thank you for contributing to Attestline! Please follow the setup and quality guidelines below before opening a pull request.
 
 ## Prerequisites
 
@@ -9,11 +9,11 @@ Thank you for contributing to PMCursor! Please follow the setup and quality guid
 
 ## Local Development Setup
 
-Clone the repository and install PMCursor in editable mode with the optional server dependencies:
+Clone the repository and install Attestline in editable mode with the optional server dependencies:
 
 ```bash
-git clone https://github.com/creova-gif/pmcursor.git
-cd pmcursor
+git clone https://github.com/creova-gif/attestline.git
+cd attestline
 pip install -e '.[server]'
 ```
 
@@ -43,11 +43,11 @@ Every pull request must pass all of the following checks locally before review:
    ```
 4. **Plugin manifest & component validation:**
    ```bash
-   PYTHONPATH=src python3 -m pmcursor.cli validate-plugin --repo .
+   PYTHONPATH=src python3 -m attestline.cli validate-plugin --repo .
    ```
 5. **Evaluation benchmark:**
    ```bash
-   PYTHONPATH=src python3 -m pmcursor.cli eval --json
+   PYTHONPATH=src python3 -m attestline.cli eval --json
    ```
 
 ## Architecture Decision Records (ADRs)
@@ -67,4 +67,4 @@ Record every non-trivial design choice in `docs/adr/` using [docs/adr/000-templa
 
 Releases are tag-driven: pushing `v*` runs `release.yml`, which lints, type-checks, tests, builds `dist/`, verifies it with `twine check`, and attaches artifacts to a GitHub Release.
 
-**PyPI publishing** is enabled (`PYPI_PUBLISH_ENABLED=true`). One manual step remains before the first publish: on [pypi.org](https://pypi.org) → Account → Publishing, add a **pending trusted publisher** for `pmcursor` — repository `creova-gif/pmcursor`, workflow `release.yml`, environment `pypi`. Pending publishers work before the project exists; the first tag's OIDC upload creates it. No API token is stored — publishing uses OIDC trusted publishing (`id-token: write`). Optionally add reviewers/protection rules to the auto-created `pypi` environment (Settings → Environments).
+**PyPI publishing** is enabled (`PYPI_PUBLISH_ENABLED=true`). One manual step remains before the first publish: on [pypi.org](https://pypi.org) → Account → Publishing, add a **pending trusted publisher** for `attestline` — repository `creova-gif/attestline`, workflow `release.yml`, environment `pypi`. Pending publishers work before the project exists; the first tag's OIDC upload creates it. No API token is stored — publishing uses OIDC trusted publishing (`id-token: write`). Optionally add reviewers/protection rules to the auto-created `pypi` environment (Settings → Environments).

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from pmcursor.cli import main
+from attestline.cli import main
 
 
 def _prd(tmp_path: Path) -> Path:
@@ -68,9 +68,7 @@ def test_release_notes_rejects_flag_like_base_ref(tmp_path: Path) -> None:
 def test_commands_reject_missing_prd(
     command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    rc = main(
-        [command, "--prd", str(tmp_path / "nope.md"), "--repo", str(tmp_path)]
-    )
+    rc = main([command, "--prd", str(tmp_path / "nope.md"), "--repo", str(tmp_path)])
     assert rc == 2
     assert "not found" in capsys.readouterr().err
 

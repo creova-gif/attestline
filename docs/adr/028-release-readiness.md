@@ -13,7 +13,7 @@ moat is precisely that evidence state is *verifiable*, not asserted.
 
 ## Decision
 
-`src/pmcursor/readiness.py` computes a `ReadinessReport` on read:
+`src/attestline/readiness.py` computes a `ReadinessReport` on read:
 
 - **Scope** — `artifact`-kind links on the scoping artifact that resolve
   to `requirement` artifacts in the same org. Missing or non-requirement
@@ -30,7 +30,7 @@ moat is precisely that evidence state is *verifiable*, not asserted.
   along; evidence strength and declared priority stay separate axes.
 
 Surfaces: `GET /v1/artifacts/{id}/readiness?repo_root=` (org-scoped,
-workspace-root boundary) and `pmcursor artifacts readiness`. `repo_root`
+workspace-root boundary) and `attestline artifacts readiness`. `repo_root`
 is optional but recommended — without it contract/telemetry freshness
 reports `unknown`, which conservatively counts toward `at_risk` rather
 than silently assuming the stamp still holds.

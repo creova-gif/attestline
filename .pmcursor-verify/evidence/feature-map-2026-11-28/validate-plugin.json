@@ -1,0 +1,14 @@
+{
+  "valid": true,
+  "plugin_name": "pmcursor",
+  "version": "0.2.0",
+  "errors": [],
+  "checked_components": [
+    "skills/pm-drift/SKILL.md",
+    "skills/pm-office-hours/SKILL.md",
+    "skills/pm-ship-readiness/SKILL.md",
+    "skills/pm-spec/SKILL.md",
+    "agents/spec-drift-auditor.md",
+    "rules/pmcursor-citations.mdc"
+  ]
+}

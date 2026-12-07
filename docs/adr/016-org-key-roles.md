@@ -19,7 +19,7 @@ so every pre-existing store (JSON file and SQLite) loads unmodified.
   so a new org is self-administrable from its first credential.
 - **Issuance:** `issue_key(org_id, label, role)` accepts a role; the API
   request model `OrgKeyIssueRequest` exposes it, and the CLI gains
-  `pmcursor orgs issue-key --role {admin,member}`.
+  `attestline orgs issue-key --role {admin,member}`.
 - **Gating:** `_require_org_admin(org_id)` authorizes a caller when it is the
   deployment-admin token **or** an org key with `role=admin` bound to that
   `org_id`. `POST /v1/orgs/{id}/keys` and `POST .../keys/{key_id}/revoke`
@@ -55,6 +55,6 @@ so every pre-existing store (JSON file and SQLite) loads unmodified.
   weakening the boundary.
 - Pre-role SQLite rows read back as `member` — previously all org keys were
   read-only-equivalent, so this preserves the effective access level.
-- The `pmcursor.audit` lifecycle events (`org_key_issued`, `org_key_revoked`,
+- The `attestline.audit` lifecycle events (`org_key_issued`, `org_key_revoked`,
   `org_roots_updated`) now record which actor performed them via the existing
   `org_id`/`request_id` attribution — no new audit surface needed.

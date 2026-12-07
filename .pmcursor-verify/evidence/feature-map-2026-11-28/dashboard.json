@@ -1,0 +1,12 @@
+{
+  "repo_root": "/Users/justinmafie/Documents/antigravity/pmcursor",
+  "models_count": 56,
+  "routes_count": 21,
+  "telemetry_count": 0,
+  "adrs_count": 5,
+  "feature_flags_count": 19,
+  "alignment_score": 76,
+  "scope_coverage_percent": 1.2,
+  "p0_checklist_items": 0,
+  "status": "DONE"
+}

@@ -1,6 +1,6 @@
-# PMCursor UI
+# Attestline UI
 
-Interactive split-pane workspace for PMCursor — a Next.js app that replaces the
+Interactive split-pane workspace for Attestline — a Next.js app that replaces the
 static `web/canvas.py` HTML render with a live client over the FastAPI backend.
 
 ## Layout
@@ -13,10 +13,10 @@ static `web/canvas.py` HTML render with a live client over the FastAPI backend.
 
 ## Running
 
-1. Start the API (requires `pmcursor[server]`):
+1. Start the API (requires `attestline[server]`):
 
    ```bash
-   PYTHONPATH=src pmcursor serve --port 8000
+   PYTHONPATH=src attestline serve --port 8000
    ```
 
 2. Start the UI:
@@ -24,7 +24,7 @@ static `web/canvas.py` HTML render with a live client over the FastAPI backend.
    ```bash
    cd ui
    npm install
-   PMCURSOR_API_URL=http://localhost:8000 npm run dev
+   ATTESTLINE_API_URL=http://localhost:8000 npm run dev
    ```
 
 3. Open http://localhost:3000, set the repo root and PRD path, paste or edit
@@ -34,9 +34,9 @@ static `web/canvas.py` HTML render with a live client over the FastAPI backend.
 
 | Env var               | Default                 | Purpose                                   |
 | --------------------- | ----------------------- | ----------------------------------------- |
-| `PMCURSOR_API_URL`    | `http://localhost:8000` | Base URL of `pmcursor serve`              |
-| `PMCURSOR_API_TOKEN`  | —                       | Bearer token injected by the proxy route  |
+| `ATTESTLINE_API_URL`    | `http://localhost:8000` | Base URL of `attestline serve`              |
+| `ATTESTLINE_API_TOKEN`  | —                       | Bearer token injected by the proxy route  |
 
-The browser never talks to the Python API directly: `app/api/pmcursor/[...path]`
-proxies `/api/pmcursor/<endpoint>` → `${PMCURSOR_API_URL}/v1/<endpoint>`,
-injecting `PMCURSOR_API_TOKEN` server-side so no CORS setup is required.
+The browser never talks to the Python API directly: `app/api/attestline/[...path]`
+proxies `/api/attestline/<endpoint>` → `${ATTESTLINE_API_URL}/v1/<endpoint>`,
+injecting `ATTESTLINE_API_TOKEN` server-side so no CORS setup is required.

@@ -340,7 +340,7 @@ export default function RepoIndexView({
               Indexing is synchronous — there is no live log or ETA. The index
               stores contract signatures and file:line citations, not file
               contents; re-run to pick up changes. CLI equivalent:{" "}
-              <span className="mono">pmcursor index --repo {repoRoot}</span>.
+              <span className="mono">attestline index --repo {repoRoot}</span>.
             </p>
           </>
         ) : null}

@@ -1,0 +1,135 @@
+[
+  {
+    "flag_key": "checkout-v2",
+    "provider": "launchdarkly",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 19
+  },
+  {
+    "flag_key": "ai_search_gate",
+    "provider": "statsig",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 20
+  },
+  {
+    "flag_key": "billing.proration",
+    "provider": "unleash",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 21
+  },
+  {
+    "flag_key": "legacy_banner",
+    "provider": "generic",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 22
+  },
+  {
+    "flag_key": "new-onboarding",
+    "provider": "statsig",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 33
+  },
+  {
+    "flag_key": "dark-mode-ui",
+    "provider": "unleash",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 34
+  },
+  {
+    "flag_key": "beta_exports",
+    "provider": "generic",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 35
+  },
+  {
+    "flag_key": "ld-ts-flag",
+    "provider": "launchdarkly",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 36
+  },
+  {
+    "flag_key": "should-be-ignored",
+    "provider": "unleash",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 46
+  },
+  {
+    "flag_key": "too_big",
+    "provider": "generic",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 68
+  },
+  {
+    "flag_key": "just_right",
+    "provider": "generic",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 71
+  },
+  {
+    "flag_key": "checkout-v2",
+    "provider": "launchdarkly",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 81
+  },
+  {
+    "flag_key": "secret_experiment",
+    "provider": "unleash",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 83
+  },
+  {
+    "flag_key": "token_mentioned_flag",
+    "provider": "statsig",
+    "default_value": null,
+    "file_path": "tests/test_feature_flags.py",
+    "line": 85
+  },
+  {
+    "flag_key": "new_checkout",
+    "provider": "launchdarkly",
+    "default_value": null,
+    "file_path": "tests/test_federation.py",
+    "line": 127
+  },
+  {
+    "flag_key": "checkout-v2",
+    "provider": "launchdarkly",
+    "default_value": null,
+    "file_path": "tests/test_flags_federation_api.py",
+    "line": 16
+  },
+  {
+    "flag_key": "legacy-flow",
+    "provider": "unleash",
+    "default_value": null,
+    "file_path": "tests/test_flags_federation_api.py",
+    "line": 18
+  },
+  {
+    "flag_key": "new-checkout",
+    "provider": "launchdarkly",
+    "default_value": null,
+    "file_path": "tests/test_m13_m16_api_cli.py",
+    "line": 37
+  },
+  {
+    "flag_key": "enable_widget_v2",
+    "provider": "unleash",
+    "default_value": null,
+    "file_path": "tests/test_mcp_server.py",
+    "line": 395
+  }
+]

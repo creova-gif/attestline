@@ -4,10 +4,10 @@
 - **Owner:** Justin Mafie
 
 ## Context
-ADR-004 shipped the pull_request automation loop, but three gaps remained: merge-queue repos never got audits (`merge_group` events were unhandled and fell through to payload validation), clicking "Re-run" on a failed pmcursor check did nothing (the app wasn't subscribed to `check_run`), and a failing check run carried diagnostics only inside the Checks tab — contributors scanning the PR conversation saw a red X with no explanation.
+ADR-004 shipped the pull_request automation loop, but three gaps remained: merge-queue repos never got audits (`merge_group` events were unhandled and fell through to payload validation), clicking "Re-run" on a failed attestline check did nothing (the app wasn't subscribed to `check_run`), and a failing check run carried diagnostics only inside the Checks tab — contributors scanning the PR conversation saw a red X with no explanation.
 
 ## Decision
-Extend `src/pmcursor/github_pr_automation.py` into a shared `_run_pipeline` keyed on an explicit change context (repo, base/head sha, PR number, installation) with three event adapters:
+Extend `src/attestline/github_pr_automation.py` into a shared `_run_pipeline` keyed on an explicit change context (repo, base/head sha, PR number, installation) with three event adapters:
 
 1. `process_pull_request_event` — unchanged behavior; parses the pull_request payload.
 2. `process_merge_group_event` — handles `merge_group` `checks_requested`; the queue's `head_ref` (`refs/heads/gh-readonly-queue/<base>/pr-N-<sha>`) is parsed for the PR number so failure comments still land on the right PR.
@@ -15,7 +15,7 @@ Extend `src/pmcursor/github_pr_automation.py` into a shared `_run_pipeline` keye
 
 `run_pull_request_automation` dispatches on the payload's event key. The webhook handler treats any payload carrying `pull_request`/`merge_group`/`check_run` as an automation event, queues it only for eligible actions (`PR_AUTOMATION_ACTIONS`, `checks_requested`, `rerequested` with name match), and acks the rest.
 
-On `failure` conclusions with a resolved PR number, the pipeline upserts a `<!-- pmcursor-drift -->` marker comment (`issues` API: list → PATCH existing or POST new) containing the impact markdown and rendered findings — subsequent pushes update the same comment instead of spamming. `create_app(pr_failure_comments=...)` / `PMCURSOR_GITHUB_APP_PR_COMMENTS=0` disables it.
+On `failure` conclusions with a resolved PR number, the pipeline upserts a `<!-- attestline-drift -->` marker comment (`issues` API: list → PATCH existing or POST new) containing the impact markdown and rendered findings — subsequent pushes update the same comment instead of spamming. `create_app(pr_failure_comments=...)` / `ATTESTLINE_GITHUB_APP_PR_COMMENTS=0` disables it.
 
 `build_app_manifest` gained `merge_queues: read` and the `check_run`/`merge_group` events (`issues: write` was already present for comments).
 

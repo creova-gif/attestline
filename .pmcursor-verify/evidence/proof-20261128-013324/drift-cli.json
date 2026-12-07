@@ -1,0 +1,18 @@
+{
+  "prd_path": "PROJECT_SPEC.md",
+  "status": "DONE",
+  "alignment_score": {
+    "overall_score": 76,
+    "deterministic_score": 100,
+    "workflow_score": 20,
+    "has_acceptance_cards": false,
+    "has_rollback_section": false,
+    "has_out_of_scope_section": false,
+    "has_adr_references": true
+  },
+  "total_spec_contracts": 0,
+  "matched_contracts": 0,
+  "total_citations_checked": 0,
+  "fabricated_citations_count": 0,
+  "findings": []
+}

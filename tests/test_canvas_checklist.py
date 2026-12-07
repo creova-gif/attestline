@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pmcursor.checklists import EdgeCaseChecklist, EdgeCaseItem
-from pmcursor.models import (
+from attestline.checklists import EdgeCaseChecklist, EdgeCaseItem
+from attestline.models import (
     DriftReport,
     RepoMap,
     SpecAlignmentScore,

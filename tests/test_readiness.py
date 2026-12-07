@@ -10,17 +10,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     Artifact,
     ArtifactStore,
     EvidenceLink,
     FileArtifactStore,
     SQLiteArtifactStore,
 )
-from pmcursor.cli import main as cli_main
-from pmcursor.models import RepoMap, TelemetryContract
-from pmcursor.readiness import compute_readiness
-from pmcursor.tenancy import OrgRegistry
+from attestline.cli import main as cli_main
+from attestline.models import RepoMap, TelemetryContract
+from attestline.readiness import compute_readiness
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 STAMP = "2025-01-01T00:00:00+00:00"
@@ -34,9 +34,7 @@ def _sqlite_store(tmp_path: Path) -> SQLiteArtifactStore:
     return SQLiteArtifactStore(tmp_path / "artifacts.db")
 
 
-@pytest.fixture(
-    params=[_file_store, _sqlite_store], ids=["file", "sqlite"]
-)
+@pytest.fixture(params=[_file_store, _sqlite_store], ids=["file", "sqlite"])
 def store(request: Any, tmp_path: Path) -> ArtifactStore:
     built: ArtifactStore = request.param(tmp_path)
     return built
@@ -58,9 +56,7 @@ def _repo_map(files: list[str], events: list[str] | None = None) -> RepoMap:
     )
 
 
-def _req(
-    store: ArtifactStore, org: str, title: str, **attrs: Any
-) -> Artifact:
+def _req(store: ArtifactStore, org: str, title: str, **attrs: Any) -> Artifact:
     return store.create_artifact(
         org,
         "requirement",
@@ -77,17 +73,13 @@ def _release(store: ArtifactStore, org: str, *req_ids: str) -> Artifact:
         "release",
         "v1.0",
         product="web",
-        links=[
-            EvidenceLink(kind="artifact", ref=rid) for rid in req_ids
-        ],
+        links=[EvidenceLink(kind="artifact", ref=rid) for rid in req_ids],
         created_by="t",
     )
 
 
 def test_no_scope(store: ArtifactStore) -> None:
-    rel = store.create_artifact(
-        "acme", "release", "v0", product="web", created_by="t"
-    )
+    rel = store.create_artifact("acme", "release", "v0", product="web", created_by="t")
     report = compute_readiness(store, "acme", rel)
     assert report.verdict == "no_scope"
     assert report.requirements == []
@@ -95,15 +87,11 @@ def test_no_scope(store: ArtifactStore) -> None:
 
 def test_ready_requirement(store: ArtifactStore) -> None:
     req = _req(store, "acme", "REQ-A")
-    src = store.create_artifact(
-        "acme", "source", "feedback", product="web", created_by="t"
-    )
+    src = store.create_artifact("acme", "source", "feedback", product="web", created_by="t")
     store.add_link(
         "acme",
         req.artifact_id,
-        EvidenceLink(
-            kind="artifact", ref=src.artifact_id, verified_at=STAMP
-        ),
+        EvidenceLink(kind="artifact", ref=src.artifact_id, verified_at=STAMP),
     )
     rel = _release(store, "acme", req.artifact_id)
 
@@ -135,9 +123,7 @@ def test_at_risk_and_no_evidence(store: ArtifactStore) -> None:
     assert report.requirements[1].status == "no_evidence"
 
 
-def test_stale_link_marks_at_risk(
-    store: ArtifactStore, tmp_path: Path
-) -> None:
+def test_stale_link_marks_at_risk(store: ArtifactStore, tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
@@ -147,15 +133,11 @@ def test_stale_link_marks_at_risk(
     store.add_link(
         "acme",
         req.artifact_id,
-        EvidenceLink(
-            kind="contract", ref="gone.py:1", verified_at=STAMP
-        ),
+        EvidenceLink(kind="contract", ref="gone.py:1", verified_at=STAMP),
     )
     rel = _release(store, "acme", req.artifact_id)
 
-    report = compute_readiness(
-        store, "acme", rel, repo_map=rmap, repo_root=repo
-    )
+    report = compute_readiness(store, "acme", rel, repo_map=rmap, repo_root=repo)
     assert report.verdict == "at_risk"
     rq = report.requirements[0]
     assert rq.status == "at_risk"
@@ -163,9 +145,7 @@ def test_stale_link_marks_at_risk(
 
 
 def test_non_requirement_links_skipped(store: ArtifactStore) -> None:
-    insight = store.create_artifact(
-        "acme", "insight", "not a req", product="web", created_by="t"
-    )
+    insight = store.create_artifact("acme", "insight", "not a req", product="web", created_by="t")
     rel = _release(store, "acme", insight.artifact_id)
     report = compute_readiness(store, "acme", rel)
     assert report.verdict == "no_scope"
@@ -247,16 +227,12 @@ def test_api_readiness_endpoint(tmp_path: Path) -> None:
             "kind": "release",
             "title": "v1",
             "product": "web",
-            "links": [
-                {"kind": "artifact", "ref": req["artifact_id"]}
-            ],
+            "links": [{"kind": "artifact", "ref": req["artifact_id"]}],
         },
         headers=ADMIN,
     ).json()
 
-    res = client.get(
-        f"/v1/artifacts/{rel['artifact_id']}/readiness", headers=ADMIN
-    )
+    res = client.get(f"/v1/artifacts/{rel['artifact_id']}/readiness", headers=ADMIN)
     assert res.status_code == 200
     body = res.json()
     assert body["verdict"] == "ready"
@@ -266,25 +242,27 @@ def test_api_readiness_endpoint(tmp_path: Path) -> None:
     assert rq["verified_links"] == 1
     assert rq["score"] == 90.0  # 50*2*0.9/1
 
-    assert (
-        client.get(
-            "/v1/artifacts/REL-nope/readiness", headers=ADMIN
-        ).status_code
-        == 404
-    )
+    assert client.get("/v1/artifacts/REL-nope/readiness", headers=ADMIN).status_code == 404
 
 
-def test_cli_readiness(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cli_readiness(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     store_path = str(tmp_path / "artifacts.json")
 
     def _mk(kind: str, title: str, extra: list[str] | None = None) -> str:
         rc = cli_main(
             [
-                "artifacts", "create", "--store", store_path,
-                "--org-id", "acme", "--kind", kind, "--title", title,
-                "--product", "web",
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                kind,
+                "--title",
+                title,
+                "--product",
+                "web",
             ]
             + (extra or [])
         )
@@ -296,9 +274,19 @@ def test_cli_readiness(
     assert (
         cli_main(
             [
-                "artifacts", "link", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", req,
-                "--link-kind", "artifact", "--ref", src, "--verify",
+                "artifacts",
+                "link",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                req,
+                "--link-kind",
+                "artifact",
+                "--ref",
+                src,
+                "--verify",
             ]
         )
         == 0
@@ -309,9 +297,18 @@ def test_cli_readiness(
     assert (
         cli_main(
             [
-                "artifacts", "link", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", rel,
-                "--link-kind", "artifact", "--ref", req,
+                "artifacts",
+                "link",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                rel,
+                "--link-kind",
+                "artifact",
+                "--ref",
+                req,
             ]
         )
         == 0
@@ -321,8 +318,14 @@ def test_cli_readiness(
     assert (
         cli_main(
             [
-                "artifacts", "readiness", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", rel,
+                "artifacts",
+                "readiness",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                rel,
             ]
         )
         == 0
@@ -334,8 +337,15 @@ def test_cli_readiness(
     assert (
         cli_main(
             [
-                "artifacts", "readiness", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", rel, "--json",
+                "artifacts",
+                "readiness",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                rel,
+                "--json",
             ]
         )
         == 0
@@ -343,9 +353,4 @@ def test_cli_readiness(
     payload = json.loads(capsys.readouterr().out)
     assert payload["verdict"] == "ready"
 
-    assert (
-        cli_main(
-            ["artifacts", "readiness", "--store", store_path, "--org-id", "acme"]
-        )
-        == 2
-    )
+    assert cli_main(["artifacts", "readiness", "--store", store_path, "--org-id", "acme"]) == 2

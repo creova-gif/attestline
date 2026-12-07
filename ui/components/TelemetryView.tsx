@@ -301,7 +301,7 @@ export default function TelemetryView({
                 </span>
               ) : null}
               <span className="tv-cli">
-                pmcursor telemetry-verify --repo . --events-file events.json
+                attestline telemetry-verify --repo . --events-file events.json
               </span>
             </div>
 

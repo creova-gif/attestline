@@ -1,0 +1,113 @@
+{
+  "artifacts": [
+    {
+      "artifact_id": "SRC-72a7ab",
+      "attrs": {
+        "ingest_format": "markdown",
+        "section": "Feedback"
+      },
+      "body": "",
+      "created_at": "2026-12-04T15:33:36.389151+00:00",
+      "created_by": "ingest",
+      "kind": "source",
+      "links": [],
+      "org_id": "acme",
+      "product": "",
+      "title": "Customers want SSO for enterprise tier",
+      "updated_at": "2026-12-04T15:33:36.389151+00:00"
+    },
+    {
+      "artifact_id": "SRC-bf2b37",
+      "attrs": {
+        "ingest_format": "markdown",
+        "section": "Feedback"
+      },
+      "body": "",
+      "created_at": "2026-12-04T15:33:36.389628+00:00",
+      "created_by": "ingest",
+      "kind": "source",
+      "links": [],
+      "org_id": "acme",
+      "product": "",
+      "title": "Need audit log export for compliance",
+      "updated_at": "2026-12-04T15:33:36.389628+00:00"
+    },
+    {
+      "artifact_id": "REQ-bf9503",
+      "attrs": {
+        "confidence": 7,
+        "effort": 3,
+        "impact": 9,
+        "reach": 8
+      },
+      "body": "",
+      "created_at": "2026-12-04T15:33:42.688021+00:00",
+      "created_by": "api",
+      "kind": "requirement",
+      "links": [
+        {
+          "kind": "artifact",
+          "note": "from feedback",
+          "ref": "SRC-72a7ab",
+          "verified_at": null
+        },
+        {
+          "kind": "contract",
+          "note": "sso module",
+          "ref": "src/pmcursor/sso.py",
+          "verified_at": "2026-12-04T15:34:40.607071+00:00"
+        }
+      ],
+      "org_id": "acme",
+      "product": "",
+      "title": "Enterprise SSO sign-in",
+      "updated_at": "2026-12-04T15:34:40.607105+00:00"
+    },
+    {
+      "artifact_id": "RMP-ae88ee",
+      "attrs": {
+        "horizon": "now"
+      },
+      "body": "",
+      "created_at": "2026-12-04T15:34:50.894332+00:00",
+      "created_by": "api",
+      "kind": "roadmap_item",
+      "links": [],
+      "org_id": "acme",
+      "product": "",
+      "title": "Ship enterprise SSO",
+      "updated_at": "2026-12-04T15:34:50.894332+00:00"
+    },
+    {
+      "artifact_id": "REL-26e64d",
+      "attrs": {},
+      "body": "",
+      "created_at": "2026-12-04T15:34:50.976185+00:00",
+      "created_by": "api",
+      "kind": "release",
+      "links": [],
+      "org_id": "acme",
+      "product": "",
+      "title": "v1.4 SSO release",
+      "updated_at": "2026-12-04T15:34:50.976185+00:00"
+    },
+    {
+      "artifact_id": "DEC-8b1741",
+      "attrs": {
+        "decided_at": "2026-12-04",
+        "status": "accepted"
+      },
+      "body": "",
+      "created_at": "2026-12-04T15:34:51.051949+00:00",
+      "created_by": "api",
+      "kind": "decision",
+      "links": [],
+      "org_id": "acme",
+      "product": "",
+      "title": "Use GitHub OAuth for SSO",
+      "updated_at": "2026-12-04T15:34:51.051949+00:00"
+    }
+  ],
+  "fields": [],
+  "version": 1
+}

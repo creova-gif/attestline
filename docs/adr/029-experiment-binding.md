@@ -14,7 +14,7 @@ checkable against the repo, neither assumable.
 
 ## Decision
 
-`src/pmcursor/experiments.py` `compute_experiment` reads declarations
+`src/attestline/experiments.py` `compute_experiment` reads declarations
 from `attrs` and verifies them against current state:
 
 - `flag_key` — resolved via `extract_feature_flags(repo_root)` (the M-era
@@ -32,7 +32,7 @@ Verdicts:
 | `unknown` | declarations exist but no `repo_root` supplied |
 
 Surfaces: `GET /v1/artifacts/{id}/experiment?repo_root=` (org-scoped,
-workspace-root boundary) and `pmcursor artifacts experiment`. Computed
+workspace-root boundary) and `attestline artifacts experiment`. Computed
 on read; `flag_sites` cites real `file:line` call sites.
 
 ## Consequences

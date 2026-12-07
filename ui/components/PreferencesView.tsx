@@ -258,7 +258,7 @@ export default function PreferencesView({
                 hint="Alignment trend summary every Monday."
               />
               <p className="field-note">
-                PMCursor has no email or push delivery — these preferences are
+                Attestline has no email or push delivery — these preferences are
                 stored for when notification channels ship. In-app badges
                 already reflect live findings.
               </p>
@@ -323,8 +323,8 @@ export default function PreferencesView({
                   hosted API cache — not a local file
                 </span>
                 <span className="pref-field-hint">
-                  This app indexes via the PMCursor API;{" "}
-                  <code>.pmcursor/index.db</code> is the CLI&apos;s local
+                  This app indexes via the Attestline API;{" "}
+                  <code>.attestline/index.db</code> is the CLI&apos;s local
                   store.
                 </span>
               </div>

@@ -10,16 +10,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     Artifact,
     ArtifactStore,
     FileArtifactStore,
     SQLiteArtifactStore,
 )
-from pmcursor.cli import main as cli_main
-from pmcursor.experiments import compute_experiment
-from pmcursor.models import RepoMap, TelemetryContract
-from pmcursor.tenancy import OrgRegistry
+from attestline.cli import main as cli_main
+from attestline.experiments import compute_experiment
+from attestline.models import RepoMap, TelemetryContract
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -32,9 +32,7 @@ def _sqlite_store(tmp_path: Path) -> SQLiteArtifactStore:
     return SQLiteArtifactStore(tmp_path / "artifacts.db")
 
 
-@pytest.fixture(
-    params=[_file_store, _sqlite_store], ids=["file", "sqlite"]
-)
+@pytest.fixture(params=[_file_store, _sqlite_store], ids=["file", "sqlite"])
 def store(request: Any, tmp_path: Path) -> ArtifactStore:
     built: ArtifactStore = request.param(tmp_path)
     return built
@@ -44,7 +42,7 @@ def _repo(tmp_path: Path) -> tuple[Path, RepoMap]:
     root = tmp_path / "repo"
     root.mkdir()
     (root / "flags.py").write_text(
-        'from flags import is_flag_enabled\n'
+        "from flags import is_flag_enabled\n"
         'if is_flag_enabled("new_checkout"):\n'
         "    track_event('checkout_completed')\n",
         encoding="utf-8",
@@ -128,9 +126,7 @@ def test_unbound_flag_absent(store: ArtifactStore, tmp_path: Path) -> None:
     assert report.metrics_indexed == ["checkout_completed"]
 
 
-def test_metrics_without_flag_is_unbound(
-    store: ArtifactStore, tmp_path: Path
-) -> None:
+def test_metrics_without_flag_is_unbound(store: ArtifactStore, tmp_path: Path) -> None:
     root, rmap = _repo(tmp_path)
     art = _exp(store, metrics="checkout_completed")
     report = compute_experiment(art, repo_map=rmap, repo_root=root)
@@ -173,8 +169,7 @@ def test_api_experiment_endpoint(tmp_path: Path) -> None:
     ).json()
 
     res = client.get(
-        f"/v1/artifacts/{art['artifact_id']}/experiment"
-        f"?repo_root={root}&org_id=acme",
+        f"/v1/artifacts/{art['artifact_id']}/experiment?repo_root={root}&org_id=acme",
         headers=ADMIN,
     )
     assert res.status_code == 200
@@ -189,12 +184,7 @@ def test_api_experiment_endpoint(tmp_path: Path) -> None:
     )
     assert res2.json()["status"] == "unknown"
 
-    assert (
-        client.get(
-            "/v1/artifacts/EXP-nope/experiment", headers=ADMIN
-        ).status_code
-        == 404
-    )
+    assert client.get("/v1/artifacts/EXP-nope/experiment", headers=ADMIN).status_code == 404
 
 
 def test_cli_experiment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -204,11 +194,22 @@ def test_cli_experiment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert (
         cli_main(
             [
-                "artifacts", "create", "--store", store_path,
-                "--org-id", "acme", "--kind", "experiment",
-                "--title", "EXP-cli", "--product", "web",
-                "--attr", "flag_key=new_checkout",
-                "--attr", "metrics=checkout_completed",
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                "experiment",
+                "--title",
+                "EXP-cli",
+                "--product",
+                "web",
+                "--attr",
+                "flag_key=new_checkout",
+                "--attr",
+                "metrics=checkout_completed",
             ]
         )
         == 0
@@ -218,9 +219,16 @@ def test_cli_experiment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert (
         cli_main(
             [
-                "artifacts", "experiment", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", art_id,
-                "--repo-root", str(root),
+                "artifacts",
+                "experiment",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                art_id,
+                "--repo-root",
+                str(root),
             ]
         )
         == 0
@@ -233,9 +241,17 @@ def test_cli_experiment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert (
         cli_main(
             [
-                "artifacts", "experiment", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", art_id,
-                "--repo-root", str(root), "--json",
+                "artifacts",
+                "experiment",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                art_id,
+                "--repo-root",
+                str(root),
+                "--json",
             ]
         )
         == 0
@@ -243,9 +259,4 @@ def test_cli_experiment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "bound"
 
-    assert (
-        cli_main(
-            ["artifacts", "experiment", "--store", store_path, "--org-id", "acme"]
-        )
-        == 2
-    )
+    assert cli_main(["artifacts", "experiment", "--store", store_path, "--org-id", "acme"]) == 2

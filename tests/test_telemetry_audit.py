@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pmcursor.models import RepoMap, TelemetryContract
-from pmcursor.telemetry_audit import audit_telemetry_alignment
+from attestline.models import RepoMap, TelemetryContract
+from attestline.telemetry_audit import audit_telemetry_alignment
 
 
 def _repo_map() -> RepoMap:

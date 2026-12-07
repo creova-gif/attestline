@@ -6,8 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.cli import main as cli_main
-from pmcursor.release_notes import ReleaseNotesReport
+from attestline.cli import main as cli_main
+from attestline.release_notes import ReleaseNotesReport
 
 
 def _create_sample_repo(base: Path) -> Path:

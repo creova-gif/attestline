@@ -4,7 +4,7 @@
 - **Owner:** Justin Mafie
 
 ## Context
-Org administration existed only as CLI surface (`pmcursor orgs`) — required
+Org administration existed only as CLI surface (`attestline orgs`) — required
 shell access to the host and, because lifecycle events emit in the CLI
 process, never reached the server's persisted audit store (caveat documented
 in ADR-014). The hosted multi-tenant direction needs org administration as an
@@ -39,7 +39,7 @@ read-only `/v1/orgs/me`.
 
 **Audit closure:** because mutations now run in-server, `org_created`,
 `org_key_issued`, `org_key_revoked`, and `org_roots_updated` emit through the
-`pmcursor.audit` handler funnel into the audit store — closing the
+`attestline.audit` handler funnel into the audit store — closing the
 cross-process caveat from ADR-014 for API-driven administration.
 
 ## Alternatives Considered

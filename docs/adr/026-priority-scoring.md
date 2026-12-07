@@ -15,7 +15,7 @@ system exists to prevent. A PM who never assessed confidence should see
 
 ## Decision
 
-`src/pmcursor/scoring.py` computes **RICE** (`reach × impact × confidence
+`src/attestline/scoring.py` computes **RICE** (`reach × impact × confidence
 / effort`) purely from an artifact's declared `attrs`:
 
 - `reach` — affected users per period (numeric)

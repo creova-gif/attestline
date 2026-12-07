@@ -14,8 +14,8 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_PASSWORD: pmcursor-test
-          POSTGRES_DB: pmcursor_test
+          POSTGRES_PASSWORD: attestline-test
+          POSTGRES_DB: attestline_test
         ports:
           - 5432:5432
         options: >-
@@ -25,7 +25,7 @@ jobs:
           --health-retries 5
     env:
       PYTHONPATH: src:.
-      PMCURSOR_TEST_PG_DSN: postgresql://postgres:pmcursor-test@localhost:5432/pmcursor_test
+      ATTESTLINE_TEST_PG_DSN: postgresql://postgres:attestline-test@localhost:5432/attestline_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -38,11 +38,11 @@ jobs:
       - name: Type check
         run: mypy --strict src indexer api web evals tests
       - name: Test
-        run: pytest --cov=pmcursor --cov=api --cov=web --cov-report=term-missing --cov-fail-under=80
+        run: pytest --cov=attestline --cov=api --cov=web --cov-report=term-missing --cov-fail-under=80
       - name: Validate plugin
-        run: python -m pmcursor.cli validate-plugin --repo .
+        run: python -m attestline.cli validate-plugin --repo .
       - name: Run eval
-        run: python -m pmcursor.cli eval --json
+        run: python -m attestline.cli eval --json
 
   ui:
     runs-on: ubuntu-latest
@@ -68,6 +68,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build image
-        run: docker build -t pmcursor-ci .
+        run: docker build -t attestline-ci .
       - name: Smoke check image
-        run: docker run --rm --entrypoint python3 pmcursor-ci -c "import pmcursor; import api.server"
+        run: docker run --rm --entrypoint python3 attestline-ci -c "import attestline; import api.server"

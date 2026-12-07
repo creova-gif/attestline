@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pmcursor.models import (
+from attestline.models import (
     ADRContract,
     FieldContract,
     ModelContract,
@@ -10,7 +10,7 @@ from pmcursor.models import (
     RouteContract,
     TelemetryContract,
 )
-from pmcursor.release_notes import (
+from attestline.release_notes import (
     compute_scope_coverage,
     generate_release_notes_and_coverage,
 )

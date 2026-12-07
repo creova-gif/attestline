@@ -1,0 +1,87 @@
+/* Attestline Design Tokens — CSS custom properties export
+   Source of truth: brand/tokens/ATTESTLINE_DESIGN_TOKENS.json
+   Status: awaiting engineering approval before ui/ adoption */
+
+:root {
+  /* Primitives */
+  --pmc-graphite: #101318;
+  --pmc-slate: #20252D;
+  --pmc-slate-raised: #2A3038;
+  --pmc-steel: #738399;
+  --pmc-steel-strong: #93A1B5;
+  --pmc-paper: #F1F5EF;
+  --pmc-ink: #16181D;
+  --pmc-ink-secondary: #5B6470;
+  --pmc-signal: #B9F76B;
+  --pmc-signal-deep: #4C7A1F;
+  --pmc-azure: #8AD8F0;
+  --pmc-azure-deep: #11698A;
+  --pmc-amber: #FFB454;
+  --pmc-amber-deep: #8A5410;
+  --pmc-red: #FF6B6B;
+  --pmc-red-strong: #FF8585;
+  --pmc-red-deep: #B3261E;
+  --pmc-lavender: #C4B5FD;
+  --pmc-lavender-deep: #6D4BD0;
+  --pmc-indigo-doc: #3B4BD8;
+
+  /* Type */
+  --pmc-font-display: 'Space Grotesk', 'Geist', sans-serif;
+  --pmc-font-editorial: 'Instrument Serif', 'Source Serif 4', serif;
+  --pmc-font-ui: Inter, system-ui, sans-serif;
+  --pmc-font-mono: 'JetBrains Mono', 'Geist Mono', monospace;
+
+  /* Space (4px base) */
+  --pmc-space-1: 4px;  --pmc-space-2: 8px;  --pmc-space-3: 12px;
+  --pmc-space-4: 16px; --pmc-space-6: 24px; --pmc-space-8: 32px;
+  --pmc-space-12: 48px; --pmc-space-16: 64px;
+
+  /* Radius + motion */
+  --pmc-radius-sm: 2px; --pmc-radius-md: 4px; --pmc-radius-lg: 6px; --pmc-radius-pill: 999px;
+  --pmc-motion-fast: 100ms; --pmc-motion-base: 160ms; --pmc-motion-slow: 240ms;
+  --pmc-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Dark theme (product default) */
+:root, [data-theme="dark"] {
+  --pmc-bg-canvas: var(--pmc-graphite);
+  --pmc-bg-surface: var(--pmc-slate);
+  --pmc-bg-raised: var(--pmc-slate-raised);
+  --pmc-border-default: rgba(241, 245, 239, 0.08);
+  --pmc-border-strong: rgba(241, 245, 239, 0.16);
+  --pmc-text-primary: var(--pmc-paper);
+  --pmc-text-secondary: var(--pmc-steel-strong);
+  --pmc-text-muted: var(--pmc-steel);
+  --pmc-accent: var(--pmc-signal);
+  --pmc-accent-on-accent: var(--pmc-graphite);
+  --pmc-status-verified: var(--pmc-signal);
+  --pmc-status-aligned: var(--pmc-azure);
+  --pmc-status-drift: var(--pmc-amber);
+  --pmc-status-blocking: var(--pmc-red-strong);
+  --pmc-status-unverified: var(--pmc-steel);
+  --pmc-status-in-progress: var(--pmc-lavender);
+  --pmc-status-ai-generated: var(--pmc-lavender);
+  --pmc-focus-ring: var(--pmc-signal);
+}
+
+/* Light theme (marketing, docs) */
+[data-theme="light"] {
+  --pmc-bg-canvas: var(--pmc-paper);
+  --pmc-bg-surface: #FFFFFF;
+  --pmc-bg-raised: #FAFBF8;
+  --pmc-border-default: rgba(22, 24, 29, 0.10);
+  --pmc-border-strong: rgba(22, 24, 29, 0.20);
+  --pmc-text-primary: var(--pmc-ink);
+  --pmc-text-secondary: var(--pmc-ink-secondary);
+  --pmc-text-muted: var(--pmc-steel);
+  --pmc-accent: var(--pmc-signal-deep);
+  --pmc-accent-on-accent: var(--pmc-paper);
+  --pmc-status-verified: var(--pmc-signal-deep);
+  --pmc-status-aligned: var(--pmc-azure-deep);
+  --pmc-status-drift: var(--pmc-amber-deep);
+  --pmc-status-blocking: var(--pmc-red-deep);
+  --pmc-status-unverified: var(--pmc-steel);
+  --pmc-status-in-progress: var(--pmc-lavender-deep);
+  --pmc-status-ai-generated: var(--pmc-lavender-deep);
+  --pmc-focus-ring: var(--pmc-signal-deep);
+}

@@ -8,7 +8,7 @@ type Line = { prompt?: string; segments: Segment[] };
 const LINES: Line[] = [
   {
     prompt: "$",
-    segments: [{ text: "pmcursor audit ./PROJECT_SPEC.md", tone: "dim" }],
+    segments: [{ text: "attestline audit ./PROJECT_SPEC.md", tone: "dim" }],
   },
   {
     segments: [{ text: "scanning index a1b2c3d · 1,204 files", tone: "dim" }],
@@ -96,7 +96,7 @@ export default function HeroTerminal() {
   const full = charCount === -1;
 
   return (
-    <div className="mk-term" role="img" aria-label="PMCursor audit output showing verified, drifted, and fabricated requirements">
+    <div className="mk-term" role="img" aria-label="Attestline audit output showing verified, drifted, and fabricated requirements">
       {LINES.slice(0, visibleLines).map((line, i) => {
         const isLast = i === visibleLines - 1 && !done.current;
         const total = line.segments.reduce((n, s) => n + s.text.length, 0);

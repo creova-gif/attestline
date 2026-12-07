@@ -246,7 +246,7 @@ export default function ContractCompareView({
           <div className="cmp-title">Diff a contract across sources</div>
           <div className="cmp-sub">
             Indexes two or more repositories, then diffs the same model
-            field-by-field. PMCursor tracks no git history — &quot;previous vs
+            field-by-field. Attestline tracks no git history — &quot;previous vs
             current&quot; is rendered as left source vs right source.
           </div>
 

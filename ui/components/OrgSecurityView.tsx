@@ -190,7 +190,7 @@ export default function OrgSecurityView({
     try {
       const res = await getAuditLog({ limit: 1000 });
       download(
-        `pmcursor-audit-${new Date().toISOString().slice(0, 10)}.json`,
+        `attestline-audit-${new Date().toISOString().slice(0, 10)}.json`,
         JSON.stringify(res.events, null, 2),
         "application/json",
       );
@@ -547,7 +547,7 @@ export default function OrgSecurityView({
                 </div>
                 <p className="field-note">
                   Secrets are deployment env vars
-                  (PMCURSOR_*_WEBHOOK_SECRET), not manageable in-app — rotate by
+                  (ATTESTLINE_*_WEBHOOK_SECRET), not manageable in-app — rotate by
                   updating the env and redeploying. Inbound deliveries are
                   signature-verified; unsigned or bad-signature posts are
                   rejected.

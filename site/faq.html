@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FAQ — PMCursor</title>
-<meta name="description" content="PMCursor FAQ — deterministic first, local-first, honest pricing.">
+<title>FAQ — Attestline</title>
+<meta name="description" content="Attestline FAQ — deterministic first, local-first, honest pricing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
 <body>
 <nav><div class="wrap">
   <a class="brand" href="index.html">pm<span>cursor</span></a>
-  <ul><li><a href="index.html">Product</a></li><li><a href="features.html">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="docs.html">Docs</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="compare.html">Compare</a></li><li><a href="faq.html" class="active">FAQ</a></li><li><a class="cta" href="https://pmcursor-app.vercel.app">Open app</a><a class="cta" href="https://github.com/creova-gif/pmcursor" style="background:none;color:var(--paper);border:1px solid var(--steel)">GitHub</a></li></ul>
+  <ul><li><a href="index.html">Product</a></li><li><a href="features.html">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="docs.html">Docs</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="compare.html">Compare</a></li><li><a href="faq.html" class="active">FAQ</a></li><li><a class="cta" href="https://attestline-app.vercel.app">Open app</a><a class="cta" href="https://github.com/creova-gif/attestline" style="background:none;color:var(--paper);border:1px solid var(--steel)">GitHub</a></li></ul>
 </div></nav>
 
 <header class="hero" style="padding-bottom:var(--space-8)"><div class="wrap">
@@ -24,12 +24,12 @@
 <details open><summary>Is this an AI product?</summary>
 <p>Deterministic first. The indexer, drift audit, scoring, freshness,
 readiness and decision logic are plain code with tests. LLM features
-(PRD executive summary) are optional behind <code>pmcursor[llm]</code>
+(PRD executive summary) are optional behind <code>attestline[llm]</code>
 and always labeled <code>method=claude</code> vs
 <code>method=deterministic</code>.</p></details>
 <details><summary>Where does my data go?</summary>
 <p>Local-first. The CLI reads your repo and writes nothing remotely.
-<code>pmcursor serve</code> is optional; when you run it, artifacts stay
+<code>attestline serve</code> is optional; when you run it, artifacts stay
 in the store you configure (file, SQLite, or Postgres) under your org's
 tenant boundary. There is no telemetry in the CLI.</p></details>
 <details><summary>What's the pricing status?</summary>
@@ -39,28 +39,28 @@ Enterprise is custom. Community tier stays free with generous limits.
 See the pricing page.</p></details>
 <details><summary>How is this different from Cursor/Copilot?</summary>
 <p>They generate; we verify. An assistant asserts a requirement is met —
-PMCursor cites the <code>file:line</code> evidence or flags the claim
+Attestline cites the <code>file:line</code> evidence or flags the claim
 as unverified. Different job, complementary tools.</p></details>
 <details><summary>Does it replace Jira/Linear?</summary>
-<p>No — deliberately. PMCursor hands requirements to engineering through
+<p>No — deliberately. Attestline hands requirements to engineering through
 the Keelway gateway as gated tasks with policy enforcement and tape
 receipts. We verify the chain; you keep your tracker.</p></details>
 <details><summary>How do I verify the claims on this site?</summary>
 <p>Every capability maps to a row in the in-repo capability registry
-(<code>docs/design/PMCURSOR_DISCOVERY.md</code>) and shipped ADRs.
-Clone the repo, run <code>pmcursor doctor</code> and
-<code>pmcursor eval</code> — the eval benchmark asserts citation
+(<code>docs/design/ATTESTLINE_DISCOVERY.md</code>) and shipped ADRs.
+Clone the repo, run <code>attestline doctor</code> and
+<code>attestline eval</code> — the eval benchmark asserts citation
 precision.</p></details>
 </div></section>
 <footer><div class="wrap">
   <div><strong class="brand" style="font-size:15px">pm<span>cursor</span></strong><br>
   Product engineering intelligence. MIT licensed.</div>
-  <div><a href="https://github.com/creova-gif/pmcursor">GitHub</a><br><a href="docs.html">Docs</a><br>
-  <a href="https://github.com/creova-gif/pmcursor/blob/main/SECURITY.md">Security</a></div>
+  <div><a href="https://github.com/creova-gif/attestline">GitHub</a><br><a href="docs.html">Docs</a><br>
+  <a href="https://github.com/creova-gif/attestline/blob/main/SECURITY.md">Security</a></div>
   <div class="fine">No trackers. No cookies. No analytics on this site —
   the only third-party request is the font CDN (Google Fonts, OFL).
   Claims on these pages trace to the in-repo capability registry
-  (docs/design/PMCURSOR_DISCOVERY.md).</div>
+  (docs/design/ATTESTLINE_DISCOVERY.md).</div>
 </div></footer>
 <script src="assets/site.js"></script>
 </body></html>

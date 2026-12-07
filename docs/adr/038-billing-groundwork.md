@@ -15,7 +15,7 @@ ADR-021) without a plan layer to hang off.
 
 ## Decision
 
-`src/pmcursor/billing.py` adds the groundwork without pretending:
+`src/attestline/billing.py` adds the groundwork without pretending:
 
 - **Plan catalog in code** — `PLANS` defines `community` (active, $0),
   `team`, and `enterprise` (both `billing_status="planned"`,
@@ -24,10 +24,10 @@ ADR-021) without a plan layer to hang off.
   unknown stored plan id to `community` rather than raising on reads.
 - **`Org.plan`** — new field on all three `OrgStore` backends
   (file JSON, SQLite, Postgres with idempotent `ALTER TABLE`), set via
-  `OrgStore.set_plan`, `pmcursor orgs set-plan`, and checkout webhooks.
+  `OrgStore.set_plan`, `attestline orgs set-plan`, and checkout webhooks.
 - **Checkout via Stripe REST, no SDK** — `create_checkout_session`
   POSTs form-encoded to `api.stripe.com` only when
-  `PMCURSOR_STRIPE_SECRET_KEY` and `PMCURSOR_STRIPE_PRICE_<PLAN>` are
+  `ATTESTLINE_STRIPE_SECRET_KEY` and `ATTESTLINE_STRIPE_PRICE_<PLAN>` are
   configured; success/cancel URLs must be https. Every unconfigured or
   planned-tier path fails closed with `BillingError`.
 - **Webhook signature verification** — `verify_stripe_signature`
@@ -40,7 +40,7 @@ API surface: `GET /v1/billing/plans` (public catalog),
 `GET /v1/billing/summary` (org-scoped usage+plan),
 `POST /v1/billing/checkout` (deployment-admin or org-admin key; 503 when
 unconfigured), `POST /v1/billing/webhook` (signature-gated; 503 when
-`PMCURSOR_STRIPE_WEBHOOK_SECRET` unset).
+`ATTESTLINE_STRIPE_WEBHOOK_SECRET` unset).
 
 Plan quotas are **advisory**: `billing_summary` reports
 `plan_request_quota` alongside the org's enforced
@@ -51,7 +51,7 @@ orgs.
 ## Consequences
 
 - When pricing is decided, the remaining work is Stripe-side only:
-  create Products/Prices, set the `PMCURSOR_STRIPE_*` env vars, flip
+  create Products/Prices, set the `ATTESTLINE_STRIPE_*` env vars, flip
   `team`/`enterprise` to `billing_status="active"` with real prices.
 - No new dependency; the Stripe call is one urllib POST, consistent with
   the keelway gateway client (ADR-032).

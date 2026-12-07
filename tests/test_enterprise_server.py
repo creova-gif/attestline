@@ -18,9 +18,9 @@ from api.server import (
     _SlidingWindowRateLimiter,
     create_app,
 )
-from pmcursor.indexer import index_repository
-from pmcursor.mcp_server import RepoIndexCache
-from pmcursor.models import RepoMap
+from attestline.indexer import index_repository
+from attestline.mcp_server import RepoIndexCache
+from attestline.models import RepoMap
 
 
 def _create_sample_repo(tmp_path: Path) -> Path:
@@ -86,7 +86,7 @@ def test_readyz_and_repo_index_cache_avoids_redundant_indexing(
         calls.append(repo_root)
         return index_repository(repo_root)
 
-    monkeypatch.setattr("pmcursor.mcp_server.index_repository", counting_index_repository)
+    monkeypatch.setattr("attestline.mcp_server.index_repository", counting_index_repository)
 
     app = create_app(repo_cache=cache)
     client = TestClient(app)
@@ -223,11 +223,11 @@ def test_prometheus_metrics_endpoint(tmp_path: Path) -> None:
     assert metrics_resp.status_code == 200
     assert metrics_resp.headers["content-type"].startswith("text/plain")
     body = metrics_resp.text
-    assert "pmcursor_http_requests_total 3" in body
-    assert "pmcursor_http_errors_total 1" in body
-    assert "pmcursor_repo_cache_entries 1" in body
-    assert "pmcursor_repo_cache_hits_total" in body
-    assert "pmcursor_repo_cache_misses_total" in body
+    assert "attestline_http_requests_total 3" in body
+    assert "attestline_http_errors_total 1" in body
+    assert "attestline_repo_cache_entries 1" in body
+    assert "attestline_repo_cache_hits_total" in body
+    assert "attestline_repo_cache_misses_total" in body
 
 
 def test_security_headers_present_on_responses() -> None:
@@ -293,13 +293,8 @@ def test_github_and_linear_webhook_delivery_deduplication(tmp_path: Path) -> Non
     )
     client = TestClient(app)
 
-    gh_body = json.dumps({"zen": "Keep it logically awesome.", "hook_id": 99}).encode(
-        "utf-8"
-    )
-    gh_sig = (
-        "sha256="
-        + hmac.new(gh_secret.encode("utf-8"), gh_body, hashlib.sha256).hexdigest()
-    )
+    gh_body = json.dumps({"zen": "Keep it logically awesome.", "hook_id": 99}).encode("utf-8")
+    gh_sig = "sha256=" + hmac.new(gh_secret.encode("utf-8"), gh_body, hashlib.sha256).hexdigest()
     gh_headers = {
         "Content-Type": "application/json",
         "X-Hub-Signature-256": gh_sig,
@@ -400,8 +395,7 @@ def test_jira_webhook_delivery_deduplication(tmp_path: Path) -> None:
         }
     ).encode("utf-8")
     jira_sig = (
-        "sha256="
-        + hmac.new(jira_secret.encode("utf-8"), jira_body, hashlib.sha256).hexdigest()
+        "sha256=" + hmac.new(jira_secret.encode("utf-8"), jira_body, hashlib.sha256).hexdigest()
     )
     jira_headers = {
         "Content-Type": "application/json",
@@ -419,7 +413,7 @@ def test_jira_webhook_delivery_deduplication(tmp_path: Path) -> None:
 def test_cors_origins_allowlist_and_disabled_by_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_CORS_ORIGINS", raising=False)
+    monkeypatch.delenv("ATTESTLINE_CORS_ORIGINS", raising=False)
     default_client = TestClient(create_app())
     default_resp = default_client.get(
         "/health",
@@ -428,9 +422,7 @@ def test_cors_origins_allowlist_and_disabled_by_default(
     assert default_resp.status_code == 200
     assert "access-control-allow-origin" not in default_resp.headers
 
-    allowlist_client = TestClient(
-        create_app(cors_origins=["https://app.example.com"])
-    )
+    allowlist_client = TestClient(create_app(cors_origins=["https://app.example.com"]))
     allowed_resp = allowlist_client.get(
         "/health",
         headers={"Origin": "https://app.example.com"},
@@ -457,7 +449,7 @@ def test_cors_origins_allowlist_and_disabled_by_default(
     assert preflight_resp.headers.get("access-control-allow-origin") == "https://app.example.com"
 
     monkeypatch.setenv(
-        "PMCURSOR_CORS_ORIGINS",
+        "ATTESTLINE_CORS_ORIGINS",
         " https://env.example.com , , https://admin.example.com ",
     )
     env_client = TestClient(create_app())
@@ -563,11 +555,11 @@ def test_publish_providers_endpoint_reports_configured_tokens(
 
     for env_name in (
         "GITHUB_TOKEN",
-        "PMCURSOR_GITHUB_TOKEN",
+        "ATTESTLINE_GITHUB_TOKEN",
         "LINEAR_API_KEY",
-        "PMCURSOR_LINEAR_API_KEY",
+        "ATTESTLINE_LINEAR_API_KEY",
         "JIRA_API_TOKEN",
-        "PMCURSOR_JIRA_API_TOKEN",
+        "ATTESTLINE_JIRA_API_TOKEN",
     ):
         monkeypatch.delenv(env_name, raising=False)
 
@@ -575,7 +567,7 @@ def test_publish_providers_endpoint_reports_configured_tokens(
     assert resp.status_code == 200
     assert resp.json() == {"github": False, "linear": False, "jira": False}
 
-    monkeypatch.setenv("PMCURSOR_GITHUB_TOKEN", "gh-tok")
+    monkeypatch.setenv("ATTESTLINE_GITHUB_TOKEN", "gh-tok")
     monkeypatch.setenv("LINEAR_API_KEY", "lin-key")
     resp = client.get("/v1/publish/providers", headers=headers)
     assert resp.json() == {"github": True, "linear": True, "jira": False}
@@ -596,32 +588,28 @@ def test_metrics_tracks_rate_limited_and_duplicate_webhooks(tmp_path: Path) -> N
     )
     client = TestClient(app)
 
-    gh_body = json.dumps({"zen": "Keep it logically awesome.", "hook_id": 1}).encode(
-        "utf-8"
-    )
-    gh_sig = (
-        "sha256="
-        + hmac.new(gh_secret.encode("utf-8"), gh_body, hashlib.sha256).hexdigest()
-    )
+    gh_body = json.dumps({"zen": "Keep it logically awesome.", "hook_id": 1}).encode("utf-8")
+    gh_sig = "sha256=" + hmac.new(gh_secret.encode("utf-8"), gh_body, hashlib.sha256).hexdigest()
     gh_headers = {
         "Content-Type": "application/json",
         "X-Hub-Signature-256": gh_sig,
         "X-GitHub-Delivery": "dup-gh-1",
         "X-Forwarded-For": "203.0.113.10",
     }
-    assert client.post("/v1/webhooks/github", content=gh_body, headers=gh_headers).status_code == 200
+    assert (
+        client.post("/v1/webhooks/github", content=gh_body, headers=gh_headers).status_code == 200
+    )
     gh_dup = client.post("/v1/webhooks/github", content=gh_body, headers=gh_headers)
     assert gh_dup.status_code == 200
     assert gh_dup.json()["status"] == "duplicate"
     # 3rd request from 203.0.113.10 exceeds rate_limit_per_minute=2
     assert (
-        client.post("/v1/webhooks/github", content=gh_body, headers=gh_headers).status_code
-        == 429
+        client.post("/v1/webhooks/github", content=gh_body, headers=gh_headers).status_code == 429
     )
 
-    lin_body = json.dumps(
-        {"type": "Comment", "repo_root": str(repo), "data": {"id": "1"}}
-    ).encode("utf-8")
+    lin_body = json.dumps({"type": "Comment", "repo_root": str(repo), "data": {"id": "1"}}).encode(
+        "utf-8"
+    )
     lin_sig = hmac.new(lin_secret.encode("utf-8"), lin_body, hashlib.sha256).hexdigest()
     lin_headers = {
         "Content-Type": "application/json",
@@ -629,17 +617,18 @@ def test_metrics_tracks_rate_limited_and_duplicate_webhooks(tmp_path: Path) -> N
         "Linear-Delivery": "dup-lin-1",
         "X-Forwarded-For": "203.0.113.11",
     }
-    assert client.post("/v1/webhooks/linear", content=lin_body, headers=lin_headers).status_code == 200
+    assert (
+        client.post("/v1/webhooks/linear", content=lin_body, headers=lin_headers).status_code == 200
+    )
     lin_dup = client.post("/v1/webhooks/linear", content=lin_body, headers=lin_headers)
     assert lin_dup.status_code == 200
     assert lin_dup.json()["status"] == "duplicate"
 
-    jira_body = json.dumps(
-        {"webhookEvent": "jira:issue_deleted", "repo_root": str(repo)}
-    ).encode("utf-8")
+    jira_body = json.dumps({"webhookEvent": "jira:issue_deleted", "repo_root": str(repo)}).encode(
+        "utf-8"
+    )
     jira_sig = (
-        "sha256="
-        + hmac.new(jira_secret.encode("utf-8"), jira_body, hashlib.sha256).hexdigest()
+        "sha256=" + hmac.new(jira_secret.encode("utf-8"), jira_body, hashlib.sha256).hexdigest()
     )
     jira_headers = {
         "Content-Type": "application/json",
@@ -647,7 +636,9 @@ def test_metrics_tracks_rate_limited_and_duplicate_webhooks(tmp_path: Path) -> N
         "X-Atlassian-Webhook-Identifier": "dup-jira-1",
         "X-Forwarded-For": "203.0.113.12",
     }
-    assert client.post("/v1/webhooks/jira", content=jira_body, headers=jira_headers).status_code == 200
+    assert (
+        client.post("/v1/webhooks/jira", content=jira_body, headers=jira_headers).status_code == 200
+    )
     jira_dup = client.post("/v1/webhooks/jira", content=jira_body, headers=jira_headers)
     assert jira_dup.status_code == 200
     assert jira_dup.json()["status"] == "duplicate"
@@ -655,5 +646,5 @@ def test_metrics_tracks_rate_limited_and_duplicate_webhooks(tmp_path: Path) -> N
     metrics_resp = client.get("/metrics", headers={"X-Forwarded-For": "203.0.113.99"})
     assert metrics_resp.status_code == 200
     body = metrics_resp.text
-    assert "pmcursor_rate_limited_total 1" in body
-    assert "pmcursor_webhook_duplicates_total 3" in body
+    assert "attestline_rate_limited_total 1" in body
+    assert "attestline_webhook_duplicates_total 3" in body

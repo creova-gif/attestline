@@ -1,12 +1,12 @@
-# PMCursor Product Platform — PRD (CREOVA Directive)
+# Attestline Product Platform — PRD (CREOVA Directive)
 
 **Status:** proposed · **Author:** Devin (autonomous campaign) · **Date:** 2026-12-01
 
 ## 0. Strategy reconciliation — read first
 
-The directive asks for "a complete PM platform." The existing positioning (`PMCURSOR_PRODUCT_STRATEGY.md`) deliberately says *not* a PM tool — "Product Engineering Intelligence." These reconcile as:
+The directive asks for "a complete PM platform." The existing positioning (`ATTESTLINE_PRODUCT_STRATEGY.md`) deliberately says *not* a PM tool — "Product Engineering Intelligence." These reconcile as:
 
-> **PMCursor = the evidence-native PM workspace.** Every PM artifact — feedback, opportunity, requirement, roadmap item, release, decision — is evidence-linked by construction, and every downstream artifact is code-verified. The verification loop (the moat) becomes the backbone *through* the PM lifecycle, not a side tool.
+> **Attestline = the evidence-native PM workspace.** Every PM artifact — feedback, opportunity, requirement, roadmap item, release, decision — is evidence-linked by construction, and every downstream artifact is code-verified. The verification loop (the moat) becomes the backbone *through* the PM lifecycle, not a side tool.
 
 We do **not** build commodity PM surface (rich text editor, comments/mentions, real-time collab, issue tracker) — JPD/Linear/Notion own that and it's not the moat. We build the evidence chain *around* requirements and *through* delivery.
 
@@ -17,7 +17,7 @@ We do **not** build commodity PM surface (rich text editor, comments/mentions, r
 | Metric | Target | Verified by |
 |---|---|---|
 | Evidence coverage | ≥80% of requirements linked to ≥1 evidence source | `GET /v1/artifacts?kind=requirement` reports link counts |
-| Fabricated citations | 0 (existing moat, preserved) | `pmcursor eval` (existing gate) |
+| Fabricated citations | 0 (existing moat, preserved) | `attestline eval` (existing gate) |
 | Feedback→release trace time | <30s to walk a requirement's full chain | E2E journey test |
 | Time-to-first-artifact | <5min onboarding → first linked requirement | Onboarding funnel (when shipped) |
 
@@ -63,16 +63,16 @@ Every entity carries `evidence_links: [{kind: source|contract|telemetry|decision
 |---|---|---|---|
 | P0 | **Artifact store layer** (`ArtifactStore` protocol + file/sqlite/pg impls, on `OrgStore` floor) | Unblocks everything; mirrors proven pattern | L |
 | P0 | **`/v1/artifacts` CRUD + org-scoped auth + metering** | API surface for all modules | M |
-| P0 | **`pmcursor artifacts` CLI** (create/link/list/show) | Dogfood + agent surface | M |
+| P0 | **`attestline artifacts` CLI** (create/link/list/show) | Dogfood + agent surface | M |
 | P1 | **Requirement–contract verified links** (`link` validates `file:line`/contract exists) | The moat touching the new layer | M |
 | P1 | **UI: Artifacts view** (list/detail, evidence pills) | Visibility; design `19Q-0`/`OZ-0` patterns | M |
-| P1 | **Feedback ingest** (`POST /v1/artifacts` source kind + `pmcursor ingest <file>`) | Funnel start | S |
+| P1 | **Feedback ingest** (`POST /v1/artifacts` source kind + `attestline ingest <file>`) | Funnel start | S |
 | P2 | **Prioritization scoring + matrix view** | JPD parity on our terms | M |
 | P2 | **AI PRD generation bound to requirements** (semantic-audit verified) | Flagship Living-PRD depth | L |
-| P2 | **Decision log** + `pmcursor decide` | Cheap, differentiating | S |
+| P2 | **Decision log** + `attestline decide` | Cheap, differentiating | S |
 | P3 | **Roadmap view + Release entity binding** | Completes loop | M |
 | P3 | **Experiment entity + telemetry-verify binding** | Analytics loop | M |
-| P3 | **Keelway bridge** (`pmcursor handoff <req>` → gated task + receipt link) | CREOVA integration | M |
+| P3 | **Keelway bridge** (`attestline handoff <req>` → gated task + receipt link) | CREOVA integration | M |
 | P4 | **Onboarding funnel, demo workspace, billing (Stripe)** | Business decisions needed | L |
 | P4 | **Marketing site** (11 artboards designed) | Launch collateral | M |
 | P5 | Multiplayer presence/comments, custom fields, integrations beyond GitHub | Post-PMF | L |

@@ -14,8 +14,8 @@ interface SearchItem {
   target: View;
 }
 
-const RECENT_KEY = "pmcursor:search-recent";
-const SAVED_KEY = "pmcursor:search-saved";
+const RECENT_KEY = "attestline:search-recent";
+const SAVED_KEY = "attestline:search-saved";
 
 function loadJson<T>(key: string, fallback: T): T {
   try {

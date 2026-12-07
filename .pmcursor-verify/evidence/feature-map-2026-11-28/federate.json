@@ -1,0 +1,2714 @@
+{
+  "repo_root": "federated",
+  "models": [
+    {
+      "name": "DriftAuditRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 25,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "prd_markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 26
+        },
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 27
+        },
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": false,
+          "line": 28
+        }
+      ]
+    },
+    {
+      "name": "IndexRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 31,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 32
+        }
+      ]
+    },
+    {
+      "name": "SummarizeRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 35,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "prd_markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 36
+        },
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 37
+        },
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": false,
+          "line": 38
+        },
+        {
+          "name": "offline",
+          "type_annotation": "bool",
+          "required": false,
+          "line": 39
+        }
+      ]
+    },
+    {
+      "name": "TicketAuditRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 42,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "ticket_id",
+          "type_annotation": "str",
+          "required": true,
+          "line": 43
+        },
+        {
+          "name": "title",
+          "type_annotation": "str",
+          "required": true,
+          "line": 44
+        },
+        {
+          "name": "description",
+          "type_annotation": "str",
+          "required": true,
+          "line": 45
+        },
+        {
+          "name": "provider",
+          "type_annotation": "TicketProvider",
+          "required": false,
+          "line": 46
+        },
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 47
+        }
+      ]
+    },
+    {
+      "name": "ChecklistRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 50,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 51
+        },
+        {
+          "name": "prd_markdown",
+          "type_annotation": "str | None",
+          "required": false,
+          "line": 52
+        }
+      ]
+    },
+    {
+      "name": "CanvasRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 55,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "prd_markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 56
+        },
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 57
+        },
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": false,
+          "line": 58
+        }
+      ]
+    },
+    {
+      "name": "ReleaseNotesRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 61,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "prd_markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 62
+        },
+        {
+          "name": "diff_text",
+          "type_annotation": "str",
+          "required": false,
+          "line": 63
+        },
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 64
+        },
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": false,
+          "line": 65
+        },
+        {
+          "name": "version",
+          "type_annotation": "str",
+          "required": false,
+          "line": 66
+        }
+      ]
+    },
+    {
+      "name": "FlagAuditRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 69,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "prd_markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 70
+        },
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 71
+        }
+      ]
+    },
+    {
+      "name": "TelemetryVerifyRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 74,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 75
+        },
+        {
+          "name": "events",
+          "type_annotation": "list[dict[str, Any]] | None",
+          "required": false,
+          "line": 76
+        },
+        {
+          "name": "source",
+          "type_annotation": "Literal['langfuse', 'bigquery'] | None",
+          "required": false,
+          "line": 77
+        },
+        {
+          "name": "limit",
+          "type_annotation": "int",
+          "required": false,
+          "line": 78
+        }
+      ]
+    },
+    {
+      "name": "GitHubManifestConversionRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 81,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "code",
+          "type_annotation": "str",
+          "required": true,
+          "line": 82
+        }
+      ]
+    },
+    {
+      "name": "OrgDashboardSummary",
+      "file_path": "main/api/__init__.py",
+      "line": 85,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": true,
+          "line": 88
+        },
+        {
+          "name": "models_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 89
+        },
+        {
+          "name": "routes_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 90
+        },
+        {
+          "name": "telemetry_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 91
+        },
+        {
+          "name": "adrs_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 92
+        },
+        {
+          "name": "feature_flags_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 93
+        },
+        {
+          "name": "alignment_score",
+          "type_annotation": "int",
+          "required": true,
+          "line": 94
+        },
+        {
+          "name": "scope_coverage_percent",
+          "type_annotation": "float",
+          "required": true,
+          "line": 95
+        },
+        {
+          "name": "p0_checklist_items",
+          "type_annotation": "int",
+          "required": true,
+          "line": 96
+        },
+        {
+          "name": "status",
+          "type_annotation": "CompletionStatus",
+          "required": true,
+          "line": 97
+        }
+      ]
+    },
+    {
+      "name": "GitHubWebhookPayload",
+      "file_path": "main/api/__init__.py",
+      "line": 100,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "org_id",
+          "type_annotation": "str",
+          "required": false,
+          "line": 101
+        },
+        {
+          "name": "prd_markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 102
+        },
+        {
+          "name": "diff_text",
+          "type_annotation": "str",
+          "required": true,
+          "line": 103
+        },
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": false,
+          "line": 104
+        },
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": false,
+          "line": 105
+        }
+      ]
+    },
+    {
+      "name": "PublishCommentRequest",
+      "file_path": "main/api/__init__.py",
+      "line": 108,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "provider",
+          "type_annotation": "Literal['github', 'linear', 'jira']",
+          "required": true,
+          "line": 109
+        },
+        {
+          "name": "target",
+          "type_annotation": "str",
+          "required": true,
+          "line": 110
+        },
+        {
+          "name": "body",
+          "type_annotation": "str",
+          "required": true,
+          "line": 111
+        },
+        {
+          "name": "jira_base_url",
+          "type_annotation": "str | None",
+          "required": false,
+          "line": 112
+        },
+        {
+          "name": "dry_run",
+          "type_annotation": "bool",
+          "required": false,
+          "line": 113
+        }
+      ]
+    },
+    {
+      "name": "PerformanceBenchmarkResult",
+      "file_path": "main/evals/benchmark.py",
+      "line": 19,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "eval_passed",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 24
+        },
+        {
+          "name": "cold_index_ms",
+          "type_annotation": "float",
+          "required": true,
+          "line": 25
+        },
+        {
+          "name": "warm_cache_ms",
+          "type_annotation": "float",
+          "required": true,
+          "line": 26
+        },
+        {
+          "name": "cache_speedup_ratio",
+          "type_annotation": "float",
+          "required": true,
+          "line": 27
+        },
+        {
+          "name": "drift_audit_ms",
+          "type_annotation": "float",
+          "required": true,
+          "line": 28
+        },
+        {
+          "name": "files_indexed",
+          "type_annotation": "int",
+          "required": true,
+          "line": 29
+        },
+        {
+          "name": "contracts_indexed",
+          "type_annotation": "int",
+          "required": true,
+          "line": 30
+        }
+      ]
+    },
+    {
+      "name": "EdgeCaseItem",
+      "file_path": "main/src/pmcursor/checklists.py",
+      "line": 24,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "priority",
+          "type_annotation": "EdgeCasePriority",
+          "required": true,
+          "line": 29
+        },
+        {
+          "name": "category",
+          "type_annotation": "EdgeCaseCategory",
+          "required": true,
+          "line": 30
+        },
+        {
+          "name": "contract_name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 31
+        },
+        {
+          "name": "citation",
+          "type_annotation": "str",
+          "required": true,
+          "line": 32
+        },
+        {
+          "name": "scenario",
+          "type_annotation": "str",
+          "required": true,
+          "line": 33
+        },
+        {
+          "name": "expected_behavior",
+          "type_annotation": "str",
+          "required": true,
+          "line": 34
+        }
+      ]
+    },
+    {
+      "name": "EdgeCaseChecklist",
+      "file_path": "main/src/pmcursor/checklists.py",
+      "line": 37,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": true,
+          "line": 42
+        },
+        {
+          "name": "total_items",
+          "type_annotation": "int",
+          "required": true,
+          "line": 43
+        },
+        {
+          "name": "p0_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 44
+        },
+        {
+          "name": "items",
+          "type_annotation": "list[EdgeCaseItem]",
+          "required": true,
+          "line": 45
+        },
+        {
+          "name": "markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 46
+        }
+      ]
+    },
+    {
+      "name": "FeatureFlagContract",
+      "file_path": "main/src/pmcursor/feature_flags.py",
+      "line": 67,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "flag_key",
+          "type_annotation": "str",
+          "required": true,
+          "line": 72
+        },
+        {
+          "name": "provider",
+          "type_annotation": "FeatureFlagProvider",
+          "required": true,
+          "line": 73
+        },
+        {
+          "name": "default_value",
+          "type_annotation": "str | None",
+          "required": false,
+          "line": 74
+        },
+        {
+          "name": "file_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 75
+        },
+        {
+          "name": "line",
+          "type_annotation": "int",
+          "required": true,
+          "line": 76
+        }
+      ]
+    },
+    {
+      "name": "FlagAuditReport",
+      "file_path": "main/src/pmcursor/feature_flags.py",
+      "line": 83,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "total_repo_flags",
+          "type_annotation": "int",
+          "required": true,
+          "line": 88
+        },
+        {
+          "name": "referenced_flags",
+          "type_annotation": "list[str]",
+          "required": true,
+          "line": 89
+        },
+        {
+          "name": "missing_prd_flags",
+          "type_annotation": "list[str]",
+          "required": true,
+          "line": 90
+        },
+        {
+          "name": "undocumented_repo_flags",
+          "type_annotation": "list[str]",
+          "required": true,
+          "line": 91
+        },
+        {
+          "name": "rollback_ready",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 92
+        },
+        {
+          "name": "markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 93
+        }
+      ]
+    },
+    {
+      "name": "GitHubAppCredentials",
+      "file_path": "main/src/pmcursor/github_app.py",
+      "line": 28,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "app_id",
+          "type_annotation": "int",
+          "required": true,
+          "line": 36
+        },
+        {
+          "name": "slug",
+          "type_annotation": "str",
+          "required": true,
+          "line": 37
+        },
+        {
+          "name": "name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 38
+        },
+        {
+          "name": "client_id",
+          "type_annotation": "str",
+          "required": true,
+          "line": 39
+        },
+        {
+          "name": "client_secret",
+          "type_annotation": "str",
+          "required": true,
+          "line": 40
+        },
+        {
+          "name": "webhook_secret",
+          "type_annotation": "str",
+          "required": true,
+          "line": 41
+        },
+        {
+          "name": "pem",
+          "type_annotation": "str",
+          "required": true,
+          "line": 42
+        }
+      ]
+    },
+    {
+      "name": "GitHubInstallationToken",
+      "file_path": "main/src/pmcursor/github_app.py",
+      "line": 45,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "installation_id",
+          "type_annotation": "int",
+          "required": true,
+          "line": 50
+        },
+        {
+          "name": "token",
+          "type_annotation": "str",
+          "required": true,
+          "line": 51
+        },
+        {
+          "name": "expires_at",
+          "type_annotation": "str",
+          "required": true,
+          "line": 52
+        }
+      ]
+    },
+    {
+      "name": "PullRequestAutomationResult",
+      "file_path": "main/src/pmcursor/github_pr_automation.py",
+      "line": 48,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "status",
+          "type_annotation": "Literal['completed', 'skipped', 'failed']",
+          "required": true,
+          "line": 53
+        },
+        {
+          "name": "conclusion",
+          "type_annotation": "str",
+          "required": true,
+          "line": 54
+        },
+        {
+          "name": "repository",
+          "type_annotation": "str",
+          "required": true,
+          "line": 55
+        },
+        {
+          "name": "pr_number",
+          "type_annotation": "int",
+          "required": true,
+          "line": 56
+        },
+        {
+          "name": "head_sha",
+          "type_annotation": "str",
+          "required": true,
+          "line": 57
+        },
+        {
+          "name": "installation_id",
+          "type_annotation": "int",
+          "required": true,
+          "line": 58
+        },
+        {
+          "name": "findings_count",
+          "type_annotation": "int",
+          "required": false,
+          "line": 59
+        },
+        {
+          "name": "message",
+          "type_annotation": "str",
+          "required": true,
+          "line": 60
+        }
+      ]
+    },
+    {
+      "name": "PMDriftSummary",
+      "file_path": "main/src/pmcursor/llm.py",
+      "line": 33,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 38
+        },
+        {
+          "name": "method",
+          "type_annotation": "LLMMethod",
+          "required": true,
+          "line": 39
+        },
+        {
+          "name": "ship_recommendation",
+          "type_annotation": "ShipRecommendation",
+          "required": true,
+          "line": 40
+        },
+        {
+          "name": "headline",
+          "type_annotation": "str",
+          "required": true,
+          "line": 41
+        },
+        {
+          "name": "narrative_markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 42
+        },
+        {
+          "name": "top_risks",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 43
+        },
+        {
+          "name": "suggested_spec_edits",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 44
+        },
+        {
+          "name": "drift_status",
+          "type_annotation": "CompletionStatus",
+          "required": true,
+          "line": 45
+        },
+        {
+          "name": "alignment_score",
+          "type_annotation": "int",
+          "required": true,
+          "line": 46
+        }
+      ]
+    },
+    {
+      "name": "FieldContract",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 32,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 35
+        },
+        {
+          "name": "type_annotation",
+          "type_annotation": "str",
+          "required": true,
+          "line": 36
+        },
+        {
+          "name": "required",
+          "type_annotation": "bool",
+          "required": false,
+          "line": 37
+        },
+        {
+          "name": "line",
+          "type_annotation": "int",
+          "required": true,
+          "line": 38
+        }
+      ]
+    },
+    {
+      "name": "ModelContract",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 41,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 44
+        },
+        {
+          "name": "file_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 45
+        },
+        {
+          "name": "line",
+          "type_annotation": "int",
+          "required": true,
+          "line": 46
+        },
+        {
+          "name": "base_classes",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 47
+        },
+        {
+          "name": "fields",
+          "type_annotation": "list[FieldContract]",
+          "required": false,
+          "line": 48
+        }
+      ]
+    },
+    {
+      "name": "RouteContract",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 55,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "method",
+          "type_annotation": "str",
+          "required": true,
+          "line": 58
+        },
+        {
+          "name": "path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 59
+        },
+        {
+          "name": "function_name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 60
+        },
+        {
+          "name": "file_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 61
+        },
+        {
+          "name": "line",
+          "type_annotation": "int",
+          "required": true,
+          "line": 62
+        },
+        {
+          "name": "request_model",
+          "type_annotation": "str | None",
+          "required": false,
+          "line": 63
+        },
+        {
+          "name": "response_model",
+          "type_annotation": "str | None",
+          "required": false,
+          "line": 64
+        }
+      ]
+    },
+    {
+      "name": "TelemetryContract",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 71,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "event_name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 74
+        },
+        {
+          "name": "source_kind",
+          "type_annotation": "TelemetrySourceKind",
+          "required": true,
+          "line": 75
+        },
+        {
+          "name": "properties",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 76
+        },
+        {
+          "name": "file_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 77
+        },
+        {
+          "name": "line",
+          "type_annotation": "int",
+          "required": true,
+          "line": 78
+        }
+      ]
+    },
+    {
+      "name": "ADRContract",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 85,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "adr_id",
+          "type_annotation": "str",
+          "required": true,
+          "line": 88
+        },
+        {
+          "name": "title",
+          "type_annotation": "str",
+          "required": true,
+          "line": 89
+        },
+        {
+          "name": "status",
+          "type_annotation": "str",
+          "required": true,
+          "line": 90
+        },
+        {
+          "name": "file_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 91
+        },
+        {
+          "name": "line",
+          "type_annotation": "int",
+          "required": true,
+          "line": 92
+        }
+      ]
+    },
+    {
+      "name": "RepoMap",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 99,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": true,
+          "line": 102
+        },
+        {
+          "name": "models",
+          "type_annotation": "list[ModelContract]",
+          "required": false,
+          "line": 103
+        },
+        {
+          "name": "routes",
+          "type_annotation": "list[RouteContract]",
+          "required": false,
+          "line": 104
+        },
+        {
+          "name": "telemetry",
+          "type_annotation": "list[TelemetryContract]",
+          "required": false,
+          "line": 105
+        },
+        {
+          "name": "adrs",
+          "type_annotation": "list[ADRContract]",
+          "required": false,
+          "line": 106
+        },
+        {
+          "name": "indexed_files",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 107
+        }
+      ]
+    },
+    {
+      "name": "DriftFinding",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 110,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "category",
+          "type_annotation": "DriftCategory",
+          "required": true,
+          "line": 113
+        },
+        {
+          "name": "severity",
+          "type_annotation": "SeverityLevel",
+          "required": true,
+          "line": 114
+        },
+        {
+          "name": "spec_reference",
+          "type_annotation": "str",
+          "required": true,
+          "line": 115
+        },
+        {
+          "name": "code_citation",
+          "type_annotation": "str | None",
+          "required": false,
+          "line": 116
+        },
+        {
+          "name": "message",
+          "type_annotation": "str",
+          "required": true,
+          "line": 117
+        },
+        {
+          "name": "remediation",
+          "type_annotation": "str",
+          "required": true,
+          "line": 118
+        }
+      ]
+    },
+    {
+      "name": "SpecAlignmentScore",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 121,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "overall_score",
+          "type_annotation": "int",
+          "required": true,
+          "line": 124
+        },
+        {
+          "name": "deterministic_score",
+          "type_annotation": "int",
+          "required": true,
+          "line": 125
+        },
+        {
+          "name": "workflow_score",
+          "type_annotation": "int",
+          "required": true,
+          "line": 126
+        },
+        {
+          "name": "has_acceptance_cards",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 127
+        },
+        {
+          "name": "has_rollback_section",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 128
+        },
+        {
+          "name": "has_out_of_scope_section",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 129
+        },
+        {
+          "name": "has_adr_references",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 130
+        }
+      ]
+    },
+    {
+      "name": "DriftReport",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 133,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 136
+        },
+        {
+          "name": "status",
+          "type_annotation": "CompletionStatus",
+          "required": true,
+          "line": 137
+        },
+        {
+          "name": "alignment_score",
+          "type_annotation": "SpecAlignmentScore",
+          "required": true,
+          "line": 138
+        },
+        {
+          "name": "total_spec_contracts",
+          "type_annotation": "int",
+          "required": true,
+          "line": 139
+        },
+        {
+          "name": "matched_contracts",
+          "type_annotation": "int",
+          "required": true,
+          "line": 140
+        },
+        {
+          "name": "total_citations_checked",
+          "type_annotation": "int",
+          "required": true,
+          "line": 141
+        },
+        {
+          "name": "fabricated_citations_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 142
+        },
+        {
+          "name": "findings",
+          "type_annotation": "list[DriftFinding]",
+          "required": false,
+          "line": 143
+        }
+      ]
+    },
+    {
+      "name": "FixPrdResult",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 146,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 149
+        },
+        {
+          "name": "updated_markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 150
+        },
+        {
+          "name": "fixed_citations_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 151
+        },
+        {
+          "name": "fixed_types_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 152
+        },
+        {
+          "name": "applied",
+          "type_annotation": "bool",
+          "required": false,
+          "line": 153
+        }
+      ]
+    },
+    {
+      "name": "PRImpactItem",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 156,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "contract_kind",
+          "type_annotation": "Literal['model', 'route', 'telemetry', 'adr']",
+          "required": true,
+          "line": 159
+        },
+        {
+          "name": "name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 160
+        },
+        {
+          "name": "citation",
+          "type_annotation": "str",
+          "required": true,
+          "line": 161
+        },
+        {
+          "name": "referenced_in_prd",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 162
+        }
+      ]
+    },
+    {
+      "name": "PRImpactReport",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 165,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 168
+        },
+        {
+          "name": "org_id",
+          "type_annotation": "str",
+          "required": false,
+          "line": 169
+        },
+        {
+          "name": "touched_contracts",
+          "type_annotation": "list[PRImpactItem]",
+          "required": false,
+          "line": 170
+        },
+        {
+          "name": "impacted_prd_references",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 171
+        },
+        {
+          "name": "drift_report",
+          "type_annotation": "DriftReport",
+          "required": true,
+          "line": 172
+        },
+        {
+          "name": "markdown_comment",
+          "type_annotation": "str",
+          "required": true,
+          "line": 173
+        }
+      ]
+    },
+    {
+      "name": "PluginValidationResult",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 176,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "valid",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 179
+        },
+        {
+          "name": "plugin_name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 180
+        },
+        {
+          "name": "version",
+          "type_annotation": "str",
+          "required": true,
+          "line": 181
+        },
+        {
+          "name": "errors",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 182
+        },
+        {
+          "name": "checked_components",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 183
+        }
+      ]
+    },
+    {
+      "name": "EvalBenchmarkResult",
+      "file_path": "main/src/pmcursor/models.py",
+      "line": 186,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "passed",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 189
+        },
+        {
+          "name": "seeded_mismatches",
+          "type_annotation": "int",
+          "required": true,
+          "line": 190
+        },
+        {
+          "name": "detected_mismatches",
+          "type_annotation": "int",
+          "required": true,
+          "line": 191
+        },
+        {
+          "name": "recall",
+          "type_annotation": "float",
+          "required": true,
+          "line": 192
+        },
+        {
+          "name": "seeded_fabricated_citations",
+          "type_annotation": "int",
+          "required": true,
+          "line": 193
+        },
+        {
+          "name": "detected_fabricated_citations",
+          "type_annotation": "int",
+          "required": true,
+          "line": 194
+        },
+        {
+          "name": "unflagged_fabricated_citations",
+          "type_annotation": "int",
+          "required": true,
+          "line": 195
+        },
+        {
+          "name": "alignment_score",
+          "type_annotation": "int",
+          "required": true,
+          "line": 196
+        }
+      ]
+    },
+    {
+      "name": "PublishResult",
+      "file_path": "main/src/pmcursor/publisher.py",
+      "line": 26,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "provider",
+          "type_annotation": "PublishProvider",
+          "required": true,
+          "line": 29
+        },
+        {
+          "name": "target_id",
+          "type_annotation": "str",
+          "required": true,
+          "line": 30
+        },
+        {
+          "name": "dry_run",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 31
+        },
+        {
+          "name": "status_code",
+          "type_annotation": "int",
+          "required": true,
+          "line": 32
+        },
+        {
+          "name": "url",
+          "type_annotation": "str",
+          "required": true,
+          "line": 33
+        },
+        {
+          "name": "body_preview",
+          "type_annotation": "str",
+          "required": true,
+          "line": 34
+        }
+      ]
+    },
+    {
+      "name": "ScopeCoverageReport",
+      "file_path": "main/src/pmcursor/release_notes.py",
+      "line": 22,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "total_repo_contracts",
+          "type_annotation": "int",
+          "required": true,
+          "line": 27
+        },
+        {
+          "name": "covered_contracts",
+          "type_annotation": "int",
+          "required": true,
+          "line": 28
+        },
+        {
+          "name": "coverage_percent",
+          "type_annotation": "float",
+          "required": true,
+          "line": 29
+        },
+        {
+          "name": "uncovered_models",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 30
+        },
+        {
+          "name": "uncovered_routes",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 31
+        },
+        {
+          "name": "uncovered_telemetry",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 32
+        },
+        {
+          "name": "uncovered_adrs",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 33
+        }
+      ]
+    },
+    {
+      "name": "ReleaseNotesEntry",
+      "file_path": "main/src/pmcursor/release_notes.py",
+      "line": 36,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "contract_kind",
+          "type_annotation": "Literal['model', 'route', 'telemetry', 'adr']",
+          "required": true,
+          "line": 41
+        },
+        {
+          "name": "name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 42
+        },
+        {
+          "name": "citation",
+          "type_annotation": "str",
+          "required": true,
+          "line": 43
+        },
+        {
+          "name": "covered_in_prd",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 44
+        },
+        {
+          "name": "summary",
+          "type_annotation": "str",
+          "required": true,
+          "line": 45
+        }
+      ]
+    },
+    {
+      "name": "ReleaseNotesReport",
+      "file_path": "main/src/pmcursor/release_notes.py",
+      "line": 48,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "type_annotation": "str",
+          "required": true,
+          "line": 53
+        },
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 54
+        },
+        {
+          "name": "drift_status",
+          "type_annotation": "CompletionStatus",
+          "required": true,
+          "line": 55
+        },
+        {
+          "name": "alignment_score",
+          "type_annotation": "int",
+          "required": true,
+          "line": 56
+        },
+        {
+          "name": "changed_files_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 57
+        },
+        {
+          "name": "entries",
+          "type_annotation": "list[ReleaseNotesEntry]",
+          "required": false,
+          "line": 58
+        },
+        {
+          "name": "scope_coverage",
+          "type_annotation": "ScopeCoverageReport",
+          "required": true,
+          "line": 59
+        },
+        {
+          "name": "markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 60
+        }
+      ]
+    },
+    {
+      "name": "TelemetryConnectorResult",
+      "file_path": "main/src/pmcursor/telemetry_connectors.py",
+      "line": 40,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "source_kind",
+          "type_annotation": "TelemetrySourceKind",
+          "required": true,
+          "line": 45
+        },
+        {
+          "name": "fetched_count",
+          "type_annotation": "int",
+          "required": true,
+          "line": 46
+        },
+        {
+          "name": "events",
+          "type_annotation": "list[ObservedTelemetryEvent]",
+          "required": false,
+          "line": 47
+        },
+        {
+          "name": "warnings",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 48
+        }
+      ]
+    },
+    {
+      "name": "ObservedTelemetryEvent",
+      "file_path": "main/src/pmcursor/telemetry_verify.py",
+      "line": 18,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "event_name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 21
+        },
+        {
+          "name": "properties",
+          "type_annotation": "dict[str, Any]",
+          "required": false,
+          "line": 22
+        },
+        {
+          "name": "source_kind",
+          "type_annotation": "TelemetrySourceKind | None",
+          "required": false,
+          "line": 23
+        }
+      ]
+    },
+    {
+      "name": "TelemetryDriftItem",
+      "file_path": "main/src/pmcursor/telemetry_verify.py",
+      "line": 26,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "event_name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 29
+        },
+        {
+          "name": "citation",
+          "type_annotation": "str",
+          "required": true,
+          "line": 30
+        },
+        {
+          "name": "status",
+          "type_annotation": "TelemetryDriftStatus",
+          "required": true,
+          "line": 31
+        },
+        {
+          "name": "missing_properties",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 32
+        },
+        {
+          "name": "extra_properties",
+          "type_annotation": "list[str]",
+          "required": false,
+          "line": 33
+        }
+      ]
+    },
+    {
+      "name": "TelemetryVerificationReport",
+      "file_path": "main/src/pmcursor/telemetry_verify.py",
+      "line": 36,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "total_code_events",
+          "type_annotation": "int",
+          "required": true,
+          "line": 39
+        },
+        {
+          "name": "total_observed_events",
+          "type_annotation": "int",
+          "required": true,
+          "line": 40
+        },
+        {
+          "name": "matched_events",
+          "type_annotation": "int",
+          "required": true,
+          "line": 41
+        },
+        {
+          "name": "items",
+          "type_annotation": "list[TelemetryDriftItem]",
+          "required": true,
+          "line": 42
+        },
+        {
+          "name": "markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 43
+        }
+      ]
+    },
+    {
+      "name": "TicketSyncReport",
+      "file_path": "main/src/pmcursor/tickets.py",
+      "line": 14,
+      "base_classes": [
+        "BaseModel"
+      ],
+      "fields": [
+        {
+          "name": "ticket_id",
+          "type_annotation": "str",
+          "required": true,
+          "line": 19
+        },
+        {
+          "name": "provider",
+          "type_annotation": "TicketProvider",
+          "required": true,
+          "line": 20
+        },
+        {
+          "name": "title",
+          "type_annotation": "str",
+          "required": true,
+          "line": 21
+        },
+        {
+          "name": "drift_report",
+          "type_annotation": "DriftReport",
+          "required": true,
+          "line": 22
+        },
+        {
+          "name": "comment_markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 23
+        }
+      ]
+    },
+    {
+      "name": "FieldContract",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 38,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 39
+        },
+        {
+          "name": "type_annotation",
+          "type_annotation": "str",
+          "required": true,
+          "line": 40
+        },
+        {
+          "name": "required",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 41
+        },
+        {
+          "name": "line",
+          "type_annotation": "float",
+          "required": true,
+          "line": 42
+        }
+      ]
+    },
+    {
+      "name": "ModelContract",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 45,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 46
+        },
+        {
+          "name": "file_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 47
+        },
+        {
+          "name": "line",
+          "type_annotation": "float",
+          "required": true,
+          "line": 48
+        },
+        {
+          "name": "base_classes",
+          "type_annotation": "string[]",
+          "required": true,
+          "line": 49
+        },
+        {
+          "name": "fields",
+          "type_annotation": "FieldContract[]",
+          "required": true,
+          "line": 50
+        }
+      ]
+    },
+    {
+      "name": "RouteContract",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 53,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "method",
+          "type_annotation": "str",
+          "required": true,
+          "line": 54
+        },
+        {
+          "name": "path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 55
+        },
+        {
+          "name": "function_name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 56
+        },
+        {
+          "name": "file_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 57
+        },
+        {
+          "name": "line",
+          "type_annotation": "float",
+          "required": true,
+          "line": 58
+        },
+        {
+          "name": "request_model",
+          "type_annotation": "string | null",
+          "required": true,
+          "line": 59
+        },
+        {
+          "name": "response_model",
+          "type_annotation": "string | null",
+          "required": true,
+          "line": 60
+        }
+      ]
+    },
+    {
+      "name": "TelemetryContract",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 63,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "event_name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 64
+        },
+        {
+          "name": "source_kind",
+          "type_annotation": "TelemetrySourceKind",
+          "required": true,
+          "line": 65
+        },
+        {
+          "name": "properties",
+          "type_annotation": "string[]",
+          "required": true,
+          "line": 66
+        },
+        {
+          "name": "file_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 67
+        },
+        {
+          "name": "line",
+          "type_annotation": "float",
+          "required": true,
+          "line": 68
+        }
+      ]
+    },
+    {
+      "name": "ADRContract",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 71,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "adr_id",
+          "type_annotation": "str",
+          "required": true,
+          "line": 72
+        },
+        {
+          "name": "title",
+          "type_annotation": "str",
+          "required": true,
+          "line": 73
+        },
+        {
+          "name": "status",
+          "type_annotation": "str",
+          "required": true,
+          "line": 74
+        },
+        {
+          "name": "file_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 75
+        },
+        {
+          "name": "line",
+          "type_annotation": "float",
+          "required": true,
+          "line": 76
+        }
+      ]
+    },
+    {
+      "name": "RepoMap",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 79,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": true,
+          "line": 80
+        },
+        {
+          "name": "models",
+          "type_annotation": "ModelContract[]",
+          "required": true,
+          "line": 81
+        },
+        {
+          "name": "routes",
+          "type_annotation": "RouteContract[]",
+          "required": true,
+          "line": 82
+        },
+        {
+          "name": "telemetry",
+          "type_annotation": "TelemetryContract[]",
+          "required": true,
+          "line": 83
+        },
+        {
+          "name": "adrs",
+          "type_annotation": "ADRContract[]",
+          "required": true,
+          "line": 84
+        },
+        {
+          "name": "indexed_files",
+          "type_annotation": "string[]",
+          "required": true,
+          "line": 85
+        }
+      ]
+    },
+    {
+      "name": "SpecAlignmentScore",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 88,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "overall_score",
+          "type_annotation": "float",
+          "required": true,
+          "line": 89
+        },
+        {
+          "name": "deterministic_score",
+          "type_annotation": "float",
+          "required": true,
+          "line": 90
+        },
+        {
+          "name": "workflow_score",
+          "type_annotation": "float",
+          "required": true,
+          "line": 91
+        },
+        {
+          "name": "has_acceptance_cards",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 92
+        },
+        {
+          "name": "has_rollback_section",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 93
+        },
+        {
+          "name": "has_out_of_scope_section",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 94
+        },
+        {
+          "name": "has_adr_references",
+          "type_annotation": "bool",
+          "required": true,
+          "line": 95
+        }
+      ]
+    },
+    {
+      "name": "DriftFinding",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 98,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "category",
+          "type_annotation": "DriftCategory",
+          "required": true,
+          "line": 99
+        },
+        {
+          "name": "severity",
+          "type_annotation": "SeverityLevel",
+          "required": true,
+          "line": 100
+        },
+        {
+          "name": "spec_reference",
+          "type_annotation": "str",
+          "required": true,
+          "line": 101
+        },
+        {
+          "name": "code_citation",
+          "type_annotation": "string | null",
+          "required": true,
+          "line": 102
+        },
+        {
+          "name": "message",
+          "type_annotation": "str",
+          "required": true,
+          "line": 103
+        },
+        {
+          "name": "remediation",
+          "type_annotation": "str",
+          "required": true,
+          "line": 104
+        }
+      ]
+    },
+    {
+      "name": "DriftReport",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 107,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "prd_path",
+          "type_annotation": "str",
+          "required": true,
+          "line": 108
+        },
+        {
+          "name": "status",
+          "type_annotation": "CompletionStatus",
+          "required": true,
+          "line": 109
+        },
+        {
+          "name": "alignment_score",
+          "type_annotation": "SpecAlignmentScore",
+          "required": true,
+          "line": 110
+        },
+        {
+          "name": "total_spec_contracts",
+          "type_annotation": "float",
+          "required": true,
+          "line": 111
+        },
+        {
+          "name": "matched_contracts",
+          "type_annotation": "float",
+          "required": true,
+          "line": 112
+        },
+        {
+          "name": "total_citations_checked",
+          "type_annotation": "float",
+          "required": true,
+          "line": 113
+        },
+        {
+          "name": "fabricated_citations_count",
+          "type_annotation": "float",
+          "required": true,
+          "line": 114
+        },
+        {
+          "name": "findings",
+          "type_annotation": "DriftFinding[]",
+          "required": true,
+          "line": 115
+        }
+      ]
+    },
+    {
+      "name": "EdgeCaseItem",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 118,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "priority",
+          "type_annotation": "EdgeCasePriority",
+          "required": true,
+          "line": 119
+        },
+        {
+          "name": "category",
+          "type_annotation": "EdgeCaseCategory",
+          "required": true,
+          "line": 120
+        },
+        {
+          "name": "contract_name",
+          "type_annotation": "str",
+          "required": true,
+          "line": 121
+        },
+        {
+          "name": "citation",
+          "type_annotation": "str",
+          "required": true,
+          "line": 122
+        },
+        {
+          "name": "scenario",
+          "type_annotation": "str",
+          "required": true,
+          "line": 123
+        },
+        {
+          "name": "expected_behavior",
+          "type_annotation": "str",
+          "required": true,
+          "line": 124
+        }
+      ]
+    },
+    {
+      "name": "EdgeCaseChecklist",
+      "file_path": "main/ui/lib/types.ts",
+      "line": 127,
+      "base_classes": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "repo_root",
+          "type_annotation": "str",
+          "required": true,
+          "line": 128
+        },
+        {
+          "name": "total_items",
+          "type_annotation": "float",
+          "required": true,
+          "line": 129
+        },
+        {
+          "name": "p0_count",
+          "type_annotation": "float",
+          "required": true,
+          "line": 130
+        },
+        {
+          "name": "items",
+          "type_annotation": "EdgeCaseItem[]",
+          "required": true,
+          "line": 131
+        },
+        {
+          "name": "markdown",
+          "type_annotation": "str",
+          "required": true,
+          "line": 132
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "function_name": "health",
+      "file_path": "main/api/server.py",
+      "line": 560,
+      "request_model": null,
+      "response_model": "dict[str, str]"
+    },
+    {
+      "method": "GET",
+      "path": "/readyz",
+      "function_name": "readyz",
+      "file_path": "main/api/server.py",
+      "line": 564,
+      "request_model": null,
+      "response_model": "dict[str, Any]"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics",
+      "function_name": "metrics",
+      "file_path": "main/api/server.py",
+      "line": 568,
+      "request_model": null,
+      "response_model": "PlainTextResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/cache/clear",
+      "function_name": "clear_cache",
+      "file_path": "main/api/server.py",
+      "line": 605,
+      "request_model": null,
+      "response_model": "dict[str, Any]"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/index",
+      "function_name": "index_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 615,
+      "request_model": "IndexRequest",
+      "response_model": "RepoMap"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/drift/audit",
+      "function_name": "drift_audit",
+      "file_path": "main/api/server.py",
+      "line": 625,
+      "request_model": "DriftAuditRequest",
+      "response_model": "DriftReport"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/summarize",
+      "function_name": "summarize_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 641,
+      "request_model": "SummarizeRequest",
+      "response_model": "PMDriftSummary"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tickets/audit",
+      "function_name": "tickets_audit",
+      "file_path": "main/api/server.py",
+      "line": 659,
+      "request_model": "TicketAuditRequest",
+      "response_model": "TicketSyncReport"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/checklist",
+      "function_name": "checklist_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 677,
+      "request_model": "ChecklistRequest",
+      "response_model": "EdgeCaseChecklist"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/canvas",
+      "function_name": "canvas_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 692,
+      "request_model": "CanvasRequest",
+      "response_model": "HTMLResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/release-notes",
+      "function_name": "release_notes_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 710,
+      "request_model": "ReleaseNotesRequest",
+      "response_model": "ReleaseNotesReport"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/flags/audit",
+      "function_name": "flags_audit_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 728,
+      "request_model": "FlagAuditRequest",
+      "response_model": "FlagAuditReport"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/telemetry/verify",
+      "function_name": "telemetry_verify_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 738,
+      "request_model": "TelemetryVerifyRequest",
+      "response_model": "TelemetryVerificationReport"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/github-app/manifest",
+      "function_name": "github_app_manifest_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 762,
+      "request_model": "str | None",
+      "response_model": "dict[str, Any]"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/github-app/manifest/conversions",
+      "function_name": "github_app_manifest_conversion_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 789,
+      "request_model": "GitHubManifestConversionRequest",
+      "response_model": "GitHubAppCredentials"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/github-app/installations/{installation_id}/token",
+      "function_name": "github_app_installation_token_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 804,
+      "request_model": null,
+      "response_model": "GitHubInstallationToken"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/dashboard",
+      "function_name": "dashboard_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 824,
+      "request_model": null,
+      "response_model": "OrgDashboardSummary"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/publish",
+      "function_name": "publish_endpoint",
+      "file_path": "main/api/server.py",
+      "line": 866,
+      "request_model": "PublishCommentRequest",
+      "response_model": "PublishResult"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webhooks/github",
+      "function_name": "github_webhook",
+      "file_path": "main/api/server.py",
+      "line": 880,
+      "request_model": "BackgroundTasks",
+      "response_model": "PRImpactReport | dict[str, Any]"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webhooks/linear",
+      "function_name": "linear_webhook",
+      "file_path": "main/api/server.py",
+      "line": 999,
+      "request_model": null,
+      "response_model": "None"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webhooks/jira",
+      "function_name": "jira_webhook",
+      "file_path": "main/api/server.py",
+      "line": 1036,
+      "request_model": null,
+      "response_model": "None"
+    }
+  ],
+  "telemetry": [],
+  "adrs": [
+    {
+      "adr_id": "ADR-001",
+      "title": "Contract-first repository indexing",
+      "status": "Accepted",
+      "file_path": "main/docs/adr/001-contract-first-repo-indexing.md",
+      "line": 1
+    },
+    {
+      "adr_id": "ADR-002",
+      "title": "Cursor plugin and GStack skill architecture",
+      "status": "Accepted",
+      "file_path": "main/docs/adr/002-cursor-plugin-and-gstack-skill-architecture.md",
+      "line": 1
+    },
+    {
+      "adr_id": "ADR-003",
+      "title": "FastAPI webhook server and composite GitHub Action",
+      "status": "Accepted",
+      "file_path": "main/docs/adr/003-fastapi-webhook-server-and-github-action.md",
+      "line": 1
+    },
+    {
+      "adr_id": "ADR-004",
+      "title": "GitHub App pull-request automation pipeline",
+      "status": "Accepted",
+      "file_path": "main/docs/adr/004-github-app-pull-request-automation.md",
+      "line": 1
+    },
+    {
+      "adr_id": "ADR-005",
+      "title": "PR automation — merge queue, check-run reruns, and failure comments",
+      "status": "Accepted",
+      "file_path": "main/docs/adr/005-pr-automation-merge-queue-rerun-and-comments.md",
+      "line": 1
+    }
+  ],
+  "indexed_files": [
+    "main/.dockerignore",
+    "main/.env.example",
+    "main/.gitignore",
+    "main/.mcp.json",
+    "main/AGENTS.md",
+    "main/CHANGELOG.md",
+    "main/CONTRIBUTING.md",
+    "main/Dockerfile",
+    "main/LICENSE",
+    "main/PROJECT_SPEC.md",
+    "main/README.md",
+    "main/SECURITY.md",
+    "main/TASKS.md",
+    "main/agents/spec-drift-auditor.md",
+    "main/api/__init__.py",
+    "main/api/server.py",
+    "main/docker-compose.yml",
+    "main/docs/API_REFERENCE.md",
+    "main/docs/CEO_WORKING_PLAN.md",
+    "main/docs/DEPLOYMENT.md",
+    "main/docs/ENG_REVIEW_REPORT.md",
+    "main/docs/ROADMAP.md",
+    "main/docs/THREAT_MODEL.md",
+    "main/docs/adr/000-template.md",
+    "main/docs/adr/001-contract-first-repo-indexing.md",
+    "main/docs/adr/002-cursor-plugin-and-gstack-skill-architecture.md",
+    "main/docs/adr/003-fastapi-webhook-server-and-github-action.md",
+    "main/docs/adr/004-github-app-pull-request-automation.md",
+    "main/docs/adr/005-pr-automation-merge-queue-rerun-and-comments.md",
+    "main/docs/designs/pmcursor-scope-expansion.md",
+    "main/evals/__init__.py",
+    "main/evals/benchmark.py",
+    "main/indexer/__init__.py",
+    "main/pmcursor.egg-info/PKG-INFO",
+    "main/pmcursor.egg-info/SOURCES.txt",
+    "main/pmcursor.egg-info/dependency_links.txt",
+    "main/pmcursor.egg-info/entry_points.txt",
+    "main/pmcursor.egg-info/requires.txt",
+    "main/pmcursor.egg-info/top_level.txt",
+    "main/pyproject.toml",
+    "main/rules/pmcursor-citations.mdc",
+    "main/skills/pm-drift/SKILL.md",
+    "main/skills/pm-office-hours/SKILL.md",
+    "main/skills/pm-ship-readiness/SKILL.md",
+    "main/skills/pm-spec/SKILL.md",
+    "main/src/pmcursor/__init__.py",
+    "main/src/pmcursor/_cli_parser.py",
+    "main/src/pmcursor/_multistack_indexer.py",
+    "main/src/pmcursor/checklists.py",
+    "main/src/pmcursor/cli.py",
+    "main/src/pmcursor/drift.py",
+    "main/src/pmcursor/eval_runner.py",
+    "main/src/pmcursor/feature_flags.py",
+    "main/src/pmcursor/federation.py",
+    "main/src/pmcursor/github_app.py",
+    "main/src/pmcursor/github_pr_automation.py",
+    "main/src/pmcursor/indexer.py",
+    "main/src/pmcursor/llm.py",
+    "main/src/pmcursor/mcp_server.py",
+    "main/src/pmcursor/models.py",
+    "main/src/pmcursor/plugin_validator.py",
+    "main/src/pmcursor/publisher.py",
+    "main/src/pmcursor/py.typed",
+    "main/src/pmcursor/release_notes.py",
+    "main/src/pmcursor/sarif.py",
+    "main/src/pmcursor/telemetry_connectors.py",
+    "main/src/pmcursor/telemetry_verify.py",
+    "main/src/pmcursor/tickets.py",
+    "main/tests/test_action_yaml.py",
+    "main/tests/test_api_endpoints.py",
+    "main/tests/test_canvas_accessibility.py",
+    "main/tests/test_canvas_checklist.py",
+    "main/tests/test_canvas_responsive.py",
+    "main/tests/test_checklists.py",
+    "main/tests/test_cli_optional_server.py",
+    "main/tests/test_docker_hygiene.py",
+    "main/tests/test_doctor.py",
+    "main/tests/test_enterprise_server.py",
+    "main/tests/test_exports.py",
+    "main/tests/test_feature_flags.py",
+    "main/tests/test_federation.py",
+    "main/tests/test_flags_federation_api.py",
+    "main/tests/test_github_app.py",
+    "main/tests/test_github_pr_automation.py",
+    "main/tests/test_llm.py",
+    "main/tests/test_m13_m16_api_cli.py",
+    "main/tests/test_mcp_cli.py",
+    "main/tests/test_mcp_server.py",
+    "main/tests/test_performance_benchmark.py",
+    "main/tests/test_prisma_graphql_indexer.py",
+    "main/tests/test_publish_cli.py",
+    "main/tests/test_release_consistency.py",
+    "main/tests/test_release_notes.py",
+    "main/tests/test_release_notes_api.py",
+    "main/tests/test_repo_governance.py",
+    "main/tests/test_sarif.py",
+    "main/tests/test_server.py",
+    "main/tests/test_smoke.py",
+    "main/tests/test_telemetry_and_publisher.py",
+    "main/tests/test_telemetry_connectors.py",
+    "main/tests/test_tickets.py",
+    "main/tests/test_web_ui.py",
+    "main/tests/test_webhooks_tickets.py",
+    "main/ui/.gitignore",
+    "main/ui/README.md",
+    "main/ui/app/api/pmcursor/[...path]/route.ts",
+    "main/ui/app/globals.css",
+    "main/ui/app/layout.tsx",
+    "main/ui/app/page.tsx",
+    "main/ui/components/ContractsPane.tsx",
+    "main/ui/components/SpecPane.tsx",
+    "main/ui/components/Workspace.tsx",
+    "main/ui/lib/api.ts",
+    "main/ui/lib/types.ts",
+    "main/ui/next-env.d.ts",
+    "main/ui/next.config.ts",
+    "main/ui/package-lock.json",
+    "main/ui/package.json",
+    "main/ui/tsconfig.json",
+    "main/ui/tsconfig.tsbuildinfo",
+    "main/uv.lock",
+    "main/web/README.md",
+    "main/web/__init__.py",
+    "main/web/canvas.py"
+  ]
+}

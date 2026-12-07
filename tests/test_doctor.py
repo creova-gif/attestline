@@ -5,16 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from pmcursor.cli import main
+from attestline.cli import main
 
 _SECRET_ENV_VARS = (
-    "PMCURSOR_API_TOKEN",
-    "PMCURSOR_WEBHOOK_SECRET",
-    "PMCURSOR_LINEAR_WEBHOOK_SECRET",
-    "PMCURSOR_JIRA_WEBHOOK_SECRET",
-    "PMCURSOR_GITHUB_OAUTH_CLIENT_ID",
-    "PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET",
-    "PMCURSOR_AUDIT_LOG",
+    "ATTESTLINE_API_TOKEN",
+    "ATTESTLINE_WEBHOOK_SECRET",
+    "ATTESTLINE_LINEAR_WEBHOOK_SECRET",
+    "ATTESTLINE_JIRA_WEBHOOK_SECRET",
+    "ATTESTLINE_GITHUB_OAUTH_CLIENT_ID",
+    "ATTESTLINE_GITHUB_OAUTH_CLIENT_SECRET",
+    "ATTESTLINE_AUDIT_LOG",
 )
 
 
@@ -46,7 +46,7 @@ def test_doctor_reports_audit_log_configured(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    monkeypatch.setenv("PMCURSOR_AUDIT_LOG", str(tmp_path / "audit.jsonl"))
+    monkeypatch.setenv("ATTESTLINE_AUDIT_LOG", str(tmp_path / "audit.jsonl"))
 
     exit_code = main(["doctor", "--repo", ".", "--json"])
     assert exit_code == 0
@@ -57,10 +57,8 @@ def test_doctor_reports_sso_configured(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("PMCURSOR_GITHUB_OAUTH_CLIENT_ID", "client-id-123")
-    monkeypatch.setenv(
-        "PMCURSOR_GITHUB_OAUTH_CLIENT_SECRET", "oauth-secret-value-456"
-    )
+    monkeypatch.setenv("ATTESTLINE_GITHUB_OAUTH_CLIENT_ID", "client-id-123")
+    monkeypatch.setenv("ATTESTLINE_GITHUB_OAUTH_CLIENT_SECRET", "oauth-secret-value-456")
 
     exit_code = main(["doctor", "--repo", ".", "--json"])
     assert exit_code == 0
@@ -77,10 +75,10 @@ def test_doctor_human_readable_never_leaks_secrets(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     secret_values = {
-        "PMCURSOR_API_TOKEN": "tok-super-secret-value-123",
-        "PMCURSOR_WEBHOOK_SECRET": "gh-super-secret-value-456",
-        "PMCURSOR_LINEAR_WEBHOOK_SECRET": "lin-super-secret-value-789",
-        "PMCURSOR_JIRA_WEBHOOK_SECRET": "jira-super-secret-value-000",
+        "ATTESTLINE_API_TOKEN": "tok-super-secret-value-123",
+        "ATTESTLINE_WEBHOOK_SECRET": "gh-super-secret-value-456",
+        "ATTESTLINE_LINEAR_WEBHOOK_SECRET": "lin-super-secret-value-789",
+        "ATTESTLINE_JIRA_WEBHOOK_SECRET": "jira-super-secret-value-000",
     }
     for key, val in secret_values.items():
         monkeypatch.setenv(key, val)
@@ -89,7 +87,7 @@ def test_doctor_human_readable_never_leaks_secrets(
     assert exit_code == 0
 
     captured = capsys.readouterr()
-    assert "PMCursor Doctor" in captured.out
+    assert "Attestline Doctor" in captured.out
     assert "api_token_configured" in captured.out
     assert "configured" in captured.out
     for val in secret_values.values():
@@ -102,10 +100,10 @@ def test_doctor_json_never_leaks_secrets(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     secret_values = {
-        "PMCURSOR_API_TOKEN": "tok-json-secret-111",
-        "PMCURSOR_WEBHOOK_SECRET": "gh-json-secret-222",
-        "PMCURSOR_LINEAR_WEBHOOK_SECRET": "lin-json-secret-333",
-        "PMCURSOR_JIRA_WEBHOOK_SECRET": "jira-json-secret-444",
+        "ATTESTLINE_API_TOKEN": "tok-json-secret-111",
+        "ATTESTLINE_WEBHOOK_SECRET": "gh-json-secret-222",
+        "ATTESTLINE_LINEAR_WEBHOOK_SECRET": "lin-json-secret-333",
+        "ATTESTLINE_JIRA_WEBHOOK_SECRET": "jira-json-secret-444",
     }
     for key, val in secret_values.items():
         monkeypatch.setenv(key, val)
@@ -150,8 +148,8 @@ def test_doctor_reports_org_store_health(
     tmp_path: Path,
 ) -> None:
     store = tmp_path / "orgs.json"
-    monkeypatch.setenv("PMCURSOR_ORG_STORE", str(store))
-    monkeypatch.setenv("PMCURSOR_ORG_BACKEND", "file")
+    monkeypatch.setenv("ATTESTLINE_ORG_STORE", str(store))
+    monkeypatch.setenv("ATTESTLINE_ORG_BACKEND", "file")
 
     exit_code = main(["doctor", "--repo", ".", "--json"])
     assert exit_code == 0

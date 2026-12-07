@@ -10,16 +10,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     Artifact,
     ArtifactStore,
     EvidenceLink,
     FileArtifactStore,
     SQLiteArtifactStore,
 )
-from pmcursor.cli import main as cli_main
-from pmcursor.onboarding import compute_onboarding
-from pmcursor.tenancy import OrgRegistry
+from attestline.cli import main as cli_main
+from attestline.onboarding import compute_onboarding
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 STAMP = "2025-01-01T00:00:00+00:00"
@@ -33,9 +33,7 @@ def _sqlite_store(tmp_path: Path) -> SQLiteArtifactStore:
     return SQLiteArtifactStore(tmp_path / "artifacts.db")
 
 
-@pytest.fixture(
-    params=[_file_store, _sqlite_store], ids=["file", "sqlite"]
-)
+@pytest.fixture(params=[_file_store, _sqlite_store], ids=["file", "sqlite"])
 def store(request: Any, tmp_path: Path) -> ArtifactStore:
     built: ArtifactStore = request.param(tmp_path)
     return built
@@ -68,7 +66,7 @@ def test_empty_org(store: ArtifactStore) -> None:
     assert status.total == 9
     assert status.next_step == "feedback_ingested"
     assert all(not step.done for step in status.steps)
-    assert status.steps[0].command.startswith("pmcursor artifacts ingest")
+    assert status.steps[0].command.startswith("attestline artifacts ingest")
 
 
 def test_partial_progress(store: ArtifactStore) -> None:
@@ -141,14 +139,20 @@ def test_full_chain(store: ArtifactStore) -> None:
         },
         links=[
             EvidenceLink(
-                kind="artifact", ref=src.artifact_id,
+                kind="artifact",
+                ref=src.artifact_id,
                 verified_at=STAMP,
             )
         ],
     )
-    _mk(store, "acme", "roadmap_item", "item",
+    _mk(
+        store,
+        "acme",
+        "roadmap_item",
+        "item",
         attrs={"horizon": "now"},
-        links=[EvidenceLink(kind="artifact", ref=req.artifact_id)])
+        links=[EvidenceLink(kind="artifact", ref=req.artifact_id)],
+    )
     _mk(store, "acme", "release", "v1")
     _mk(store, "acme", "decision", "use-postgres")
     # Handoff stamp — what handoff_requirement writes on dispatch.
@@ -224,34 +228,34 @@ def test_api_onboarding_endpoint(tmp_path: Path) -> None:
     body2 = res2.json()
     assert body2["complete"] == 1
     assert body2["next_step"] == "requirement_created"
-    src_step = next(
-        s for s in body2["steps"] if s["key"] == "feedback_ingested"
-    )
+    src_step = next(s for s in body2["steps"] if s["key"] == "feedback_ingested")
     assert src_step["done"] is True
     assert src_step["detail"].startswith("SRC-")
 
 
-def test_cli_onboard(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cli_onboard(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     store_path = str(tmp_path / "artifacts.json")
 
     rc = cli_main(
         [
-            "artifacts", "create", "--store", store_path,
-            "--org-id", "acme", "--kind", "source",
-            "--title", "feedback", "--product", "web",
+            "artifacts",
+            "create",
+            "--store",
+            store_path,
+            "--org-id",
+            "acme",
+            "--kind",
+            "source",
+            "--title",
+            "feedback",
+            "--product",
+            "web",
         ]
     )
     assert rc == 0
     capsys.readouterr()
 
-    assert (
-        cli_main(
-            ["onboard", "--store", store_path, "--org-id", "acme"]
-        )
-        == 0
-    )
+    assert cli_main(["onboard", "--store", store_path, "--org-id", "acme"]) == 0
     out = capsys.readouterr().out
     assert "1/9 steps" in out
     assert "[x] Ingest customer feedback" in out
@@ -260,8 +264,12 @@ def test_cli_onboard(
     assert (
         cli_main(
             [
-                "onboard", "--store", store_path,
-                "--org-id", "acme", "--json",
+                "onboard",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--json",
             ]
         )
         == 0

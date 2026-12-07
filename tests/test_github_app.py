@@ -17,8 +17,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.cli import main as cli_main
-from pmcursor.github_app import (
+from attestline.cli import main as cli_main
+from attestline.github_app import (
     GitHubAppAuth,
     GitHubAppCredentials,
     GitHubAppError,
@@ -47,14 +47,12 @@ def _sign(body: bytes, secret: str) -> str:
 
 def test_build_app_manifest_fields() -> None:
     manifest = build_app_manifest(
-        name="pmcursor-drift",
+        name="attestline-drift",
         webhook_url="https://pm.example.com/v1/webhooks/github",
         redirect_url="https://pm.example.com/installed",
     )
-    assert manifest["name"] == "pmcursor-drift"
-    assert manifest["hook_attributes"]["url"] == (
-        "https://pm.example.com/v1/webhooks/github"
-    )
+    assert manifest["name"] == "attestline-drift"
+    assert manifest["hook_attributes"]["url"] == ("https://pm.example.com/v1/webhooks/github")
     assert manifest["hook_attributes"]["active"] is True
     assert manifest["redirect_url"] == "https://pm.example.com/installed"
     assert manifest["public"] is False
@@ -88,8 +86,8 @@ def test_exchange_manifest_code_parses_credentials(
     payload = json.dumps(
         {
             "id": 123456,
-            "slug": "pmcursor-drift",
-            "name": "pmcursor-drift",
+            "slug": "attestline-drift",
+            "name": "attestline-drift",
             "client_id": "Iv1.abc",
             "client_secret": "secret",
             "webhook_secret": "whsec",
@@ -100,7 +98,7 @@ def test_exchange_manifest_code_parses_credentials(
     creds = exchange_manifest_code("code-xyz")
     assert isinstance(creds, GitHubAppCredentials)
     assert creds.app_id == 123456
-    assert creds.slug == "pmcursor-drift"
+    assert creds.slug == "attestline-drift"
     assert calls[0].full_url.endswith("/app-manifests/code-xyz/conversions")
     assert calls[0].method == "POST"
 
@@ -112,9 +110,7 @@ def test_exchange_manifest_code_empty_code() -> None:
 
 def test_exchange_manifest_code_http_error(monkeypatch: pytest.MonkeyPatch) -> None:
     def fail_urlopen(req: urllib.request.Request, timeout: float = 15.0) -> Any:
-        raise urllib.error.HTTPError(
-            req.full_url, 404, "Not Found", Message(), io.BytesIO(b"")
-        )
+        raise urllib.error.HTTPError(req.full_url, 404, "Not Found", Message(), io.BytesIO(b""))
 
     monkeypatch.setattr(urllib.request, "urlopen", fail_urlopen)
     with pytest.raises(GitHubAppError, match="HTTP 404"):
@@ -147,9 +143,7 @@ def test_installation_token_mints_and_caches(monkeypatch: pytest.MonkeyPatch) ->
         {"token": "ghs_install_token", "expires_at": "2027-01-01T00:00:00Z"}
     ).encode("utf-8")
     monkeypatch.setattr(urllib.request, "urlopen", _urlopen_returning(payload, calls))
-    auth = GitHubAppAuth(
-        app_id=42, private_key_pem="fake-pem", allow_private_urls=True
-    )
+    auth = GitHubAppAuth(app_id=42, private_key_pem="fake-pem", allow_private_urls=True)
     first = auth.installation_token(7)
     second = auth.installation_token(7)
     assert isinstance(first, GitHubInstallationToken)
@@ -168,27 +162,25 @@ def test_installation_token_invalid_id() -> None:
 
 
 def test_default_github_app_unconfigured(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_ID", raising=False)
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_PRIVATE_KEY", raising=False)
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_PRIVATE_KEY_PATH", raising=False)
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_ID", raising=False)
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_PRIVATE_KEY", raising=False)
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_PRIVATE_KEY_PATH", raising=False)
     assert default_github_app() is None
 
 
-def test_default_github_app_from_env(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_default_github_app_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     pem_file = tmp_path / "app.pem"
     pem_file.write_text("-----BEGIN RSA PRIVATE KEY-----\nk\n-----END RSA PRIVATE KEY-----\n")
-    monkeypatch.setenv("PMCURSOR_GITHUB_APP_ID", "99")
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_PRIVATE_KEY", raising=False)
-    monkeypatch.setenv("PMCURSOR_GITHUB_APP_PRIVATE_KEY_PATH", str(pem_file))
+    monkeypatch.setenv("ATTESTLINE_GITHUB_APP_ID", "99")
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_PRIVATE_KEY", raising=False)
+    monkeypatch.setenv("ATTESTLINE_GITHUB_APP_PRIVATE_KEY_PATH", str(pem_file))
     auth = default_github_app()
     assert isinstance(auth, GitHubAppAuth)
 
 
 def test_default_github_app_bad_id(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PMCURSOR_GITHUB_APP_ID", "not-an-int")
-    monkeypatch.setenv("PMCURSOR_GITHUB_APP_PRIVATE_KEY", "pem")
+    monkeypatch.setenv("ATTESTLINE_GITHUB_APP_ID", "not-an-int")
+    monkeypatch.setenv("ATTESTLINE_GITHUB_APP_PRIVATE_KEY", "pem")
     with pytest.raises(GitHubAppError, match="not an integer"):
         default_github_app()
 
@@ -201,9 +193,7 @@ def test_api_manifest_endpoint() -> None:
         params={"webhook_url": "https://pm.example.com/v1/webhooks/github"},
     )
     assert resp.status_code == 200
-    assert resp.json()["hook_attributes"]["url"] == (
-        "https://pm.example.com/v1/webhooks/github"
-    )
+    assert resp.json()["hook_attributes"]["url"] == ("https://pm.example.com/v1/webhooks/github")
 
 
 def test_api_manifest_endpoint_requires_webhook_url() -> None:
@@ -229,9 +219,7 @@ def test_api_manifest_conversion(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("api.server.exchange_manifest_code", fake_exchange)
     app = create_app()
     client = TestClient(app)
-    resp = client.post(
-        "/v1/github-app/manifest/conversions", json={"code": "the-code"}
-    )
+    resp = client.post("/v1/github-app/manifest/conversions", json={"code": "the-code"})
     assert resp.status_code == 200
     assert resp.json()["app_id"] == 1
 
@@ -239,9 +227,9 @@ def test_api_manifest_conversion(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_api_installation_token_unconfigured(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_ID", raising=False)
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_PRIVATE_KEY", raising=False)
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_PRIVATE_KEY_PATH", raising=False)
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_ID", raising=False)
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_PRIVATE_KEY", raising=False)
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_PRIVATE_KEY_PATH", raising=False)
     app = create_app()
     client = TestClient(app)
     resp = client.post("/v1/github-app/installations/7/token")
@@ -293,9 +281,7 @@ def test_webhook_installation_event_accepted() -> None:
 
 
 def test_webhook_installation_event_still_requires_signature() -> None:
-    body = json.dumps({"action": "created", "installation": {"id": 1}}).encode(
-        "utf-8"
-    )
+    body = json.dumps({"action": "created", "installation": {"id": 1}}).encode("utf-8")
     app = create_app(webhook_secret="wh-secret")
     client = TestClient(app)
     resp = client.post(
@@ -321,7 +307,7 @@ def test_cli_github_app_manifest(capsys: pytest.CaptureFixture[str]) -> None:
     )
     assert rc == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["name"] == "pmcursor-drift"
+    assert out["name"] == "attestline-drift"
     assert out["hook_attributes"]["url"].endswith("/v1/webhooks/github")
 
 
@@ -334,9 +320,9 @@ def test_cli_github_app_manifest_missing_url(capsys: pytest.CaptureFixture[str])
 def test_cli_github_app_token_unconfigured(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_ID", raising=False)
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_PRIVATE_KEY", raising=False)
-    monkeypatch.delenv("PMCURSOR_GITHUB_APP_PRIVATE_KEY_PATH", raising=False)
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_ID", raising=False)
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_PRIVATE_KEY", raising=False)
+    monkeypatch.delenv("ATTESTLINE_GITHUB_APP_PRIVATE_KEY_PATH", raising=False)
     rc = cli_main(["github-app", "token", "--installation-id", "5"])
     assert rc == 2
     assert "not configured" in capsys.readouterr().err

@@ -186,7 +186,7 @@ export default function VerificationView({
       ) : (
         <div className="ver-idle">
           <p>
-            PMCursor does not take progress reports at face value. This check
+            Attestline does not take progress reports at face value. This check
             finds assertions of completed work and tries to falsify them:
           </p>
           <ul>

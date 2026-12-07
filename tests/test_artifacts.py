@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     ArtifactStoreError,
     EvidenceLink,
     FileArtifactStore,
@@ -18,8 +18,8 @@ from pmcursor.artifacts import (
     artifact_store_for_path,
     default_artifact_store,
 )
-from pmcursor.cli import main as cli_main
-from pmcursor.tenancy import OrgRegistry
+from attestline.cli import main as cli_main
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -34,12 +34,10 @@ def _sqlite_store(tmp_path: Path) -> SQLiteArtifactStore:
 
 from typing import Any
 
-from pmcursor.artifacts import ArtifactStore
+from attestline.artifacts import ArtifactStore
 
 
-@pytest.fixture(
-    params=[_file_store, _sqlite_store], ids=["file", "sqlite"]
-)
+@pytest.fixture(params=[_file_store, _sqlite_store], ids=["file", "sqlite"])
 def store(request: Any, tmp_path: Path) -> ArtifactStore:
     built: ArtifactStore = request.param(tmp_path)
     return built
@@ -59,9 +57,7 @@ def test_create_list_get_roundtrip(store: ArtifactStore) -> None:
     assert src.attrs["weight"] == "3"
     assert src.created_by == "cli"
 
-    opp = store.create_artifact(
-        "acme", "opportunity", "Reduce involuntary churn", product="web"
-    )
+    opp = store.create_artifact("acme", "opportunity", "Reduce involuntary churn", product="web")
     req = store.create_artifact(
         "acme",
         "requirement",
@@ -76,9 +72,7 @@ def test_create_list_get_roundtrip(store: ArtifactStore) -> None:
 
     all_acme = store.list_artifacts("acme")
     assert {a.kind for a in all_acme} == {"source", "opportunity", "requirement"}
-    assert [a.artifact_id for a in store.list_artifacts("acme", kind="source")] == [
-        src.artifact_id
-    ]
+    assert [a.artifact_id for a in store.list_artifacts("acme", kind="source")] == [src.artifact_id]
     assert {a.artifact_id for a in store.list_artifacts("acme", product="web")} == {
         src.artifact_id,
         opp.artifact_id,
@@ -115,9 +109,7 @@ def test_update_and_links(store: ArtifactStore) -> None:
         EvidenceLink(kind="contract", ref="models.py:41", note="binds Account"),
     )
     assert linked is not None
-    assert [(l.kind, l.ref) for l in linked.links] == [
-        ("contract", "models.py:41")
-    ]
+    assert [(l.kind, l.ref) for l in linked.links] == [("contract", "models.py:41")]
 
     # Re-adding the same (kind, ref) dedupes rather than stacking.
     again = store.add_link(
@@ -157,9 +149,7 @@ def test_file_store_reload_picks_up_cli_writes(tmp_path: Path) -> None:
     # server_view's in-memory copy predates the write — the next read must
     # observe the on-disk change via the mtime-stamp reload.
     assert server_view._artifacts == {}
-    assert [a.artifact_id for a in server_view.list_artifacts("acme")] == [
-        art.artifact_id
-    ]
+    assert [a.artifact_id for a in server_view.list_artifacts("acme")] == [art.artifact_id]
 
 
 def test_file_store_save_failure_rolls_back(
@@ -178,21 +168,20 @@ def test_file_store_save_failure_rolls_back(
     assert store.get_artifact("acme", art.artifact_id) is not None
 
 
-def test_default_artifact_store_env(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.delenv("PMCURSOR_ARTIFACT_STORE", raising=False)
-    monkeypatch.delenv("PMCURSOR_ARTIFACT_BACKEND", raising=False)
-    monkeypatch.delenv("PMCURSOR_ORG_STORE", raising=False)
-    monkeypatch.delenv("PMCURSOR_ORG_BACKEND", raising=False)
+def test_default_artifact_store_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("ATTESTLINE_ARTIFACT_STORE", raising=False)
+    monkeypatch.delenv("ATTESTLINE_ARTIFACT_BACKEND", raising=False)
+    monkeypatch.delenv("ATTESTLINE_ORG_STORE", raising=False)
+    monkeypatch.delenv("ATTESTLINE_ORG_BACKEND", raising=False)
     assert default_artifact_store({}) is None
 
-    s = default_artifact_store(
-        {"PMCURSOR_ARTIFACT_STORE": str(tmp_path / "a.json")}
-    )
+    s = default_artifact_store({"ATTESTLINE_ARTIFACT_STORE": str(tmp_path / "a.json")})
     assert isinstance(s, FileArtifactStore)
     s = default_artifact_store(
-        {"PMCURSOR_ARTIFACT_BACKEND": "sqlite", "PMCURSOR_ARTIFACT_STORE": str(tmp_path / "a.db")}
+        {
+            "ATTESTLINE_ARTIFACT_BACKEND": "sqlite",
+            "ATTESTLINE_ARTIFACT_STORE": str(tmp_path / "a.db"),
+        }
     )
     assert isinstance(s, SQLiteArtifactStore)
 
@@ -205,9 +194,7 @@ def test_artifact_store_for_path_rejects_unknown(tmp_path: Path) -> None:
 # --- API surface ----------------------------------------------------------
 
 
-def _api_client(
-    registry: OrgRegistry, artifact_store: ArtifactStore
-) -> TestClient:
+def _api_client(registry: OrgRegistry, artifact_store: ArtifactStore) -> TestClient:
     return TestClient(
         create_app(
             api_token="admintoken",
@@ -315,11 +302,11 @@ def test_api_unconfigured_store_404s(tmp_path: Path) -> None:
         )
     )
     # artifact_store=None resolves via env — clear it to prove the 404 path.
-    os.environ.pop("PMCURSOR_ARTIFACT_STORE", None)
-    os.environ.pop("PMCURSOR_ARTIFACT_BACKEND", None)
-    os.environ.pop("PMCURSOR_ORG_STORE", None)
-    os.environ.pop("PMCURSOR_ORG_BACKEND", None)
-    os.environ.pop("PMCURSOR_PG_DSN", None)
+    os.environ.pop("ATTESTLINE_ARTIFACT_STORE", None)
+    os.environ.pop("ATTESTLINE_ARTIFACT_BACKEND", None)
+    os.environ.pop("ATTESTLINE_ORG_STORE", None)
+    os.environ.pop("ATTESTLINE_ORG_BACKEND", None)
+    os.environ.pop("ATTESTLINE_PG_DSN", None)
     client2 = TestClient(
         create_app(
             api_token="admintoken",
@@ -339,9 +326,7 @@ def test_api_requires_auth(tmp_path: Path) -> None:
     store = FileArtifactStore(tmp_path / "artifacts.json")
     client = _api_client(OrgRegistry(tmp_path / "orgs.json"), store)
     assert client.get("/v1/artifacts").status_code == 401
-    assert client.post(
-        "/v1/artifacts", json={"kind": "decision", "title": "x"}
-    ).status_code == 401
+    assert client.post("/v1/artifacts", json={"kind": "decision", "title": "x"}).status_code == 401
 
 
 # --- CLI surface ----------------------------------------------------------
@@ -448,9 +433,7 @@ def test_cli_artifacts_flow(tmp_path: Path, capsys: Any) -> None:
     assert "Deleted" in capsys.readouterr().out
 
 
-def test_cli_artifacts_requires_kind_and_title(
-    tmp_path: Path, capsys: Any
-) -> None:
+def test_cli_artifacts_requires_kind_and_title(tmp_path: Path, capsys: Any) -> None:
     rc = cli_main(
         [
             "artifacts",
@@ -467,11 +450,11 @@ def test_cli_artifacts_requires_kind_and_title(
 
 # --- Verified evidence links (M42) ---------------------------------------
 
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     check_link_freshness,
     verify_evidence_link,
 )
-from pmcursor.models import RepoMap, TelemetryContract
+from attestline.models import RepoMap, TelemetryContract
 
 
 def _repo_map(files: list[str], events: list[str] | None = None) -> RepoMap:
@@ -491,17 +474,13 @@ def _repo_map(files: list[str], events: list[str] | None = None) -> RepoMap:
 
 
 def test_verify_artifact_link(store: ArtifactStore) -> None:
-    src = store.create_artifact(
-        "acme", "source", "feedback", product="web", created_by="t"
-    )
+    src = store.create_artifact("acme", "source", "feedback", product="web", created_by="t")
     link = EvidenceLink(kind="artifact", ref=src.artifact_id)
     stamp = verify_evidence_link(store, "acme", link)
     assert stamp  # non-empty ISO timestamp
 
     with pytest.raises(ArtifactStoreError, match="does not exist"):
-        verify_evidence_link(
-            store, "acme", EvidenceLink(kind="artifact", ref="SRC-nope")
-        )
+        verify_evidence_link(store, "acme", EvidenceLink(kind="artifact", ref="SRC-nope"))
     # Cross-tenant artifact ids are not visible.
     with pytest.raises(ArtifactStoreError, match="does not exist"):
         verify_evidence_link(store, "beta", link)
@@ -559,9 +538,7 @@ def test_verify_contract_link(store: ArtifactStore, tmp_path: Path) -> None:
             repo_root=repo,
         )
     with pytest.raises(ArtifactStoreError, match="repo_root is required"):
-        verify_evidence_link(
-            store, "acme", EvidenceLink(kind="contract", ref="app.py:1")
-        )
+        verify_evidence_link(store, "acme", EvidenceLink(kind="contract", ref="app.py:1"))
 
 
 def test_verify_telemetry_link(store: ArtifactStore, tmp_path: Path) -> None:
@@ -637,9 +614,7 @@ def test_api_verify_links(tmp_path: Path) -> None:
     # Real index: tmp repo with a file.
     repo = tmp_path / "repo"
     repo.mkdir()
-    (repo / "app.py").write_text(
-        "track_event('billing_viewed')\n", encoding="utf-8"
-    )
+    (repo / "app.py").write_text("track_event('billing_viewed')\n", encoding="utf-8")
     ok_contract = client.post(
         f"/v1/artifacts/{req['artifact_id']}/links",
         json={
@@ -696,9 +671,18 @@ def test_cli_verify_link(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "create", "--store", store_path, "--org-id",
-                "acme", "--kind", "requirement", "--title", "REQ",
-                "--product", "web",
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                "requirement",
+                "--title",
+                "REQ",
+                "--product",
+                "web",
             ]
         )
         == 0
@@ -709,9 +693,21 @@ def test_cli_verify_link(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "link", "--store", store_path, "--org-id",
-                "acme", "--artifact-id", art_id, "--link-kind", "contract",
-                "--ref", "app.py:1", "--verify", "--repo-root", str(repo),
+                "artifacts",
+                "link",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                art_id,
+                "--link-kind",
+                "contract",
+                "--ref",
+                "app.py:1",
+                "--verify",
+                "--repo-root",
+                str(repo),
             ]
         )
         == 0
@@ -720,8 +716,15 @@ def test_cli_verify_link(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "show", "--store", store_path, "--org-id",
-                "acme", "--artifact-id", art_id, "--json",
+                "artifacts",
+                "show",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                art_id,
+                "--json",
             ]
         )
         == 0
@@ -733,17 +736,36 @@ def test_cli_verify_link(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "link", "--store", store_path, "--org-id",
-                "acme", "--artifact-id", art_id, "--link-kind", "contract",
-                "--ref", "ghost.py:1", "--verify", "--repo-root", str(repo),
+                "artifacts",
+                "link",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                art_id,
+                "--link-kind",
+                "contract",
+                "--ref",
+                "ghost.py:1",
+                "--verify",
+                "--repo-root",
+                str(repo),
             ]
         )
         == 2
     )
     shown2 = cli_main(
         [
-            "artifacts", "show", "--store", store_path, "--org-id",
-            "acme", "--artifact-id", art_id, "--json",
+            "artifacts",
+            "show",
+            "--store",
+            store_path,
+            "--org-id",
+            "acme",
+            "--artifact-id",
+            art_id,
+            "--json",
         ]
     )
     assert shown2 == 0
@@ -756,9 +778,7 @@ STAMP = "2025-01-01T00:00:00+00:00"
 
 
 def test_freshness_unverified_link(store: ArtifactStore) -> None:
-    result = check_link_freshness(
-        store, "acme", EvidenceLink(kind="contract", ref="app.py:1")
-    )
+    result = check_link_freshness(store, "acme", EvidenceLink(kind="contract", ref="app.py:1"))
     assert result.status == "inferred"
 
 
@@ -767,46 +787,32 @@ def test_freshness_contract_link(store: ArtifactStore, tmp_path: Path) -> None:
     repo.mkdir()
     (repo / "app.py").write_text("a = 1\nb = 2\nc = 3\n", encoding="utf-8")
     rmap = _repo_map(["app.py"])
-    live = EvidenceLink(
-        kind="contract", ref="app.py:2", verified_at=STAMP
+    live = EvidenceLink(kind="contract", ref="app.py:2", verified_at=STAMP)
+    assert (
+        check_link_freshness(store, "acme", live, repo_map=rmap, repo_root=repo).status
+        == "verified"
     )
-    assert check_link_freshness(
-        store, "acme", live, repo_map=rmap, repo_root=repo
-    ).status == "verified"
 
     # The file was renamed/moved — the stamp is stale, not cleared.
-    stale = EvidenceLink(
-        kind="contract", ref="gone.py:1", verified_at=STAMP
-    )
-    res = check_link_freshness(
-        store, "acme", stale, repo_map=rmap, repo_root=repo
-    )
+    stale = EvidenceLink(kind="contract", ref="gone.py:1", verified_at=STAMP)
+    res = check_link_freshness(store, "acme", stale, repo_map=rmap, repo_root=repo)
     assert res.status == "stale"
     assert "not in the repo index" in res.detail
 
     # Line drift past EOF is also stale.
-    drifted = EvidenceLink(
-        kind="contract", ref="app.py:99", verified_at=STAMP
+    drifted = EvidenceLink(kind="contract", ref="app.py:99", verified_at=STAMP)
+    assert (
+        check_link_freshness(store, "acme", drifted, repo_map=rmap, repo_root=repo).status
+        == "stale"
     )
-    assert check_link_freshness(
-        store, "acme", drifted, repo_map=rmap, repo_root=repo
-    ).status == "stale"
 
 
 def test_freshness_requires_repo_context(store: ArtifactStore) -> None:
-    link = EvidenceLink(
-        kind="contract", ref="app.py:1", verified_at=STAMP
-    )
-    assert (
-        check_link_freshness(store, "acme", link).status == "unknown"
-    )
+    link = EvidenceLink(kind="contract", ref="app.py:1", verified_at=STAMP)
+    assert check_link_freshness(store, "acme", link).status == "unknown"
     # Telemetry needs the same context.
-    tel = EvidenceLink(
-        kind="telemetry", ref="evt", verified_at=STAMP
-    )
-    assert (
-        check_link_freshness(store, "acme", tel).status == "unknown"
-    )
+    tel = EvidenceLink(kind="telemetry", ref="evt", verified_at=STAMP)
+    assert check_link_freshness(store, "acme", tel).status == "unknown"
 
 
 def test_freshness_external_and_artifact(store: ArtifactStore) -> None:
@@ -815,22 +821,12 @@ def test_freshness_external_and_artifact(store: ArtifactStore) -> None:
         ref="https://example.com/doc",
         verified_at=STAMP,
     )
-    assert (
-        check_link_freshness(store, "acme", ext).status == "unverifiable"
-    )
+    assert check_link_freshness(store, "acme", ext).status == "unverifiable"
 
-    src = store.create_artifact(
-        "acme", "source", "feedback", product="web", created_by="t"
-    )
-    ok = EvidenceLink(
-        kind="artifact", ref=src.artifact_id, verified_at=STAMP
-    )
-    assert (
-        check_link_freshness(store, "acme", ok).status == "verified"
-    )
-    gone = EvidenceLink(
-        kind="artifact", ref="SRC-deleted", verified_at=STAMP
-    )
+    src = store.create_artifact("acme", "source", "feedback", product="web", created_by="t")
+    ok = EvidenceLink(kind="artifact", ref=src.artifact_id, verified_at=STAMP)
+    assert check_link_freshness(store, "acme", ok).status == "verified"
+    gone = EvidenceLink(kind="artifact", ref="SRC-deleted", verified_at=STAMP)
     assert check_link_freshness(store, "acme", gone).status == "stale"
 
 
@@ -866,9 +862,7 @@ def test_api_freshness_endpoint(tmp_path: Path) -> None:
         headers=ADMIN,
     )
 
-    res = client.get(
-        f"/v1/artifacts/{req['artifact_id']}/freshness", headers=ADMIN
-    )
+    res = client.get(f"/v1/artifacts/{req['artifact_id']}/freshness", headers=ADMIN)
     assert res.status_code == 200
     body = res.json()
     assert body["counts"] == {"verified": 1, "inferred": 1}
@@ -878,12 +872,7 @@ def test_api_freshness_endpoint(tmp_path: Path) -> None:
     ]
 
     # 404 for missing artifact; org isolation preserved.
-    assert (
-        client.get(
-            "/v1/artifacts/REQ-nope/freshness", headers=ADMIN
-        ).status_code
-        == 404
-    )
+    assert client.get("/v1/artifacts/REQ-nope/freshness", headers=ADMIN).status_code == 404
     beta = {"Authorization": f"Bearer {beta_key}"}
     assert (
         client.get(
@@ -903,9 +892,18 @@ def test_cli_freshness(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "create", "--store", store_path, "--org-id",
-                "acme", "--kind", "requirement", "--title", "REQ",
-                "--product", "web",
+                "artifacts",
+                "create",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--kind",
+                "requirement",
+                "--title",
+                "REQ",
+                "--product",
+                "web",
             ]
         )
         == 0
@@ -914,9 +912,21 @@ def test_cli_freshness(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "link", "--store", store_path, "--org-id",
-                "acme", "--artifact-id", art_id, "--link-kind", "contract",
-                "--ref", "app.py:1", "--verify", "--repo-root", str(repo),
+                "artifacts",
+                "link",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                art_id,
+                "--link-kind",
+                "contract",
+                "--ref",
+                "app.py:1",
+                "--verify",
+                "--repo-root",
+                str(repo),
             ]
         )
         == 0
@@ -927,9 +937,16 @@ def test_cli_freshness(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "freshness", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", art_id,
-                "--repo-root", str(repo),
+                "artifacts",
+                "freshness",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                art_id,
+                "--repo-root",
+                str(repo),
             ]
         )
         == 0
@@ -942,9 +959,17 @@ def test_cli_freshness(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "freshness", "--store", store_path,
-                "--org-id", "acme", "--artifact-id", art_id,
-                "--repo-root", str(repo), "--json",
+                "artifacts",
+                "freshness",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
+                "--artifact-id",
+                art_id,
+                "--repo-root",
+                str(repo),
+                "--json",
             ]
         )
         == 0
@@ -956,8 +981,12 @@ def test_cli_freshness(tmp_path: Path, capsys: Any) -> None:
     assert (
         cli_main(
             [
-                "artifacts", "freshness", "--store", store_path,
-                "--org-id", "acme",
+                "artifacts",
+                "freshness",
+                "--store",
+                store_path,
+                "--org-id",
+                "acme",
             ]
         )
         == 2

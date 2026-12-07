@@ -17,11 +17,11 @@ TTL-bound, member-role credentials — instead of `pmk_` keys.
 
 - `Org.github_orgs` (new store field, both backends + SQLite
   `org_github_orgs` table) is the membership boundary: the deployment admin
-  sets which GitHub org slugs may SSO into each PMCursor org
+  sets which GitHub org slugs may SSO into each Attestline org
   (`PUT /v1/orgs/{id}/github-orgs`, `orgs set-github-orgs`), gated exactly
   like workspace roots — a tenant cannot widen its own boundary.
 - `GET /v1/auth/github/authorize` 302s to GitHub with an HMAC-signed,
-  freshness-bound `state`, and also drops a `pmcursor_sso_state`
+  freshness-bound `state`, and also drops a `attestline_sso_state`
   `HttpOnly; SameSite=Lax` cookie echoing it — the callback requires the
   cookie to match, binding the flow to the initiating browser (login-CSRF:
   a harvested callback URL cannot plant a session in someone else's
@@ -39,9 +39,9 @@ TTL-bound, member-role credentials — instead of `pmk_` keys.
   mint admin access.
 - The minted token travels in the URL **fragment** (`#sso_token=…`), which
   never reaches server logs, referers, or the Next proxy's access log.
-- Secret chain: `PMCURSOR_SSO_SECRET` → derived from the API token →
+- Secret chain: `ATTESTLINE_SSO_SECRET` → derived from the API token →
   ephemeral per-process (sessions die on restart; documented).
-- GHES supported via `PMCURSOR_GITHUB_API_BASE` / `PMCURSOR_GITHUB_OAUTH_BASE`.
+- GHES supported via `ATTESTLINE_GITHUB_API_BASE` / `ATTESTLINE_GITHUB_OAUTH_BASE`.
 
 ## Alternatives Considered
 - **SSO mints `pmk_` keys:** keys never expire and can only be returned
@@ -55,15 +55,15 @@ TTL-bound, member-role credentials — instead of `pmk_` keys.
   provider-specific piece).
 - **Server-side session table:** revocation-free expiry is the goal; a table
   adds a store + sweep for marginal benefit while sessions default to a
-  12-hour TTL (`PMCURSOR_SSO_TTL_HOURS`, minimum 1, no maximum).
+  12-hour TTL (`ATTESTLINE_SSO_TTL_HOURS`, minimum 1, no maximum).
 
 ## Consequences & Failure Modes
-- Issued sessions can only be invalidated by rotating `PMCURSOR_SSO_SECRET`
+- Issued sessions can only be invalidated by rotating `ATTESTLINE_SSO_SECRET`
   (kills all sessions) or deleting the org (resolve fails → 401). Removing a
   `github_orgs` mapping blocks *new* sign-ins only — existing sessions live
   out their TTL.
 - `GET /user/orgs` reads the first page (100 orgs); a user in >100 GitHub
   orgs whose match falls past page one gets `no_org` — acceptable, noted.
 - SSO events (`sso_session_minted`, `sso_denied` with reason) flow through
-  the `pmcursor.audit` funnel into the persisted store like every other
+  the `attestline.audit` funnel into the persisted store like every other
   security event.

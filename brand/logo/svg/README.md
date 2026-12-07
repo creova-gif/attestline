@@ -1,7 +1,7 @@
-# PMCursor logo assets
+# Attestline logo assets
 
 Mark concept: the **turnstile** (⊢) — a vertical caret plus two aligned rules.
-"Spec proves code": the caret (PMCursor) verifies that spec-bars align with
+"Spec proves code": the caret (Attestline) verifies that spec-bars align with
 code-bars. Dark = product default; `-light` for paper surfaces; `-mono` uses
 `currentColor` for theme contexts.
 

@@ -26,9 +26,9 @@ jobs:
       - name: Test
         run: PYTHONPATH=src:. pytest
       - name: Validate plugin
-        run: PYTHONPATH=src python -m pmcursor.cli validate-plugin --repo .
+        run: PYTHONPATH=src python -m attestline.cli validate-plugin --repo .
       - name: Run eval
-        run: PYTHONPATH=src python -m pmcursor.cli eval --json
+        run: PYTHONPATH=src python -m attestline.cli eval --json
       - name: Build package
         run: python -m build
       - name: Verify distributions

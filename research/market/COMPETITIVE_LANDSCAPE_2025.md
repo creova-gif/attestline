@@ -1,6 +1,6 @@
 # Competitive Landscape — Research-Repository & Discovery Category (2025-12 refresh)
 
-**Scope:** the directive's new surface — feedback repositories, discovery, prioritization, roadmaps. Complements `docs/design/PMCURSOR_COMPETITIVE_RESEARCH.md` (verification category). Public-surface observations only.
+**Scope:** the directive's new surface — feedback repositories, discovery, prioritization, roadmaps. Complements `docs/design/ATTESTLINE_COMPETITIVE_RESEARCH.md` (verification category). Public-surface observations only.
 
 ## Category map
 
@@ -13,13 +13,13 @@
 | Aha! | Ideas portal | Strategy→roadmap heavyweight | Scorecards | Enterprise roadmaps | Jira/Azure DevOps | $$$/user |
 | Linear | — | — | Triage workflow | Cycles/projects | Native (it IS delivery) | $8–14/user |
 | Notion | Ad-hoc docs | — | — | Templates | — | $10/user |
-| **PMCursor (target)** | **Evidence-typed feedback (source, weight)** | **Insights→opportunity links** | **Evidence-weighted scoring** | **Release-linked roadmap** | **Native — verified contracts, Keelway-gated handoff** | OSS + $29–49/PM seat |
+| **Attestline (target)** | **Evidence-typed feedback (source, weight)** | **Insights→opportunity links** | **Evidence-weighted scoring** | **Release-linked roadmap** | **Native — verified contracts, Keelway-gated handoff** | OSS + $29–49/PM seat |
 
 ## The honest white space
 
 Every competitor's chain **breaks at the requirement boundary**: JPD insights justify an idea, Productboard feedback informs a feature, Canny votes rank a request — then the artifact enters a delivery tracker and *evidence linkage ends*. Nobody verifies that the shipped code still matches the requirement the evidence justified.
 
-PMCursor's differentiated chain keeps evidence alive across the whole loop:
+Attestline's differentiated chain keeps evidence alive across the whole loop:
 
 ```
 feedback (typed evidence) → opportunity (linked feedback)
@@ -35,5 +35,5 @@ feedback (typed evidence) → opportunity (linked feedback)
 
 - **Don't fight Linear/Jira on delivery tracking** — hand off at the requirement boundary (their integrations are a feature, not a threat).
 - **Canny's free tier** commoditizes naive feedback capture; the differentiator is *linked* feedback, not a nicer board.
-- **Dovetail's AI analysis** is strong on qualitative themes; PMCursor's angle is verification, not transcription depth.
+- **Dovetail's AI analysis** is strong on qualitative themes; Attestline's angle is verification, not transcription depth.
 - AI dev tools (Cursor/Devin/Factory) accelerate spec drift — tailwind for the verification moat, per existing research.

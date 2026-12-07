@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from pmcursor.plugin_validator import validate_plugin_manifests
+from attestline.plugin_validator import validate_plugin_manifests
 
 
 def _plugin_repo(
@@ -55,9 +55,7 @@ def test_claude_manifest_mismatch_reported(tmp_path: Path) -> None:
     )
     claude_dir = repo / ".claude-plugin"
     claude_dir.mkdir()
-    (claude_dir / "plugin.json").write_text(
-        json.dumps({"name": "other", "version": "2.0.0"})
-    )
+    (claude_dir / "plugin.json").write_text(json.dumps({"name": "other", "version": "2.0.0"}))
     result = validate_plugin_manifests(repo)
     assert result.valid is False
     assert any("name mismatch" in e for e in result.errors)
@@ -132,9 +130,7 @@ def test_component_dir_resolving_outside_repo_rejected(tmp_path: Path) -> None:
     outside = tmp_path / "outside" / "skills"
     outside.mkdir(parents=True)
     (outside / "SKILL.md").write_text(_VALID_SKILL)
-    repo = _plugin_repo(
-        tmp_path / "repo", manifest={"name": "demo", "version": "1.0.0"}
-    )
+    repo = _plugin_repo(tmp_path / "repo", manifest={"name": "demo", "version": "1.0.0"})
     link = repo / "skills"
     try:
         link.symlink_to(outside, target_is_directory=True)

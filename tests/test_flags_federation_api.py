@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.feature_flags import FlagAuditReport
+from attestline.feature_flags import FlagAuditReport
 
 
 def _create_flag_repo(base: Path) -> Path:

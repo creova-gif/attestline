@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How it works — PMCursor</title>
+<title>How it works — Attestline</title>
 <meta name="description" content="Four commands: index, drift, fix-prd, ship gate — plus the optional org workspace.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 <body>
 <nav><div class="wrap">
   <a class="brand" href="index.html">pm<span>cursor</span></a>
-  <ul><li><a href="index.html">Product</a></li><li><a href="features.html">Features</a></li><li><a href="how-it-works.html" class="active">How it works</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="docs.html">Docs</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="compare.html">Compare</a></li><li><a href="faq.html">FAQ</a></li><li><a class="cta" href="https://pmcursor-app.vercel.app">Open app</a><a class="cta" href="https://github.com/creova-gif/pmcursor" style="background:none;color:var(--paper);border:1px solid var(--steel)">GitHub</a></li></ul>
+  <ul><li><a href="index.html">Product</a></li><li><a href="features.html">Features</a></li><li><a href="how-it-works.html" class="active">How it works</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="docs.html">Docs</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="compare.html">Compare</a></li><li><a href="faq.html">FAQ</a></li><li><a class="cta" href="https://attestline-app.vercel.app">Open app</a><a class="cta" href="https://github.com/creova-gif/attestline" style="background:none;color:var(--paper);border:1px solid var(--steel)">GitHub</a></li></ul>
 </div></nav>
 
 <header class="hero" style="padding-bottom:var(--space-8)"><div class="wrap">
@@ -25,16 +25,16 @@
 <section><div class="wrap">
   <div class="steps">
     <div class="step"><div><h3>Index the repo</h3>
-      <p><code>pmcursor index --repo . --json</code> — the indexer extracts
+      <p><code>attestline index --repo . --json</code> — the indexer extracts
       every contract your code declares: models, routes, schemas,
       telemetry events, ADRs. Output is a RepoMap you can diff and cache.</p></div></div>
     <div class="step"><div><h3>Audit the spec</h3>
-      <p><code>pmcursor drift --prd PROJECT_SPEC.md --repo . --json</code> —
+      <p><code>attestline drift --prd PROJECT_SPEC.md --repo . --json</code> —
       each requirement is checked against the index. Citations are
       resolved to real <code>file:line</code>; fabricated paths are
       flagged as fabricated.</p></div></div>
     <div class="step"><div><h3>Repair or gate</h3>
-      <p><code>pmcursor fix-prd</code> rewrites dead citations with a
+      <p><code>attestline fix-prd</code> rewrites dead citations with a
       previewable diff; <code>--fail-on-drift</code> makes the audit a CI
       gate; <code>--sarif</code> feeds GitHub Code Scanning.</p></div></div>
     <div class="step"><div><h3>Ship with evidence</h3>
@@ -45,21 +45,21 @@
 </div></section>
 <section><div class="wrap">
   <h2>Optional: the workspace</h2>
-  <p class="lede"><code>pmcursor serve</code> adds the org-scoped API —
+  <p class="lede"><code>attestline serve</code> adds the org-scoped API —
   artifact store, onboarding checklist, roadmap view, PRD drafts, and a
   Next.js workspace UI. Tenancy is enforced at the store boundary;
   org keys see only their org.</p>
-  <p style="margin-top:var(--space-6)"><span class="install" data-copy="pip install pmcursor">pip install pmcursor <span class="copy">click to copy</span></span></p>
+  <p style="margin-top:var(--space-6)"><span class="install" data-copy="pip install attestline">pip install attestline <span class="copy">click to copy</span></span></p>
 </div></section>
 <footer><div class="wrap">
   <div><strong class="brand" style="font-size:15px">pm<span>cursor</span></strong><br>
   Product engineering intelligence. MIT licensed.</div>
-  <div><a href="https://github.com/creova-gif/pmcursor">GitHub</a><br><a href="docs.html">Docs</a><br>
-  <a href="https://github.com/creova-gif/pmcursor/blob/main/SECURITY.md">Security</a></div>
+  <div><a href="https://github.com/creova-gif/attestline">GitHub</a><br><a href="docs.html">Docs</a><br>
+  <a href="https://github.com/creova-gif/attestline/blob/main/SECURITY.md">Security</a></div>
   <div class="fine">No trackers. No cookies. No analytics on this site —
   the only third-party request is the font CDN (Google Fonts, OFL).
   Claims on these pages trace to the in-repo capability registry
-  (docs/design/PMCURSOR_DISCOVERY.md).</div>
+  (docs/design/ATTESTLINE_DISCOVERY.md).</div>
 </div></footer>
 <script src="assets/site.js"></script>
 </body></html>

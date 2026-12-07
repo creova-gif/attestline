@@ -10,10 +10,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import ArtifactStore, FileArtifactStore
-from pmcursor.cli import main as cli_main
-from pmcursor.ingest import IngestError, format_for_filename, parse_feedback
-from pmcursor.tenancy import OrgRegistry
+from attestline.artifacts import ArtifactStore, FileArtifactStore
+from attestline.cli import main as cli_main
+from attestline.ingest import IngestError, format_for_filename, parse_feedback
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -62,9 +62,7 @@ def test_text_lines() -> None:
 
 def test_json_variants() -> None:
     assert len(parse_feedback('["a", "b"]', "json")) == 2
-    items = parse_feedback(
-        '[{"title": "x", "body": "detail", "channel": "zendesk"}]', "json"
-    )
+    items = parse_feedback('[{"title": "x", "body": "detail", "channel": "zendesk"}]', "json")
     assert items[0]["attrs"]["channel"] == "zendesk"
     items2 = parse_feedback('{"feedback": [{"text": "y"}]}', "json")
     assert items2[0]["title"] == "y"
@@ -76,8 +74,7 @@ def test_json_variants() -> None:
 
 def test_csv_rows() -> None:
     items = parse_feedback(
-        "title,body,channel\nexport crash,500 error on zip,zendesk\n"
-        "dark mode,,twitter\n",
+        "title,body,channel\nexport crash,500 error on zip,zendesk\ndark mode,,twitter\n",
         "csv",
     )
     assert items[0]["title"] == "export crash"
@@ -215,10 +212,5 @@ def test_cli_ingest_failures(tmp_path: Path, capsys: Any) -> None:
     )
     odd = tmp_path / "feedback.xyz"
     odd.write_text("hi\n", encoding="utf-8")
-    assert (
-        cli_main(
-            ["artifacts", "ingest", "--store", store_path, "--file", str(odd)]
-        )
-        == 2
-    )
+    assert cli_main(["artifacts", "ingest", "--store", store_path, "--file", str(odd)]) == 2
     assert "cannot infer format" in capsys.readouterr().err

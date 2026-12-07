@@ -23,7 +23,7 @@ def test_codeowners_exists_and_defines_expected_owners() -> None:
     expected_rules = (
         "* @creova-gif",
         "/api/ @creova-gif",
-        "/src/pmcursor/ @creova-gif",
+        "/src/attestline/ @creova-gif",
         "/.github/ @creova-gif",
         "/SECURITY.md @creova-gif",
     )
@@ -76,9 +76,7 @@ def test_all_github_actions_are_sha_pinned() -> None:
     )
     assert action_files, "No workflow or composite action files found"
     for path in action_files:
-        for match in re.finditer(
-            r"uses:\s*([^\s#]+)", path.read_text(encoding="utf-8")
-        ):
+        for match in re.finditer(r"uses:\s*([^\s#]+)", path.read_text(encoding="utf-8")):
             ref = match.group(1).strip("'\"")
             if ref.startswith("./"):
                 continue

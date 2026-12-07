@@ -80,7 +80,7 @@ export default function SignInView({
     // (and dev-mode double effects). It is removed only by a successful
     // org selection below.
     try {
-      const pre = window.sessionStorage.getItem("pmcursor_sso_pre");
+      const pre = window.sessionStorage.getItem("attestline_sso_pre");
       if (pre) {
         const raw = pre.slice(5).split(".")[0];
         const payload = JSON.parse(
@@ -91,9 +91,9 @@ export default function SignInView({
           setSsoPreOrgs(payload.orgs);
         }
       }
-      const ssoError = window.sessionStorage.getItem("pmcursor_sso_error");
+      const ssoError = window.sessionStorage.getItem("attestline_sso_error");
       if (ssoError) {
-        window.sessionStorage.removeItem("pmcursor_sso_error");
+        window.sessionStorage.removeItem("attestline_sso_error");
         setSsoNotice(
           {
             bad_state: "Sign-in expired or was tampered with — try again.",
@@ -164,7 +164,7 @@ export default function SignInView({
       setKeyStored(true);
       // Consumed — the picker does not re-appear on reactivation.
       try {
-        window.sessionStorage.removeItem("pmcursor_sso_pre");
+        window.sessionStorage.removeItem("attestline_sso_pre");
       } catch {
         // storage unavailable — nothing to clear
       }
@@ -185,12 +185,12 @@ export default function SignInView({
         <div className="signin-brand-top">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/pmcursor-symbol.svg"
+            src="/brand/attestline-symbol.svg"
             alt=""
             width={20}
             height={20}
           />
-          <span className="signin-brand-name">pmcursor</span>
+          <span className="signin-brand-name">attestline</span>
           <span className="signin-brand-ver mono">CLI · API V1</span>
         </div>
 
@@ -204,7 +204,7 @@ export default function SignInView({
             Ship.
           </h1>
           <p className="signin-lede">
-            PMCursor audits your spec against the repo — every claim cited to
+            Attestline audits your spec against the repo — every claim cited to
             file:line, every drift flagged before it ships.
           </p>
         </div>
@@ -218,7 +218,7 @@ export default function SignInView({
               <span className="signin-audit-tag">LOCAL AUDIT — NO ACCOUNT</span>
             </div>
             <div className="signin-audit-line">
-              <span className="signal">$</span> pmcursor index --repo .
+              <span className="signal">$</span> attestline index --repo .
             </div>
             <div className="signin-audit-sub">
               contracts indexed · citations resolve against HEAD
@@ -244,7 +244,7 @@ export default function SignInView({
       <div className="signin-main">
         <div className="signin-card">
           <div className="signin-card-head">
-            <h2 id="sign-in-heading">Sign in to PMCursor</h2>
+            <h2 id="sign-in-heading">Sign in to Attestline</h2>
             <p>
               Workspace evidence, org-scoped. Create a workspace or connect
               with a key.
@@ -294,7 +294,7 @@ export default function SignInView({
                       onClick={() => {
                         try {
                           window.sessionStorage.setItem(
-                            "pmcursor_sso_expect",
+                            "attestline_sso_expect",
                             "1",
                           );
                         } catch {
@@ -365,7 +365,7 @@ export default function SignInView({
                 // Mark this tab as expecting an SSO callback so a planted
                 // #sso_token fragment in a fresh tab is ignored.
                 try {
-                  window.sessionStorage.setItem("pmcursor_sso_expect", "1");
+                  window.sessionStorage.setItem("attestline_sso_expect", "1");
                 } catch {
                   // storage unavailable — callback will be ignored; the
                   // workspace shows a retry message for that case
@@ -413,7 +413,7 @@ export default function SignInView({
           </button>
           <p className="field-note">
             A connected key scopes this session to that org. Stored in this
-            browser only — never sent anywhere but the PMCursor API.
+            browser only — never sent anywhere but the Attestline API.
           </p>
 
           {!member ? (

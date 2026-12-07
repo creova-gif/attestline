@@ -10,15 +10,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.artifacts import (
+from attestline.artifacts import (
     ArtifactStore,
     ArtifactStoreError,
     FileArtifactStore,
     SQLiteArtifactStore,
     effective_fields,
 )
-from pmcursor.cli import main as cli_main
-from pmcursor.fields import (
+from attestline.cli import main as cli_main
+from attestline.fields import (
     FieldDefinition,
     FieldDefinitionError,
     coerce_attrs_for_fields,
@@ -26,7 +26,7 @@ from pmcursor.fields import (
     validate_field_definition,
     validate_field_value,
 )
-from pmcursor.tenancy import OrgRegistry
+from attestline.tenancy import OrgRegistry
 
 ADMIN = {"Authorization": "Bearer admintoken"}
 
@@ -39,9 +39,7 @@ def _sqlite_store(tmp_path: Path) -> SQLiteArtifactStore:
     return SQLiteArtifactStore(tmp_path / "artifacts.db")
 
 
-@pytest.fixture(
-    params=[_file_store, _sqlite_store], ids=["file", "sqlite"]
-)
+@pytest.fixture(params=[_file_store, _sqlite_store], ids=["file", "sqlite"])
 def store(request: Any, tmp_path: Path) -> ArtifactStore:
     built: ArtifactStore = request.param(tmp_path)
     return built
@@ -84,9 +82,7 @@ def test_select_requires_options() -> None:
 
 def test_options_only_on_select() -> None:
     with pytest.raises(FieldDefinitionError, match="only valid on select"):
-        validate_field_definition(
-            _field(field_type="string", options=["a", "b"])
-        )
+        validate_field_definition(_field(field_type="string", options=["a", "b"]))
 
 
 def test_duplicate_options_rejected() -> None:
@@ -121,9 +117,7 @@ def test_validate_field_value_types() -> None:
 
 def test_attrs_validation_undeclared_keys_pass() -> None:
     fields = [_field("priority", options=["p0", "p1"])]
-    validate_attrs_against_fields(
-        fields, {"priority": "p0", "anything_else": {"nested": True}}
-    )
+    validate_attrs_against_fields(fields, {"priority": "p0", "anything_else": {"nested": True}})
 
 
 def test_attrs_validation_wrong_type_rejected() -> None:
@@ -162,9 +156,7 @@ def test_field_def_roundtrip(store: ArtifactStore) -> None:
     assert listed[0].options == ["p0", "p1", "p2"]
 
     # Upsert replaces in place — timestamps preserved on created_at.
-    again = store.upsert_field_def(
-        _field(required=True).model_copy(update={"created_at": ""})
-    )
+    again = store.upsert_field_def(_field(required=True).model_copy(update={"created_at": ""}))
     assert again.required is True
     assert len(store.list_field_defs("acme")) == 1
 
@@ -227,30 +219,22 @@ def test_create_artifact_enforces_required_fields(store: ArtifactStore) -> None:
 
 def test_update_validates_but_does_not_require(store: ArtifactStore) -> None:
     store.upsert_field_def(_field("priority", options=["p0"], required=True))
-    art = store.create_artifact(
-        "acme", "requirement", "Has field", attrs={"priority": "p0"}
-    )
+    art = store.create_artifact("acme", "requirement", "Has field", attrs={"priority": "p0"})
     # Update may drop a required key — only provided values are checked.
     updated = store.update_artifact("acme", art.artifact_id, attrs={})
     assert updated is not None
     assert updated.attrs == {}
     with pytest.raises(FieldDefinitionError, match="must be one of"):
-        store.update_artifact(
-            "acme", art.artifact_id, attrs={"priority": "p9"}
-        )
+        store.update_artifact("acme", art.artifact_id, attrs={"priority": "p9"})
 
 
 def test_product_scoped_def_validates_only_that_product(
     store: ArtifactStore,
 ) -> None:
-    store.upsert_field_def(
-        _field("tier", product="web", options=["gold"], required=True)
-    )
+    store.upsert_field_def(_field("tier", product="web", options=["gold"], required=True))
     # web artifacts must satisfy it; mobile artifacts are unaffected.
     with pytest.raises(FieldDefinitionError, match="missing required"):
-        store.create_artifact(
-            "acme", "requirement", "Web req", product="web"
-        )
+        store.create_artifact("acme", "requirement", "Web req", product="web")
     ok = store.create_artifact(
         "acme",
         "requirement",
@@ -270,9 +254,7 @@ def test_persistence_across_store_instances(tmp_path: Path) -> None:
     db = tmp_path / "artifacts.db"
     SQLiteArtifactStore(db).upsert_field_def(_field("sqlite_field"))
     reopened_db = SQLiteArtifactStore(db)
-    assert [f.key for f in reopened_db.list_field_defs("acme")] == [
-        "sqlite_field"
-    ]
+    assert [f.key for f in reopened_db.list_field_defs("acme")] == ["sqlite_field"]
 
 
 # --- CLI surface ------------------------------------------------------------
@@ -396,9 +378,7 @@ def test_cli_field_set_requires_key(tmp_path: Path, capsys: Any) -> None:
 # --- API surface ------------------------------------------------------------
 
 
-def _api_client(
-    registry: OrgRegistry, artifact_store: ArtifactStore
-) -> TestClient:
+def _api_client(registry: OrgRegistry, artifact_store: ArtifactStore) -> TestClient:
     return TestClient(
         create_app(
             api_token="admintoken",
@@ -507,14 +487,10 @@ def test_api_field_crud_and_authz(tmp_path: Path) -> None:
         ).status_code
         == 403
     )
-    deleted = client.delete(
-        "/v1/fields/priority?org_id=acme&product=web", headers=admin
-    )
+    deleted = client.delete("/v1/fields/priority?org_id=acme&product=web", headers=admin)
     assert deleted.status_code == 204
     assert (
-        client.delete(
-            "/v1/fields/priority?org_id=acme&product=web", headers=admin
-        ).status_code
+        client.delete("/v1/fields/priority?org_id=acme&product=web", headers=admin).status_code
         == 404
     )
 
@@ -534,27 +510,20 @@ def test_api_field_defs_tenant_isolated(tmp_path: Path) -> None:
     # An org key bound to beta cannot see or manage acme's fields — the
     # request resolves to beta's namespace, where the field doesn't exist.
     beta = {"Authorization": f"Bearer {beta_admin}"}
-    assert client.get("/v1/fields?org_id=acme", headers=beta).json()[
-        "fields"
-    ] == []
-    assert (
-        client.delete("/v1/fields/secret?org_id=acme", headers=beta).status_code
-        == 404
-    )
+    assert client.get("/v1/fields?org_id=acme", headers=beta).json()["fields"] == []
+    assert client.delete("/v1/fields/secret?org_id=acme", headers=beta).status_code == 404
     # Deployment admin sees everything.
     listed = client.get("/v1/fields?org_id=acme", headers=ADMIN)
     assert [f["key"] for f in listed.json()["fields"]] == ["secret"]
 
 
-def test_api_fields_requires_store(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_api_fields_requires_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for var in (
-        "PMCURSOR_ARTIFACT_STORE",
-        "PMCURSOR_ARTIFACT_BACKEND",
-        "PMCURSOR_ORG_STORE",
-        "PMCURSOR_ORG_BACKEND",
-        "PMCURSOR_PG_DSN",
+        "ATTESTLINE_ARTIFACT_STORE",
+        "ATTESTLINE_ARTIFACT_BACKEND",
+        "ATTESTLINE_ORG_STORE",
+        "ATTESTLINE_ORG_BACKEND",
+        "ATTESTLINE_PG_DSN",
     ):
         monkeypatch.delenv(var, raising=False)
     client = TestClient(
@@ -721,27 +690,21 @@ def test_api_ingest_batch_is_atomic(tmp_path: Path) -> None:
 def test_handoff_blocked_before_dispatch_by_field_contract(
     store: ArtifactStore,
 ) -> None:
-    from pmcursor.fields import FieldDefinition
-    from pmcursor.handoff import handoff_requirement
+    from attestline.fields import FieldDefinition
+    from attestline.handoff import handoff_requirement
 
     class _Gateway:
         def __init__(self) -> None:
             self.calls: list[Any] = []
 
-        def call_tool(
-            self, name: str, arguments: dict[str, Any], trace_id: str
-        ) -> dict[str, Any]:
+        def call_tool(self, name: str, arguments: dict[str, Any], trace_id: str) -> dict[str, Any]:
             self.calls.append(name)
             return {"jsonrpc": "2.0", "id": "x", "result": {"content": []}}
 
-    art = store.create_artifact(
-        "acme", "requirement", "Blocked req", product="web"
-    )
+    art = store.create_artifact("acme", "requirement", "Blocked req", product="web")
     # A declared `handoff` string field collides with the stamp dict —
     # the attempt must fail before tools/call, not after dispatch.
-    store.upsert_field_def(
-        FieldDefinition(org_id="acme", key="handoff", field_type="string")
-    )
+    store.upsert_field_def(FieldDefinition(org_id="acme", key="handoff", field_type="string"))
     gw = _Gateway()
     with pytest.raises(ArtifactStoreError, match="field definitions"):
         handoff_requirement(
@@ -840,9 +803,7 @@ def test_cli_ingest_attr_defaults(tmp_path: Path, capsys: Any) -> None:
     assert out["created"] == 2
 
 
-def test_cli_field_list_empty_product_filter(
-    tmp_path: Path, capsys: Any
-) -> None:
+def test_cli_field_list_empty_product_filter(tmp_path: Path, capsys: Any) -> None:
     store_path = str(tmp_path / "artifacts.json")
     # Org-wide def + product-scoped def.
     assert (
@@ -933,13 +894,11 @@ def test_api_ingest_csv_attrs_are_coerced(tmp_path: Path) -> None:
 def test_handoff_receipt_survives_mid_flight_field_def(
     store: ArtifactStore,
 ) -> None:
-    from pmcursor.fields import FieldDefinition
-    from pmcursor.handoff import handoff_requirement
+    from attestline.fields import FieldDefinition
+    from attestline.handoff import handoff_requirement
 
     class _Gateway:
-        def call_tool(
-            self, name: str, arguments: dict[str, Any], trace_id: str
-        ) -> dict[str, Any]:
+        def call_tool(self, name: str, arguments: dict[str, Any], trace_id: str) -> dict[str, Any]:
             return {"jsonrpc": "2.0", "id": "x", "result": {"content": []}}
 
     class _DefAppearsStore:
@@ -957,15 +916,11 @@ def test_handoff_receipt_survives_mid_flight_field_def(
             if not self._armed and isinstance(attrs, dict) and "handoff" in attrs:
                 self._armed = True
                 self._inner.upsert_field_def(
-                    FieldDefinition(
-                        org_id="acme", key="handoff", field_type="string"
-                    )
+                    FieldDefinition(org_id="acme", key="handoff", field_type="string")
                 )
             return self._inner.update_artifact(*a, **kw)
 
-    art = store.create_artifact(
-        "acme", "requirement", "Racy req", product="web"
-    )
+    art = store.create_artifact("acme", "requirement", "Racy req", product="web")
     receipt = handoff_requirement(
         _DefAppearsStore(store),
         "acme",
@@ -978,8 +933,6 @@ def test_handoff_receipt_survives_mid_flight_field_def(
     # dotted key when `handoff` became undeclarable mid-flight.
     saved = store.get_artifact("acme", art.artifact_id)
     assert saved is not None
-    stamped = saved.attrs.get("handoff.receipt") or saved.attrs.get(
-        "handoff"
-    )
+    stamped = saved.attrs.get("handoff.receipt") or saved.attrs.get("handoff")
     assert stamped is not None
     assert stamped["trace_id"] == receipt.trace_id

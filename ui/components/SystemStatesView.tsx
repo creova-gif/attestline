@@ -17,7 +17,7 @@ type ProbeState =
 
 function errInfo(e: unknown): { message: string; code: number | null } {
   if (e instanceof ApiError) {
-    return { message: e.message.replace(/^PMCursor API \d+: /, ""), code: e.status };
+    return { message: e.message.replace(/^Attestline API \d+: /, ""), code: e.status };
   }
   return {
     message: e instanceof Error ? e.message : String(e),
@@ -302,7 +302,7 @@ export default function SystemStatesView({
         >
           <p className="states-desc">
             Evidence links carry <code>verified_at</code>; the freshness check
-            (<code>pmcursor freshness</code>) re-resolves them and marks stale
+            (<code>attestline freshness</code>) re-resolves them and marks stale
             ones. No links verified yet — run an audit with citations.
           </p>
         </Card>

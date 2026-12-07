@@ -1,0 +1,24 @@
+{
+  "ticket_id": "ENG-42",
+  "provider": "linear",
+  "title": "Add UserProfile",
+  "drift_report": {
+    "prd_path": "linear:ENG-42",
+    "status": "DONE",
+    "alignment_score": {
+      "overall_score": 70,
+      "deterministic_score": 100,
+      "workflow_score": 0,
+      "has_acceptance_cards": false,
+      "has_rollback_section": false,
+      "has_out_of_scope_section": false,
+      "has_adr_references": false
+    },
+    "total_spec_contracts": 0,
+    "matched_contracts": 0,
+    "total_citations_checked": 1,
+    "fabricated_citations_count": 0,
+    "findings": []
+  },
+  "comment_markdown": "## PMCursor Ticket Audit — `linear:ENG-42`\n**Title:** Add UserProfile\n\n- **Status:** `DONE`\n- **Alignment score:** **70/100**\n- **Matched contracts:** 0/0\n- **Fabricated citations:** 0/1\n\nNo spec-vs-code drift detected.\n"
+}

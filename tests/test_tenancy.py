@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from pmcursor.tenancy import (
+from attestline.tenancy import (
     OrgRegistry,
     OrgRegistryError,
     SQLiteOrgRegistry,
@@ -95,7 +95,7 @@ def test_registry_persists_across_reloads(tmp_path: Path) -> None:
 def test_default_org_registry_env_gated(tmp_path: Path) -> None:
     assert default_org_registry({}) is None
     store = tmp_path / "orgs.json"
-    registry = default_org_registry({"PMCURSOR_ORG_STORE": str(store)})
+    registry = default_org_registry({"ATTESTLINE_ORG_STORE": str(store)})
     assert registry is not None
     assert registry.store_path == store
 
@@ -115,9 +115,7 @@ def test_whoami_open_mode_without_auth() -> None:
 def test_whoami_admin_token(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
     client = TestClient(create_app(api_token="admintoken", org_registry=registry))
-    resp = client.get(
-        "/v1/whoami", headers={"Authorization": "Bearer admintoken"}
-    )
+    resp = client.get("/v1/whoami", headers={"Authorization": "Bearer admintoken"})
     assert resp.status_code == 200
     assert resp.json() == {
         "authenticated": True,
@@ -152,11 +150,11 @@ def test_org_key_authenticates_and_binds(tmp_path: Path) -> None:
     assert denied.status_code == 401
 
 
-def test_org_key_via_x_pmcursor_token_header(tmp_path: Path) -> None:
+def test_org_key_via_x_attestline_token_header(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
     _, api_key = registry.create_org("Acme", org_id="acme")
     client = TestClient(create_app(org_registry=registry))
-    resp = client.get("/v1/whoami", headers={"X-PMCursor-Token": api_key})
+    resp = client.get("/v1/whoami", headers={"X-Attestline-Token": api_key})
     assert resp.status_code == 200
     assert resp.json()["org_id"] == "acme"
 
@@ -181,38 +179,21 @@ def test_admin_and_org_keys_coexist(tmp_path: Path) -> None:
 
 
 def test_cli_orgs_lifecycle(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    from pmcursor.cli import main
+    from attestline.cli import main
 
     store = tmp_path / "orgs.json"
-    assert (
-        main(["orgs", "create", "--name", "Acme Corp", "--store", str(store)])
-        == 0
-    )
+    assert main(["orgs", "create", "--name", "Acme Corp", "--store", str(store)]) == 0
     out = capsys.readouterr().out
-    api_key = next(
-        line.split(": ", 1)[1]
-        for line in out.splitlines()
-        if "API key" in line
-    )
+    api_key = next(line.split(": ", 1)[1] for line in out.splitlines() if "API key" in line)
     assert api_key.startswith("pmk_")
 
     assert main(["orgs", "list", "--store", str(store), "--json"]) == 0
     listed = json.loads(capsys.readouterr().out)
     assert listed["orgs"][0]["org_id"] == "acme-corp"
 
-    assert (
-        main(
-            ["orgs", "issue-key", "--org-id", "acme-corp", "--store", str(store)]
-        )
-        == 0
-    )
+    assert main(["orgs", "issue-key", "--org-id", "acme-corp", "--store", str(store)]) == 0
     key_id = api_key.split("_")[1]
-    assert (
-        main(
-            ["orgs", "revoke-key", "--key-id", key_id, "--store", str(store)]
-        )
-        == 0
-    )
+    assert main(["orgs", "revoke-key", "--key-id", key_id, "--store", str(store)]) == 0
     assert OrgRegistry(store).resolve_key(api_key) is None
 
 
@@ -241,9 +222,7 @@ def test_org_key_denied_on_admin_endpoints(tmp_path: Path) -> None:
     )
     assert resp.status_code == 403
 
-    resp = client.post(
-        "/v1/github-app/installations/123/token", headers=headers
-    )
+    resp = client.post("/v1/github-app/installations/123/token", headers=headers)
     assert resp.status_code == 403
 
 
@@ -255,9 +234,7 @@ def test_admin_token_still_reaches_admin_endpoints(tmp_path: Path) -> None:
     resp = client.post("/v1/cache/clear", headers=headers)
     assert resp.status_code == 200
     # Org key on the same deployment is still 403'd on the admin route.
-    denied = client.post(
-        "/v1/cache/clear", headers={"Authorization": f"Bearer {api_key}"}
-    )
+    denied = client.post("/v1/cache/clear", headers={"Authorization": f"Bearer {api_key}"})
     assert denied.status_code == 403
 
 
@@ -267,12 +244,10 @@ def test_org_scoped_index_cache(tmp_path: Path) -> None:
     _, key_b = registry.create_org("Beta", org_id="beta")
     registry.add_workspace_root("acme", ".")
     registry.add_workspace_root("beta", ".")
-    from pmcursor.mcp_server import RepoIndexCache
+    from attestline.mcp_server import RepoIndexCache
 
     cache = RepoIndexCache()
-    client = TestClient(
-        create_app(org_registry=registry, repo_cache=cache)
-    )
+    client = TestClient(create_app(org_registry=registry, repo_cache=cache))
     body = {"repo_root": "."}
     client.post("/v1/index", json=body, headers={"Authorization": f"Bearer {key_a}"})
     client.post("/v1/index", json=body, headers={"Authorization": f"Bearer {key_a}"})
@@ -285,43 +260,26 @@ def test_org_scoped_rate_limit_bucket(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
     _, key_a = registry.create_org("Acme", org_id="acme")
     _, key_b = registry.create_org("Beta", org_id="beta")
-    client = TestClient(
-        create_app(org_registry=registry, rate_limit_per_minute=1)
-    )
-    first = client.get(
-        "/v1/whoami", headers={"Authorization": f"Bearer {key_a}"}
-    )
-    second = client.get(
-        "/v1/whoami", headers={"Authorization": f"Bearer {key_a}"}
-    )
+    client = TestClient(create_app(org_registry=registry, rate_limit_per_minute=1))
+    first = client.get("/v1/whoami", headers={"Authorization": f"Bearer {key_a}"})
+    second = client.get("/v1/whoami", headers={"Authorization": f"Bearer {key_a}"})
     assert first.status_code == 200
     assert second.status_code == 429
     # Org B has its own bucket — not starved by org A's limit.
-    other = client.get(
-        "/v1/whoami", headers={"Authorization": f"Bearer {key_b}"}
-    )
+    other = client.get("/v1/whoami", headers={"Authorization": f"Bearer {key_b}"})
     assert other.status_code == 200
 
 
 def test_metrics_requires_admin_when_auth_configured(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
     _, api_key = registry.create_org("Acme", org_id="acme")
-    client = TestClient(
-        create_app(api_token="admintoken", org_registry=registry)
-    )
+    client = TestClient(create_app(api_token="admintoken", org_registry=registry))
     # Global counters span tenants — org keys and anonymous callers get nothing.
     assert client.get("/metrics").status_code == 401
-    assert (
-        client.get(
-            "/metrics", headers={"Authorization": f"Bearer {api_key}"}
-        ).status_code
-        == 403
-    )
-    resp = client.get(
-        "/metrics", headers={"Authorization": "Bearer admintoken"}
-    )
+    assert client.get("/metrics", headers={"Authorization": f"Bearer {api_key}"}).status_code == 403
+    resp = client.get("/metrics", headers={"Authorization": "Bearer admintoken"})
     assert resp.status_code == 200
-    assert "pmcursor_http_requests_total" in resp.text
+    assert "attestline_http_requests_total" in resp.text
 
 
 def test_metrics_open_in_unauthenticated_mode() -> None:
@@ -335,10 +293,8 @@ def test_audit_log_events_and_no_secret_leakage(
     import logging
 
     registry = _registry(tmp_path)
-    client = TestClient(
-        create_app(api_token="admintoken", org_registry=registry)
-    )
-    with caplog.at_level(logging.INFO, logger="pmcursor.audit"):
+    client = TestClient(create_app(api_token="admintoken", org_registry=registry))
+    with caplog.at_level(logging.INFO, logger="attestline.audit"):
         _, api_key = registry.create_org("Acme", org_id="acme")
         key_id = api_key.split("_")[1]
         # auth_failure: bad token
@@ -374,30 +330,24 @@ def test_audit_log_events_and_no_secret_leakage(
     assert "admintoken" not in text
 
 
-def test_audit_rate_limited_event(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_audit_rate_limited_event(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     import logging
 
     registry = _registry(tmp_path)
     _, api_key = registry.create_org("Acme", org_id="acme")
-    client = TestClient(
-        create_app(org_registry=registry, rate_limit_per_minute=1)
-    )
-    with caplog.at_level(logging.WARNING, logger="pmcursor.audit"):
+    client = TestClient(create_app(org_registry=registry, rate_limit_per_minute=1))
+    with caplog.at_level(logging.WARNING, logger="attestline.audit"):
         client.get("/v1/whoami", headers={"Authorization": f"Bearer {api_key}"})
         client.get("/v1/whoami", headers={"Authorization": f"Bearer {api_key}"})
     assert "event=rate_limited" in caplog.text
     assert "bucket=org" in caplog.text
 
 
-def test_audit_events_carry_request_id(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_audit_events_carry_request_id(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     import logging
 
     client = TestClient(create_app(api_token="admintoken"))
-    with caplog.at_level(logging.WARNING, logger="pmcursor.audit"):
+    with caplog.at_level(logging.WARNING, logger="attestline.audit"):
         response = client.post(
             "/v1/index",
             json={"repo_root": "."},
@@ -407,20 +357,15 @@ def test_audit_events_carry_request_id(
             },
         )
     assert response.status_code == 401
-    assert (
-        "event=auth_failure org_id= presented=True request_id=req-test-123"
-        in caplog.text
-    )
+    assert "event=auth_failure org_id= presented=True request_id=req-test-123" in caplog.text
 
 
-def test_audit_events_generate_request_id(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_audit_events_generate_request_id(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     import logging
     import re
 
     client = TestClient(create_app(api_token="admintoken"))
-    with caplog.at_level(logging.WARNING, logger="pmcursor.audit"):
+    with caplog.at_level(logging.WARNING, logger="attestline.audit"):
         response = client.post(
             "/v1/index",
             json={"repo_root": "."},
@@ -443,17 +388,13 @@ def test_org_workspace_roots_gate_repo_access(tmp_path: Path) -> None:
     client = TestClient(create_app(org_registry=registry))
 
     headers = {"Authorization": f"Bearer {api_key}"}
-    ok = client.post(
-        "/v1/index", json={"repo_root": str(allowed)}, headers=headers
-    )
+    ok = client.post("/v1/index", json={"repo_root": str(allowed)}, headers=headers)
     assert ok.status_code == 200
     # A path outside the registered roots is denied — even though the org
     # key is valid and the directory exists.
     outside = tmp_path / "other-repo"
     outside.mkdir()
-    denied = client.post(
-        "/v1/index", json={"repo_root": str(outside)}, headers=headers
-    )
+    denied = client.post("/v1/index", json={"repo_root": str(outside)}, headers=headers)
     assert denied.status_code == 403
     assert "org workspace" in denied.json()["detail"]
 
@@ -485,9 +426,7 @@ def test_remove_workspace_root_restores_denial(tmp_path: Path) -> None:
 
 def test_admin_token_bypasses_org_roots(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
-    client = TestClient(
-        create_app(api_token="admintoken", org_registry=registry)
-    )
+    client = TestClient(create_app(api_token="admintoken", org_registry=registry))
     resp = client.post(
         "/v1/index",
         json={"repo_root": "."},
@@ -529,9 +468,7 @@ def test_verify_rejects_directory_at_store_path(tmp_path: Path) -> None:
 
 def test_readyz_reports_degraded_when_org_store_breaks(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
-    client = TestClient(
-        create_app(api_token="admintoken", org_registry=registry)
-    )
+    client = TestClient(create_app(api_token="admintoken", org_registry=registry))
     assert client.get("/readyz").status_code == 200
 
     registry.store_path.write_text("{corrupt", encoding="utf-8")
@@ -636,12 +573,10 @@ def test_sqlite_rejects_garbage_and_directory(tmp_path: Path) -> None:
 
 def test_backend_selection(tmp_path: Path) -> None:
     assert isinstance(org_registry_for_path(tmp_path / "a.json"), OrgRegistry)
-    assert isinstance(
-        org_registry_for_path(tmp_path / "a.db", "sqlite"), SQLiteOrgRegistry
-    )
+    assert isinstance(org_registry_for_path(tmp_path / "a.db", "sqlite"), SQLiteOrgRegistry)
     assert isinstance(
         default_org_registry(
-            {"PMCURSOR_ORG_STORE": str(tmp_path / "b.db"), "PMCURSOR_ORG_BACKEND": "sqlite"}
+            {"ATTESTLINE_ORG_STORE": str(tmp_path / "b.db"), "ATTESTLINE_ORG_BACKEND": "sqlite"}
         ),
         SQLiteOrgRegistry,
     )
@@ -650,7 +585,9 @@ def test_backend_selection(tmp_path: Path) -> None:
         org_registry_for_path(tmp_path / "c.json", "banana")
 
 
-def _assert_org_semantics_equal(src: OrgRegistry | SQLiteOrgRegistry, dest: OrgRegistry | SQLiteOrgRegistry, org_id: str) -> None:
+def _assert_org_semantics_equal(
+    src: OrgRegistry | SQLiteOrgRegistry, dest: OrgRegistry | SQLiteOrgRegistry, org_id: str
+) -> None:
     src_org = src.get_org(org_id)
     dest_org = dest.get_org(org_id)
     assert src_org is not None and dest_org is not None
@@ -680,12 +617,8 @@ def _assert_org_semantics_equal(src: OrgRegistry | SQLiteOrgRegistry, dest: OrgR
         ],
     )
     assert sorted(
-        (k.key_id, k.key_hash, k.label, k.revoked, k.last_used_at)
-        for k in src_org.keys
-    ) == sorted(
-        (k.key_id, k.key_hash, k.label, k.revoked, k.last_used_at)
-        for k in dest_org.keys
-    )
+        (k.key_id, k.key_hash, k.label, k.revoked, k.last_used_at) for k in src_org.keys
+    ) == sorted((k.key_id, k.key_hash, k.label, k.revoked, k.last_used_at) for k in dest_org.keys)
 
 
 def test_migrate_file_to_sqlite_preserves_org_state(tmp_path: Path) -> None:
@@ -820,15 +753,12 @@ def test_metered_counter_resets_on_new_period(tmp_path: Path) -> None:
         _, key = reg.create_org("Acme", org_id="acme")
         if isinstance(reg, SQLiteOrgRegistry):
             reg._conn.execute(
-                "UPDATE orgs SET usage_period = '2000-01', usage_count = 9"
-                " WHERE org_id = 'acme'"
+                "UPDATE orgs SET usage_period = '2000-01', usage_count = 9 WHERE org_id = 'acme'"
             )
         else:
             org = reg.get_org("acme")
             assert org is not None
-            reg._orgs["acme"] = org.model_copy(
-                update={"usage_period": "2000-01", "usage_count": 9}
-            )
+            reg._orgs["acme"] = org.model_copy(update={"usage_period": "2000-01", "usage_count": 9})
         reg.resolve_key(key)
         org = reg.get_org("acme")
         assert org is not None
@@ -872,7 +802,7 @@ def test_resolve_key_metered_returns_assigned_slot(tmp_path: Path) -> None:
 
 
 def test_file_registry_reloads_external_writes(tmp_path: Path) -> None:
-    """A running server's OrgRegistry must see `pmcursor orgs` CLI writes —
+    """A running server's OrgRegistry must see `attestline orgs` CLI writes —
     otherwise its next save would clobber them (quota, roots, keys)."""
     store = tmp_path / "orgs.json"
     server_reg = OrgRegistry(store)

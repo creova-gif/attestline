@@ -18,8 +18,8 @@ from fastapi.testclient import TestClient
 
 import api.server as server_module
 from api.server import create_app
-from pmcursor.github_app import GitHubAppAuth, GitHubInstallationToken
-from pmcursor.github_pr_automation import (
+from attestline.github_app import GitHubAppAuth, GitHubInstallationToken
+from attestline.github_pr_automation import (
     GitHubAutomationError,
     GitHubRepoClient,
     _extract_tarball,
@@ -28,7 +28,7 @@ from pmcursor.github_pr_automation import (
     process_pull_request_event,
     run_pull_request_automation,
 )
-from pmcursor.models import (
+from attestline.models import (
     DriftFinding,
     DriftReport,
     SpecAlignmentScore,
@@ -60,7 +60,11 @@ def _json_resp(payload: dict[str, Any]) -> _Resp:
 
 def _http_404(url: str) -> urllib.error.HTTPError:
     return urllib.error.HTTPError(
-        url, 404, "Not Found", None, io.BytesIO(b"")  # type: ignore[arg-type]
+        url,
+        404,
+        "Not Found",
+        None,  # type: ignore[arg-type]
+        io.BytesIO(b""),
     )
 
 
@@ -95,15 +99,11 @@ class _FakeGitHub:
         self.updated_comments: list[tuple[int, dict[str, Any]]] = []
         self.urls: list[str] = []
 
-    def __call__(
-        self, req: urllib.request.Request, timeout: float = 30.0
-    ) -> _Resp:
+    def __call__(self, req: urllib.request.Request, timeout: float = 30.0) -> _Resp:
         url = req.full_url
         self.urls.append(url)
         if "/access_tokens" in url:
-            return _json_resp(
-                {"token": "ghs_install_token", "expires_at": "2027-01-01T00:00:00Z"}
-            )
+            return _json_resp({"token": "ghs_install_token", "expires_at": "2027-01-01T00:00:00Z"})
         if "/tarball/" in url:
             return _Resp(self.tarball)
         if "/contents/" in url:
@@ -111,9 +111,9 @@ class _FakeGitHub:
             if path in self.contents:
                 return _json_resp(
                     {
-                        "content": base64.b64encode(
-                            self.contents[path].encode("utf-8")
-                        ).decode("ascii"),
+                        "content": base64.b64encode(self.contents[path].encode("utf-8")).decode(
+                            "ascii"
+                        ),
                         "encoding": "base64",
                     }
                 )
@@ -163,9 +163,7 @@ def _auth() -> GitHubAppAuth:
 
 
 def _client() -> GitHubRepoClient:
-    return GitHubRepoClient(
-        auth=_auth(), installation_id=7, api_base=_FAKE_API
-    )
+    return GitHubRepoClient(auth=_auth(), installation_id=7, api_base=_FAKE_API)
 
 
 def _pr_payload(**overrides: Any) -> dict[str, Any]:
@@ -184,9 +182,7 @@ def _pr_payload(**overrides: Any) -> dict[str, Any]:
 
 
 def _sign(body: bytes, secret: str) -> str:
-    return "sha256=" + hmac.new(
-        secret.encode("utf-8"), body, hashlib.sha256
-    ).hexdigest()
+    return "sha256=" + hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
 
 
 def _report(
@@ -217,17 +213,13 @@ def _report(
 
 _REPO_FILES = {
     "app/models.py": (
-        "from pydantic import BaseModel\n\n"
-        "class User(BaseModel):\n"
-        "    id: int\n"
-        "    email: str\n"
+        "from pydantic import BaseModel\n\nclass User(BaseModel):\n    id: int\n    email: str\n"
     ),
 }
 
 _PRD = "# Spec\n\nThe User model stores account data.\n"
 _PRD_FABRICATED = (
-    "# Spec\n\nUser model is defined at app/models.py:99.\n"
-    "See also docs/nothing.md:1.\n"
+    "# Spec\n\nUser model is defined at app/models.py:99.\nSee also docs/nothing.md:1.\n"
 )
 _DIFF = (
     "diff --git a/app/models.py b/app/models.py\n"
@@ -295,9 +287,7 @@ def test_check_run_conclusion_mapping() -> None:
     assert check_run_conclusion(_report("DONE_WITH_CONCERNS")) == "neutral"
     assert check_run_conclusion(_report("BLOCKED")) == "failure"
     assert check_run_conclusion(_report("DONE", fabricated=1)) == "failure"
-    assert (
-        check_run_conclusion(_report("DONE", findings=[critical])) == "failure"
-    )
+    assert check_run_conclusion(_report("DONE", findings=[critical])) == "failure"
 
 
 def test_process_pull_request_event_posts_check_run(
@@ -320,7 +310,7 @@ def test_process_pull_request_event_posts_check_run(
     assert run["head_sha"] == "abc123def"
     assert run["status"] == "completed"
     assert run["conclusion"] in {"success", "failure", "neutral"}
-    assert run["output"]["title"].startswith("PMCursor drift")
+    assert run["output"]["title"].startswith("Attestline drift")
 
 
 def test_process_pull_request_event_empty_prd_posts_neutral(
@@ -341,10 +331,7 @@ def test_process_pull_request_event_includes_findings(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _install_fake_jwt(monkeypatch)
-    prd = (
-        "# Spec\n\nUser model has `username` at app/models.py:2.\n"
-        "See also docs/nothing.md:1.\n"
-    )
+    prd = "# Spec\n\nUser model has `username` at app/models.py:2.\nSee also docs/nothing.md:1.\n"
     fake = _FakeGitHub(
         tarball=_make_tarball(_REPO_FILES),
         contents={"PROJECT_SPEC.md": prd},
@@ -408,9 +395,7 @@ def test_run_pull_request_automation_swallows_and_reports(
 
 
 def test_run_pull_request_automation_bad_payload() -> None:
-    result = run_pull_request_automation(
-        {"action": "opened"}, client=_client()
-    )
+    result = run_pull_request_automation({"action": "opened"}, client=_client())
     assert result is not None
     assert result.status == "failed"
     assert "missing" in result.message
@@ -420,9 +405,7 @@ def test_webhook_queues_automation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class _StubAuth:
-        def installation_token(
-            self, installation_id: int
-        ) -> GitHubInstallationToken:
+        def installation_token(self, installation_id: int) -> GitHubInstallationToken:
             return GitHubInstallationToken(
                 installation_id=installation_id,
                 token="ghs_x",
@@ -434,11 +417,10 @@ def test_webhook_queues_automation(
     def _fake_runner(payload: dict[str, Any], **kwargs: Any) -> None:
         recorded.append(payload)
 
-    monkeypatch.setattr(
-        server_module, "run_pull_request_automation", _fake_runner
-    )
+    monkeypatch.setattr(server_module, "run_pull_request_automation", _fake_runner)
     app = create_app(
-        webhook_secret=_SECRET, github_app=_StubAuth()  # type: ignore[arg-type]
+        webhook_secret=_SECRET,
+        github_app=_StubAuth(),  # type: ignore[arg-type]
     )
     body = json.dumps(_pr_payload()).encode("utf-8")
     resp = TestClient(app).post(
@@ -460,9 +442,7 @@ def test_webhook_ignores_non_automation_actions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class _StubAuth:
-        def installation_token(
-            self, installation_id: int
-        ) -> GitHubInstallationToken:
+        def installation_token(self, installation_id: int) -> GitHubInstallationToken:
             return GitHubInstallationToken(
                 installation_id=installation_id,
                 token="ghs_x",
@@ -476,7 +456,8 @@ def test_webhook_ignores_non_automation_actions(
         lambda payload, **kwargs: called.append(payload),
     )
     app = create_app(
-        webhook_secret=_SECRET, github_app=_StubAuth()  # type: ignore[arg-type]
+        webhook_secret=_SECRET,
+        github_app=_StubAuth(),  # type: ignore[arg-type]
     )
     body = json.dumps(_pr_payload(action="closed")).encode("utf-8")
     resp = TestClient(app).post(
@@ -497,9 +478,9 @@ def test_webhook_no_automation_without_app(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     for var in (
-        "PMCURSOR_GITHUB_APP_ID",
-        "PMCURSOR_GITHUB_APP_PRIVATE_KEY",
-        "PMCURSOR_GITHUB_APP_PRIVATE_KEY_PATH",
+        "ATTESTLINE_GITHUB_APP_ID",
+        "ATTESTLINE_GITHUB_APP_PRIVATE_KEY",
+        "ATTESTLINE_GITHUB_APP_PRIVATE_KEY_PATH",
     ):
         monkeypatch.delenv(var, raising=False)
     called: list[dict[str, Any]] = []
@@ -528,9 +509,7 @@ def test_webhook_auto_run_disabled(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class _StubAuth:
-        def installation_token(
-            self, installation_id: int
-        ) -> GitHubInstallationToken:
+        def installation_token(self, installation_id: int) -> GitHubInstallationToken:
             return GitHubInstallationToken(
                 installation_id=installation_id,
                 token="ghs_x",
@@ -567,9 +546,7 @@ def test_tarball_rejects_oversized_expansion(tmp_path: Path) -> None:
     tar_path = tmp_path / "bomb.tar.gz"
     tar_path.write_bytes(_make_tarball({"big.bin": "x" * 10_000}))
     with pytest.raises(GitHubAutomationError, match="expands beyond"):
-        _extract_tarball(
-            tar_path, tmp_path / "out", max_extracted_bytes=1024
-        )
+        _extract_tarball(tar_path, tmp_path / "out", max_extracted_bytes=1024)
 
 
 def test_tarball_rejects_member_count_cap(tmp_path: Path) -> None:
@@ -608,9 +585,7 @@ def _merge_group_payload(**overrides: Any) -> dict[str, Any]:
     return payload
 
 
-def _rerequest_payload(
-    check_name: str = "pmcursor-drift", **overrides: Any
-) -> dict[str, Any]:
+def _rerequest_payload(check_name: str = "attestline-drift", **overrides: Any) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "action": "rerequested",
         "repository": {"full_name": "octo/repo"},
@@ -650,7 +625,7 @@ def test_failure_conclusion_posts_marker_comment(
     assert result.conclusion == "failure"
     assert len(fake.created_comments) == 1
     body = fake.created_comments[0]["body"]
-    assert body.startswith("<!-- pmcursor-drift -->")
+    assert body.startswith("<!-- attestline-drift -->")
     assert "Drift findings" in body
 
 
@@ -662,7 +637,7 @@ def test_failure_comment_updates_existing_marker(
         tarball=_make_tarball(_REPO_FILES),
         contents={"PROJECT_SPEC.md": _PRD_FABRICATED},
         diff=_DIFF.encode("utf-8"),
-        comments=[{"id": 42, "body": "<!-- pmcursor-drift -->\nold run"}],
+        comments=[{"id": 42, "body": "<!-- attestline-drift -->\nold run"}],
     )
     monkeypatch.setattr(urllib.request, "urlopen", fake)
     result = process_pull_request_event(_pr_payload(), client=_client())
@@ -671,7 +646,7 @@ def test_failure_comment_updates_existing_marker(
     assert len(fake.updated_comments) == 1
     comment_id, body = fake.updated_comments[0]
     assert comment_id == 42
-    assert body["body"].startswith("<!-- pmcursor-drift -->")
+    assert body["body"].startswith("<!-- attestline-drift -->")
 
 
 def test_failure_comment_disabled(
@@ -680,9 +655,7 @@ def test_failure_comment_disabled(
     _install_fake_jwt(monkeypatch)
     fake = _fake_with_prd(_PRD_FABRICATED)
     monkeypatch.setattr(urllib.request, "urlopen", fake)
-    result = process_pull_request_event(
-        _pr_payload(), client=_client(), post_failure_comment=False
-    )
+    result = process_pull_request_event(_pr_payload(), client=_client(), post_failure_comment=False)
     assert result.conclusion == "failure"
     assert fake.created_comments == []
 
@@ -693,9 +666,7 @@ def test_merge_group_event_runs_pipeline(
     _install_fake_jwt(monkeypatch)
     fake = _fake_with_prd(_PRD)
     monkeypatch.setattr(urllib.request, "urlopen", fake)
-    result = run_pull_request_automation(
-        _merge_group_payload(), client=_client()
-    )
+    result = run_pull_request_automation(_merge_group_payload(), client=_client())
     assert result is not None
     assert result.status == "completed"
     assert result.pr_number == 5
@@ -709,9 +680,7 @@ def test_merge_group_failure_posts_comment_to_pr(
     _install_fake_jwt(monkeypatch)
     fake = _fake_with_prd(_PRD_FABRICATED)
     monkeypatch.setattr(urllib.request, "urlopen", fake)
-    result = run_pull_request_automation(
-        _merge_group_payload(), client=_client()
-    )
+    result = run_pull_request_automation(_merge_group_payload(), client=_client())
     assert result is not None
     assert result.conclusion == "failure"
     assert len(fake.created_comments) == 1
@@ -734,9 +703,7 @@ def test_check_run_rerequest_reruns_pipeline(
     _install_fake_jwt(monkeypatch)
     fake = _fake_with_prd(_PRD)
     monkeypatch.setattr(urllib.request, "urlopen", fake)
-    result = run_pull_request_automation(
-        _rerequest_payload(), client=_client()
-    )
+    result = run_pull_request_automation(_rerequest_payload(), client=_client())
     assert result is not None
     assert result.status == "completed"
     assert result.pr_number == 5
@@ -761,9 +728,7 @@ def test_webhook_queues_merge_group(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class _StubAuth:
-        def installation_token(
-            self, installation_id: int
-        ) -> GitHubInstallationToken:
+        def installation_token(self, installation_id: int) -> GitHubInstallationToken:
             return GitHubInstallationToken(
                 installation_id=installation_id,
                 token="ghs_x",
@@ -775,11 +740,10 @@ def test_webhook_queues_merge_group(
     def _fake_runner(payload: dict[str, Any], **kwargs: Any) -> None:
         recorded.append(payload)
 
-    monkeypatch.setattr(
-        server_module, "run_pull_request_automation", _fake_runner
-    )
+    monkeypatch.setattr(server_module, "run_pull_request_automation", _fake_runner)
     app = create_app(
-        webhook_secret=_SECRET, github_app=_StubAuth()  # type: ignore[arg-type]
+        webhook_secret=_SECRET,
+        github_app=_StubAuth(),  # type: ignore[arg-type]
     )
     body = json.dumps(_merge_group_payload()).encode("utf-8")
     resp = TestClient(app).post(
@@ -800,9 +764,7 @@ def test_webhook_queues_check_run_rerequest(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class _StubAuth:
-        def installation_token(
-            self, installation_id: int
-        ) -> GitHubInstallationToken:
+        def installation_token(self, installation_id: int) -> GitHubInstallationToken:
             return GitHubInstallationToken(
                 installation_id=installation_id,
                 token="ghs_x",
@@ -814,11 +776,10 @@ def test_webhook_queues_check_run_rerequest(
     def _fake_runner(payload: dict[str, Any], **kwargs: Any) -> None:
         recorded.append(payload)
 
-    monkeypatch.setattr(
-        server_module, "run_pull_request_automation", _fake_runner
-    )
+    monkeypatch.setattr(server_module, "run_pull_request_automation", _fake_runner)
     app = create_app(
-        webhook_secret=_SECRET, github_app=_StubAuth()  # type: ignore[arg-type]
+        webhook_secret=_SECRET,
+        github_app=_StubAuth(),  # type: ignore[arg-type]
     )
     body = json.dumps(_rerequest_payload()).encode("utf-8")
     resp = TestClient(app).post(
@@ -839,9 +800,7 @@ def test_webhook_skips_foreign_check_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class _StubAuth:
-        def installation_token(
-            self, installation_id: int
-        ) -> GitHubInstallationToken:
+        def installation_token(self, installation_id: int) -> GitHubInstallationToken:
             return GitHubInstallationToken(
                 installation_id=installation_id,
                 token="ghs_x",
@@ -855,7 +814,8 @@ def test_webhook_skips_foreign_check_run(
         lambda payload, **kwargs: called.append(payload),
     )
     app = create_app(
-        webhook_secret=_SECRET, github_app=_StubAuth()  # type: ignore[arg-type]
+        webhook_secret=_SECRET,
+        github_app=_StubAuth(),  # type: ignore[arg-type]
     )
     body = json.dumps(_rerequest_payload(check_name="eslint")).encode("utf-8")
     resp = TestClient(app).post(
@@ -876,9 +836,7 @@ def test_webhook_passes_comment_flag(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class _StubAuth:
-        def installation_token(
-            self, installation_id: int
-        ) -> GitHubInstallationToken:
+        def installation_token(self, installation_id: int) -> GitHubInstallationToken:
             return GitHubInstallationToken(
                 installation_id=installation_id,
                 token="ghs_x",
@@ -890,9 +848,7 @@ def test_webhook_passes_comment_flag(
     def _fake_runner(payload: dict[str, Any], **kwargs: Any) -> None:
         recorded_kwargs.append(kwargs)
 
-    monkeypatch.setattr(
-        server_module, "run_pull_request_automation", _fake_runner
-    )
+    monkeypatch.setattr(server_module, "run_pull_request_automation", _fake_runner)
     app = create_app(
         webhook_secret=_SECRET,
         github_app=_StubAuth(),  # type: ignore[arg-type]

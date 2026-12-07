@@ -11,14 +11,14 @@ it as "idle expiry" — zero shared tokens means zero score, regardless of how
 relevant the file is. This is the accuracy ceiling the audit's verdicts inherit.
 
 A dependency-free embeddings path was preferred over `sentence-transformers`
-(torch, ~2GB) or a vendor SDK — PMCursor's core promise is a dep-free CLI.
+(torch, ~2GB) or a vendor SDK — Attestline's core promise is a dep-free CLI.
 
 ## Decision
-`src/pmcursor/embeddings.py` provides an `Embedder` protocol and
+`src/attestline/embeddings.py` provides an `Embedder` protocol and
 `OpenAICompatibleEmbedder` calling `POST {base}/embeddings` via urllib — works
 against OpenAI, Azure, Ollama, and vLLM with no new dependencies. Enabled by
-`PMCURSOR_EMBED_KEY`; optional `PMCURSOR_EMBED_BASE` (default
-`https://api.openai.com/v1`) and `PMCURSOR_EMBED_MODEL` (default
+`ATTESTLINE_EMBED_KEY`; optional `ATTESTLINE_EMBED_BASE` (default
+`https://api.openai.com/v1`) and `ATTESTLINE_EMBED_MODEL` (default
 `text-embedding-3-small`).
 
 - `_collect_evidence` blends scores: `IDF + path + contract + EMBED_FILE_WEIGHT·cos`.
