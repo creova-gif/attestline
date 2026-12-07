@@ -4,6 +4,9 @@ All notable changes to Attestline are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- **Vercel API deployment 500s**: `fastapi` was an optional `server` extra, so the Vercel Python runtime (which installs only base deps from `uv.lock`) crashed on cold start with `ModuleNotFoundError: No module named 'fastapi'` — every route returned `FUNCTION_INVOCATION_FAILED`. `fastapi>=0.115` is now a core dependency; `uvicorn` remains in the `server` extra for local `attestline serve`.
+
 ### Added
 - **Rename: PMCursor → Attestline.** Product, package (`src/attestline`), CLI binary (`attestline`), MCP server id + tool prefix (`attestline_*`), env vars (`ATTESTLINE_*`), UI strings, docs, and brand assets all renamed. `--pmc-*` CSS token names are unchanged (internal identifiers, not the product name). PyPI/GitHub names verified available before the switch.
 - Marketing landing page rebuilt as a real product site per the Paper "16 — Marketing Website" brand boards: sticky nav (brand lockup, section links, signal Install CTA), hero with typed audit terminal animation (verified/drift/fabricated lines, blinking caret, `prefers-reduced-motion` fallback), three alternating feature rows (citations-or-says-so, PR-time drift gate, honestly-labeled AI assist), three-step How It Works cards (Index/Audit/Gate), pricing section with real plan prices (Community $0 / Team $29/mo / Enterprise custom — matching `billing.py`, not the Paper mock), interactive FAQ (`<details>` accordions), copy-to-clipboard install command bar, and footer with docs/changelog/GitHub links. Scroll-reveal via IntersectionObserver (`Reveal` client component — content stays visible without JS); all colors/typography reuse existing brand tokens. Three new client components: `HeroTerminal`, `CopyCommand`, `Reveal`.

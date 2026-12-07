@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Justin Mafie" }]
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2.9"]
+dependencies = ["pydantic>=2.9", "fastapi>=0.115"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
@@ -30,7 +30,7 @@ Issues = "https://github.com/creova-gif/attestline/issues"
 Changelog = "https://github.com/creova-gif/attestline/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-server = ["fastapi>=0.115", "uvicorn>=0.30"]
+server = ["uvicorn>=0.30"]
 llm = ["anthropic>=2.0"]
 bigquery = ["google-cloud-bigquery>=3.25"]
 github-app = ["PyJWT[crypto]>=2.8"]
