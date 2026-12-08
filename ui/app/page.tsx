@@ -1,6 +1,8 @@
 import Link from "next/link";
 import CopyCommand from "@/components/CopyCommand";
 import HeroTerminal from "@/components/HeroTerminal";
+import MkFooter from "@/components/MkFooter";
+import MkNav from "@/components/MkNav";
 import Reveal from "@/components/Reveal";
 
 const GITHUB = "https://github.com/creova-gif/attestline";
@@ -34,7 +36,7 @@ const STEPS = [
     n: "01",
     title: "Index",
     body: "Your repo becomes a local contract graph — symbols, routes, contracts. Nothing leaves the machine.",
-    cmd: "$ attestline index .",
+    cmd: "$ attestline index --repo .",
     note: "✓ 1,204 files · 214 citations",
     noteTone: "signal" as const,
   },
@@ -42,7 +44,7 @@ const STEPS = [
     n: "02",
     title: "Audit",
     body: "Every claim in the spec is checked against the index. Verified, drifted, stale — or fabricated.",
-    cmd: "$ attestline audit spec.md",
+    cmd: "$ attestline drift --prd spec.md",
     note: "~ 4 drift   ✗ 1 blocking",
     noteTone: "mixed" as const,
   },
@@ -133,7 +135,7 @@ function FeatureCard({ kind }: { kind: string }) {
   if (kind === "audit") {
     return (
       <div className="mk-mini mk-mini-term">
-        <div className="mk-mini-line mk-dim">$ attestline audit PROJECT_SPEC.md</div>
+        <div className="mk-mini-line mk-dim">$ attestline drift --prd PROJECT_SPEC.md</div>
         <div className="mk-mini-line mk-signal">✓ REQ-001 <span>verified → src/models.py:12</span></div>
         <div className="mk-mini-line mk-red">✗ REQ-003 <span>fabricated — no such field</span></div>
       </div>
@@ -161,27 +163,7 @@ function FeatureCard({ kind }: { kind: string }) {
 export default function Page() {
   return (
     <main className="mk">
-      <header className="mk-nav">
-        <Link href="/" className="mk-brand" aria-label="Attestline home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/attestline-lockup-horizontal.svg"
-            alt="Attestline"
-            width={111}
-            height={18}
-          />
-        </Link>
-        <nav className="mk-nav-links" aria-label="Marketing">
-          <a href="#features">Features</a>
-          <a href="#how">How it works</a>
-          <a href="#pricing">Pricing</a>
-          <a href="#faq">FAQ</a>
-          <a href={GITHUB}>GitHub</a>
-        </nav>
-        <a className="mk-btn mk-btn-signal" href="#install">
-          Install
-        </a>
-      </header>
+      <MkNav />
 
       <section className="mk-hero">
         <div className="mk-hero-copy">
@@ -201,7 +183,7 @@ export default function Page() {
               pip install attestline
             </a>
             <span className="mk-hero-note mono">
-              $ attestline audit → 76/100 in 0.8s
+              $ attestline drift → 76/100 in 0.8s
             </span>
           </div>
         </div>
@@ -323,7 +305,7 @@ export default function Page() {
       <section className="mk-install" id="install">
         <Reveal>
           <h2 className="mk-install-title">Verify your spec in one command.</h2>
-          <CopyCommand command="pip install attestline && attestline audit" />
+          <CopyCommand command="pip install attestline && attestline drift --prd spec.md" />
           <div className="mk-install-badges">
             <span>MIT license</span>
             <span>local index — no data leaves your machine</span>
@@ -332,25 +314,7 @@ export default function Page() {
         </Reveal>
       </section>
 
-      <footer className="mk-footer">
-        <div className="mk-footer-brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/attestline-lockup-horizontal.svg"
-            alt="Attestline"
-            width={100}
-            height={16}
-          />
-          <span className="mk-footer-copy">© creova-gif</span>
-        </div>
-        <nav className="mk-footer-links" aria-label="Footer">
-          <a href="https://github.com/creova-gif/attestline/tree/main/docs">Docs</a>
-          <a href="https://github.com/creova-gif/attestline/blob/main/CHANGELOG.md">Changelog</a>
-          <a href={GITHUB}>GitHub</a>
-          <a href="https://github.com/creova-gif/attestline/issues">Issues</a>
-        </nav>
-        <span className="mk-footer-note mono">built deterministically · no trackers</span>
-      </footer>
+      <MkFooter />
     </main>
   );
 }

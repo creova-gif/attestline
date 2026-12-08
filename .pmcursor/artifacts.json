@@ -54,7 +54,7 @@
         {
           "kind": "contract",
           "note": "sso module",
-          "ref": "src/pmcursor/sso.py",
+          "ref": "src/attestline/sso.py",
           "verified_at": "2026-12-04T15:34:40.607071+00:00"
         }
       ],
