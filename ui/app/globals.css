@@ -10530,7 +10530,7 @@ code.cite {
   white-space: nowrap;
 }
 
-/* ---- Mobile shell (Paper 4WF-0 / 53K-0) ---- */
+/* ---- Mobile/tablet shell (Paper 4WF-0 / 53K-0 / ZN-0) ---- */
 .mob-menu {
   display: none;
 }
@@ -10541,7 +10541,7 @@ code.cite {
   display: none;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .workspace-shell {
     flex-direction: row;
     height: 100vh;
