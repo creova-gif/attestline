@@ -10559,6 +10559,7 @@ code.cite {
     min-width: 264px;
     max-height: 100vh;
     overflow-y: auto;
+    visibility: hidden;
     transform: translateX(-105%);
     transition: transform 0.18s ease;
     box-shadow: 0 0 48px rgba(0, 0, 0, 0.55);
@@ -10567,6 +10568,7 @@ code.cite {
   }
 
   .rail.open {
+    visibility: visible;
     transform: none;
   }
 

@@ -355,6 +355,22 @@ export default function Workspace() {
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const railRef = useRef<HTMLElement>(null);
+  const navTriggerRef = useRef<HTMLButtonElement>(null);
+
+  function openNavigation(trigger: HTMLButtonElement) {
+    navTriggerRef.current = trigger;
+    setNavOpen(true);
+  }
+
+  function closeNavigation() {
+    setNavOpen(false);
+    navTriggerRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (navOpen) railRef.current?.querySelector("button")?.focus();
+  }, [navOpen]);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [lastAuditAt, setLastAuditAt] = useState<number | null>(null);
@@ -557,9 +573,23 @@ export default function Workspace() {
       </a>
 
       <nav
+        ref={railRef}
+        id="workspace-navigation"
         className={`rail${navOpen ? " open" : ""}`}
         aria-label="Workspace navigation"
-        onClick={() => setNavOpen(false)}
+        onClick={() => { if (navOpen) closeNavigation(); }}
+        onKeyDown={(event) => {
+          if (!navOpen) return;
+          if (event.key === "Escape") {
+            event.preventDefault();
+            closeNavigation();
+          }
+        }}
+        onBlur={(event) => {
+          if (navOpen && !event.currentTarget.contains(event.relatedTarget)) {
+            setNavOpen(false);
+          }
+        }}
       >
         <div className="brand">
           <TurnstileMark />
@@ -1067,7 +1097,8 @@ export default function Workspace() {
         <div
           className="rail-scrim"
           aria-hidden="true"
-          onClick={() => setNavOpen(false)}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={closeNavigation}
         />
       ) : null}
 
@@ -1207,8 +1238,9 @@ export default function Workspace() {
             type="button"
             className="btn ghost mob-menu"
             aria-label="Open navigation"
+            aria-controls="workspace-navigation"
             aria-expanded={navOpen}
-            onClick={() => setNavOpen(true)}
+            onClick={(event) => openNavigation(event.currentTarget)}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path
@@ -1729,7 +1761,12 @@ export default function Workspace() {
           >
             PRD
           </button>
-          <button type="button" onClick={() => setNavOpen(true)}>
+          <button
+            type="button"
+            aria-controls="workspace-navigation"
+            aria-expanded={navOpen}
+            onClick={(event) => openNavigation(event.currentTarget)}
+          >
             More
           </button>
         </nav>
