@@ -4,6 +4,8 @@ import argparse
 import os
 from pathlib import Path
 
+from attestline.bench_runner import bench_agent_ids
+
 CLI_EPILOG = """Examples:
   python3 -m attestline.cli index --repo . --json
   python3 -m attestline.cli drift --prd PROJECT_SPEC.md --repo . --md
@@ -1301,7 +1303,7 @@ def build_parser() -> argparse.ArgumentParser:
     bench_run_parser.add_argument(
         "--agent",
         required=True,
-        choices=["codex", "claude", "cursor-agent", "gemini"],
+        choices=bench_agent_ids(),
         help="External agent CLI to drive",
     )
     bench_run_parser.add_argument(
@@ -1447,7 +1449,7 @@ def build_parser() -> argparse.ArgumentParser:
     bench_doctor_parser.add_argument(
         "--agent",
         default=None,
-        choices=["codex", "claude", "cursor-agent", "gemini"],
+        choices=bench_agent_ids(),
         help="Check a single agent (default: all)",
     )
     bench_doctor_parser.add_argument(

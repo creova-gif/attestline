@@ -56,6 +56,7 @@ BENCH_AGENTS: dict[str, BenchAgentSpec] = {
     "claude": BenchAgentSpec(id="claude", label="Claude Code", binary="claude"),
     "cursor-agent": BenchAgentSpec(id="cursor-agent", label="Cursor Agent", binary="cursor-agent"),
     "gemini": BenchAgentSpec(id="gemini", label="Gemini CLI", binary="gemini"),
+    "goose": BenchAgentSpec(id="goose", label="Goose", binary="goose"),
 }
 
 
@@ -263,6 +264,27 @@ def _gemini_command(prompt: str) -> list[str]:
         "stream-json",
         "--yolo",
         "--skip-trust",
+    ]
+
+
+def _goose_command(prompt: str) -> list[str]:
+    """Goose: the Attestline MCP server attaches as an inline stdio extension.
+
+    ``--no-profile`` drops the user's default extensions/config so the run
+    only sees the attestline server; ``--no-session`` keeps it stateless.
+    """
+    argv = _mcp_server_argv()
+    return [
+        "goose",
+        "run",
+        "--no-profile",
+        "--no-session",
+        "--with-extension",
+        " ".join(argv),
+        "--output-format",
+        "stream-json",
+        "-t",
+        prompt,
     ]
 
 
@@ -542,6 +564,96 @@ def _parse_gemini_events(text: str, *, agent: str, task_id: str) -> AgentTranscr
     )
 
 
+def _parse_goose_events(text: str, *, agent: str, task_id: str) -> AgentTranscript:
+    """Parse ``goose run --output-format stream-json`` output.
+
+    Goose emits ``{"type": "message"|"notification"|"error"|"complete"}``
+    frames (``StreamEvent`` in goose-cli). ``message`` frames carry camelCase
+    content blocks — ``toolRequest``/``toolResponse``/``text`` — and the same
+    message re-emits as it streams, so tool calls are deduped by request id.
+    ``toolCall``/``toolResult`` are ``{"status": "success"|"error", ...}``.
+    """
+    pending: dict[str, tuple[str, dict[str, Any]]] = {}
+    call_order: list[str] = []
+    errored_ids: set[str] = set()
+    last_text: list[str] = []
+    stream_errors: list[str] = []
+    cost_usd: float | None = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        etype = event.get("type")
+        if etype == "message":
+            message = event.get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if not isinstance(content, list):
+                continue
+            texts: list[str] = []
+            for block in content:
+                if not isinstance(block, dict):
+                    continue
+                btype = block.get("type")
+                if btype == "toolRequest":
+                    call = block.get("toolCall")
+                    if not isinstance(call, dict) or call.get("status") == "error":
+                        continue
+                    value = call.get("value")
+                    if not isinstance(value, dict):
+                        continue
+                    tool = _agent_tool_name(str(value.get("name") or ""))
+                    if tool is None:
+                        continue
+                    call_id = str(block.get("id") or tool)
+                    if call_id not in pending:
+                        call_order.append(call_id)
+                    args = value.get("arguments")
+                    pending[call_id] = (tool, args if isinstance(args, dict) else {})
+                elif btype == "toolResponse":
+                    result = block.get("toolResult")
+                    if isinstance(result, dict) and result.get("status") == "error":
+                        errored_ids.add(str(block.get("id") or ""))
+                elif btype == "text":
+                    block_text = block.get("text")
+                    if isinstance(block_text, str) and block_text.strip():
+                        texts.append(block_text)
+            if texts and isinstance(message, dict) and message.get("role") == "assistant":
+                last_text = texts
+        elif etype == "error":
+            err = event.get("error")
+            if isinstance(err, str) and err.strip():
+                stream_errors.append(err.strip())
+        elif etype == "complete":
+            raw_cost = event.get("cost_usd")
+            if isinstance(raw_cost, (int, float)):
+                cost_usd = float(raw_cost)
+    calls = [
+        AgentToolCallRecord(
+            tool=pending[cid][0],
+            is_error=cid in errored_ids,
+            arguments=pending[cid][1],
+        )
+        for cid in call_order
+        if cid in pending
+    ]
+    final_answer = "\n".join(last_text).strip()
+    if not final_answer and stream_errors:
+        final_answer = stream_errors[-1]
+    return AgentTranscript(
+        agent=agent,
+        task_id=task_id,
+        calls=calls,
+        final_answer=final_answer,
+        cost_usd=cost_usd,
+    )
+
+
 def run_external_agent(
     agent_id: str,
     task_id: str,
@@ -580,7 +692,7 @@ def run_external_agent(
     )
 
     started = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix="pmc-bench-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="attestline-bench-") as tmp:
         tmp_path = Path(tmp)
         cwd = workdir if workdir is not None else tmp_path
         cwd.mkdir(parents=True, exist_ok=True)
@@ -595,6 +707,8 @@ def run_external_agent(
         elif agent_id == "cursor-agent":
             _write_cursor_mcp_config(cwd)
             argv = _cursor_command(prompt, workdir=cwd)
+        elif agent_id == "goose":
+            argv = _goose_command(prompt)
         else:
             _write_gemini_mcp_config(cwd)
             argv = _gemini_command(prompt)
@@ -615,8 +729,17 @@ def run_external_agent(
         "claude": _parse_claude_events,
         "cursor-agent": _parse_cursor_events,
         "gemini": _parse_gemini_events,
+        "goose": _parse_goose_events,
     }
     transcript = parsers[agent_id](proc.stdout, agent=spec.label, task_id=task_id)
+    # When no events parse into calls/answer, the real failure lives in
+    # whatever the CLI printed — verified: goose emits "No provider
+    # configured" as plain stdout text. Surface it as the answer so the
+    # transcript auth guard can fire instead of recording an empty run.
+    if not transcript.calls and not transcript.final_answer.strip():
+        residue = proc.stderr.strip() or proc.stdout.strip()
+        if residue:
+            transcript = transcript.model_copy(update={"final_answer": residue[:500]})
     if transcript.latency_ms is None:
         transcript = transcript.model_copy(update={"latency_ms": wall_ms})
     return transcript
@@ -634,6 +757,7 @@ _AUTH_ERROR_PATTERNS = (
     "credential",
     "ineligible",
     "credit balance",
+    "provider configured",
 )
 
 
@@ -813,6 +937,11 @@ _AGENT_AUTH_CHECKS: dict[str, dict[str, Any]] = {
         "env": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
         "fix": "set GEMINI_API_KEY (AI Studio key — Code Assist OAuth is retired)",
     },
+    "goose": {
+        "argv": [],
+        "env": [],
+        "fix": "run `goose configure` (provider + key — or set GOOSE_PROVIDER and the provider's API key env)",
+    },
 }
 
 _PROBE_PROMPT = "Reply with exactly: ok"
@@ -837,6 +966,8 @@ def _probe_argv(agent_id: str, workdir: Path) -> list[str]:
         return ["cursor-agent", "-p", _PROBE_PROMPT]
     if agent_id == "gemini":
         return ["gemini", "-p", _PROBE_PROMPT]
+    if agent_id == "goose":
+        return ["goose", "run", "--no-profile", "--no-session", "-t", _PROBE_PROMPT]
     raise ValueError(f"unknown bench agent: {agent_id}")
 
 
@@ -921,7 +1052,9 @@ def check_bench_agent(
         rc, out = _run_quiet(_probe_argv(agent_id, Path(tmp)), timeout=timeout, cwd=Path(tmp))
     result["probed"] = True
     snippet = " ".join(out.splitlines()[:2])[:200]
-    if rc == 0:
+    # rc 0 alone doesn't prove success — some CLIs exit 0 on auth failure
+    # (goose: "No provider configured") — the output must not match auth errors.
+    if rc == 0 and not _looks_like_auth_error(out):
         result["status"] = "ready"
         result["detail"] = f"probe ok ({snippet or 'empty reply'})"
     elif status == "ready":
