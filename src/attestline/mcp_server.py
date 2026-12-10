@@ -22,7 +22,7 @@ from attestline.tickets import TicketProvider, audit_ticket_against_repo
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "attestline"
-SERVER_VERSION = "0.5.1"
+SERVER_VERSION = "0.6.0"
 
 SKIP_DIRS: frozenset[str] = frozenset(
     {

@@ -1,6 +1,6 @@
 {
   "name": "attestline",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Codebase-aware AI workflow plugin for Product Managers. Combines AST contract indexing and spec-drift verification with gstack-style office-hours, spec authoring, and ship-readiness skills.",
   "author": {
     "name": "Justin Mafie"

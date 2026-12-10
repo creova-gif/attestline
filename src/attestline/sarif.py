@@ -10,7 +10,7 @@ SARIF_SCHEMA_URL = (
 SARIF_VERSION = "2.1.0"
 TOOL_NAME = "Attestline"
 TOOL_INFORMATION_URI = "https://github.com/creova-gif/attestline"
-TOOL_VERSION = "0.5.1"
+TOOL_VERSION = "0.6.0"
 
 _SEVERITY_TO_SARIF_LEVEL: dict[SeverityLevel, str] = {
     "critical": "error",

@@ -11,7 +11,12 @@ import pytest
 
 import attestline.mcp_server as mcp_server_module
 from attestline.indexer import index_repository
-from attestline.mcp_server import AttestlineMCPServer, RepoIndexCache, run_mcp_server
+from attestline.mcp_server import (
+    SERVER_VERSION,
+    AttestlineMCPServer,
+    RepoIndexCache,
+    run_mcp_server,
+)
 from attestline.models import RepoMap
 
 
@@ -204,7 +209,7 @@ def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
     init_res = responses[1]["result"]
     assert init_res["protocolVersion"] == "2024-11-05"
     assert init_res["capabilities"] == {"tools": {}}
-    assert init_res["serverInfo"] == {"name": "attestline", "version": "0.5.1"}
+    assert init_res["serverInfo"] == {"name": "attestline", "version": SERVER_VERSION}
 
     assert responses[2]["result"] == {}
 

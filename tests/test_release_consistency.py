@@ -6,6 +6,9 @@ import json
 import tomllib
 from pathlib import Path
 
+from attestline.mcp_server import SERVER_VERSION
+from attestline.sarif import TOOL_VERSION
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 REQUIRED_NON_EMPTY_FILES = (
@@ -53,6 +56,15 @@ def test_release_versions_match() -> None:
     )
     assert claude_version == pyproject_version, (
         f".claude-plugin/plugin.json version ({claude_version!r}) != "
+        f"pyproject.toml version ({pyproject_version!r})"
+    )
+
+    assert SERVER_VERSION == pyproject_version, (
+        f"mcp_server.SERVER_VERSION ({SERVER_VERSION!r}) != "
+        f"pyproject.toml version ({pyproject_version!r})"
+    )
+    assert TOOL_VERSION == pyproject_version, (
+        f"sarif.TOOL_VERSION ({TOOL_VERSION!r}) != "
         f"pyproject.toml version ({pyproject_version!r})"
     )
 
