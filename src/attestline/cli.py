@@ -229,6 +229,14 @@ def _run_doctor(repo_path: Path, *, emit_json: bool) -> int:
             except OrgRegistryError:
                 pass
 
+    # Cheap bench-agent signals (no live prompts — bench-doctor --probe for that).
+    try:
+        agent_checks = check_bench_agents(timeout=15)
+    except Exception:  # noqa: BLE001 — diagnostics must never crash doctor
+        agent_checks = []
+    for chk in agent_checks:
+        checks[f"bench_agent_{chk['agent']}"] = str(chk["status"])
+
     if emit_json:
         print(json.dumps(checks, indent=2))
     else:
@@ -277,6 +285,14 @@ def _run_doctor(repo_path: Path, *, emit_json: bool) -> int:
                 (
                     "org_store_healthy",
                     "healthy" if checks["org_store_healthy"] else "unreadable",
+                )
+            )
+        for chk in agent_checks:
+            detail = str(chk["detail"])[:72]
+            rows.append(
+                (
+                    f"bench_agent_{chk['agent']}",
+                    f"{chk['status']} ({detail})" if detail else str(chk["status"]),
                 )
             )
         width = max(len(key) for key, _ in rows)
