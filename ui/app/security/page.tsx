@@ -1,6 +1,13 @@
 import Link from "next/link";
 import MkFooter from "@/components/MkFooter";
 import MkNav from "@/components/MkNav";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Security",
+  description:
+    "Attestline security posture — local-first indexing, hashed API keys, least-privilege GitHub App scopes, HMAC webhooks, and honest gaps.",
+};
 
 const GITHUB = "https://github.com/creova-gif/attestline";
 

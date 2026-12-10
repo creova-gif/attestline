@@ -13,10 +13,34 @@ const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
 });
 
+const SITE_URL = "https://attestline-app.vercel.app";
+const SITE_NAME = "Attestline";
+const SITE_DESCRIPTION =
+  "Every claim about your product, cited to a file and a line. Attestline checks specs, PRs, and agent output against your codebase — verified, drifted, or fabricated.";
+
 export const metadata: Metadata = {
-  title: "Attestline",
-  description:
-    "Living PRD versus repository contracts — the drift verification workspace.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} — ${SITE_DESCRIPTION}`,
+    template: `%s — ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — ${SITE_DESCRIPTION}`,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — ${SITE_DESCRIPTION}`,
+    description: SITE_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

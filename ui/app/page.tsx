@@ -4,6 +4,13 @@ import HeroTerminal from "@/components/HeroTerminal";
 import MkFooter from "@/components/MkFooter";
 import MkNav from "@/components/MkNav";
 import Reveal from "@/components/Reveal";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Every claim about your product, cited to a file and a line",
+  description:
+    "Attestline verifies specs, PRs, and AI-agent output against your codebase — every claim lands as verified, drifted, or fabricated, with a file-and-line citation.",
+};
 
 const GITHUB = "https://github.com/creova-gif/attestline";
 

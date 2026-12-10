@@ -1,5 +1,12 @@
 import MkFooter from "@/components/MkFooter";
 import MkNav from "@/components/MkNav";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Compare",
+  description:
+    "How Attestline compares to docs tools, AI coding agents, and code-intelligence platforms — spec-to-code verification is the difference.",
+};
 
 const COLS = ["ATTESTLINE", "NOTION · CODA", "AI CODERS", "CODE INTEL"];
 

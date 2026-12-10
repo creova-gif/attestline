@@ -1,6 +1,13 @@
 import Link from "next/link";
 import MkFooter from "@/components/MkFooter";
 import MkNav, { GITHUB } from "@/components/MkNav";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Enterprise",
+  description:
+    "Attestline for teams — multi-repo federation, org workspaces with SSO, audit logs, self-hosted API, and procurement-ready deployment.",
+};
 
 const CARDS = [
   {
