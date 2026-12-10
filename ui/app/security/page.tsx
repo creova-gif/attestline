@@ -1,3 +1,4 @@
+import Link from "next/link";
 import MkFooter from "@/components/MkFooter";
 import MkNav from "@/components/MkNav";
 
@@ -58,9 +59,9 @@ export default function SecurityPage() {
           <a href={`${GITHUB}/security/advisories`} className="mk-link-signal">
             → Report a vulnerability
           </a>
-          <a href="/docs" className="mk-link-signal">
+          <Link href="/docs" className="mk-link-signal">
             → Self-hosting guide
-          </a>
+          </Link>
         </div>
       </section>
 

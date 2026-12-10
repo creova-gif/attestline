@@ -185,7 +185,7 @@ export default function SignInView({
         <div className="signin-brand-top">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/attestline-symbol.svg"
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/attestline-symbol.svg`}
             alt=""
             width={20}
             height={20}
