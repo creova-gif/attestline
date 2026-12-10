@@ -162,3 +162,83 @@ def test_doctor_reports_org_store_health(
     assert exit_code == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["org_store_healthy"] is False
+
+
+def test_doctor_reports_bench_agents(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import attestline.cli as cli_mod
+
+    monkeypatch.setattr(
+        cli_mod,
+        "check_bench_agents",
+        lambda **_kw: [
+            {
+                "agent": "codex",
+                "label": "Codex CLI",
+                "installed": True,
+                "status": "ready",
+                "detail": "Logged in using ChatGPT",
+                "probed": False,
+            },
+            {
+                "agent": "claude",
+                "label": "Claude Code",
+                "installed": True,
+                "status": "needs-auth",
+                "detail": "OAuth session expired",
+                "probed": False,
+            },
+        ],
+    )
+    exit_code = main(["doctor", "--repo", ".", "--json"])
+    assert exit_code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["bench_agent_codex"] == "ready"
+    assert payload["bench_agent_claude"] == "needs-auth"
+
+
+def test_doctor_bench_agents_human_readable(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import attestline.cli as cli_mod
+
+    monkeypatch.setattr(
+        cli_mod,
+        "check_bench_agents",
+        lambda **_kw: [
+            {
+                "agent": "codex",
+                "label": "Codex CLI",
+                "installed": True,
+                "status": "ready",
+                "detail": "Logged in using ChatGPT",
+                "probed": False,
+            },
+        ],
+    )
+    exit_code = main(["doctor", "--repo", "."])
+    assert exit_code == 0
+    out = capsys.readouterr().out
+    assert "bench_agent_codex" in out
+    assert "ready" in out
+    assert "Logged in using ChatGPT" in out
+
+
+def test_doctor_bench_check_crash_does_not_break_doctor(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import attestline.cli as cli_mod
+
+    def _boom(**_kw: object) -> list[dict[str, object]]:
+        raise RuntimeError("adapter table corrupt")
+
+    monkeypatch.setattr(cli_mod, "check_bench_agents", _boom)
+    exit_code = main(["doctor", "--repo", ".", "--json"])
+    assert exit_code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["plugin_valid"] is True
+    assert not any(k.startswith("bench_agent_") for k in payload)
