@@ -1,6 +1,13 @@
 import Link from "next/link";
 import MkFooter from "@/components/MkFooter";
 import MkNav from "@/components/MkNav";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Docs",
+  description:
+    "Attestline documentation — install, index, drift checks, spec format with file-and-line citations, the full CLI command reference, MCP tools, and the HTTP API.",
+};
 
 const GITHUB = "https://github.com/creova-gif/attestline";
 

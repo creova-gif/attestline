@@ -1,5 +1,12 @@
 import MkFooter from "@/components/MkFooter";
 import MkNav from "@/components/MkNav";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Changelog",
+  description:
+    "Every Attestline release, cited. Version history for the CLI, MCP server, and workspace — from the first index to agent benchmarking.",
+};
 
 const GITHUB = "https://github.com/creova-gif/attestline";
 
