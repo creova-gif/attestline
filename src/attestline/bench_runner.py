@@ -797,6 +797,7 @@ def _run_quiet(argv: list[str], *, timeout: int, cwd: Path | None = None) -> tup
     try:
         proc = subprocess.run(  # noqa: S603 — argv built from fixed agent specs
             argv,
+            check=False,
             capture_output=True,
             text=True,
             timeout=timeout,
