@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { GITHUB } from "@/components/MkNav";
 
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export default function MkFooter() {
   return (
     <footer className="mk-footer">
       <div className="mk-footer-brand">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/attestline-lockup-horizontal.svg"
+          src={`${BASE}/brand/attestline-lockup-horizontal.svg`}
           alt="Attestline"
           width={100}
           height={16}

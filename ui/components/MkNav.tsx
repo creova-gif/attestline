@@ -2,6 +2,8 @@ import Link from "next/link";
 
 export const GITHUB = "https://github.com/creova-gif/attestline";
 
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 const LINKS = [
   { href: "/docs", label: "Docs" },
   { href: "/changelog", label: "Changelog" },
@@ -16,7 +18,7 @@ export default function MkNav() {
       <Link href="/" className="mk-brand" aria-label="Attestline home">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/attestline-lockup-horizontal.svg"
+          src={`${BASE}/brand/attestline-lockup-horizontal.svg`}
           alt="Attestline"
           width={111}
           height={18}

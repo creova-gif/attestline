@@ -1,3 +1,4 @@
+import Link from "next/link";
 import MkFooter from "@/components/MkFooter";
 import MkNav, { GITHUB } from "@/components/MkNav";
 
@@ -69,9 +70,9 @@ export default function EnterprisePage() {
           <a href={`${GITHUB}/issues`} className="mk-btn mk-btn-signal">
             Talk to us
           </a>
-          <a href="/docs" className="mk-btn">
+          <Link href="/docs" className="mk-btn">
             Start with the CLI
-          </a>
+          </Link>
         </div>
       </section>
 

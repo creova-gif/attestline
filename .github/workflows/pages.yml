@@ -1,0 +1,59 @@
+name: Deploy marketing site to GitHub Pages
+
+# Static-export fallback for the marketing pages while Vercel billing
+# is unresolved. The workspace app still needs the /api proxy, so it
+# remains on Vercel; this publishes /, /docs, /changelog, /compare,
+# /security, /enterprise at https://creova-gif.github.io/attestline/.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ui/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install UI dependencies
+        working-directory: ui
+        run: npm ci
+      - name: Static export
+        working-directory: ui
+        env:
+          STATIC_EXPORT: "1"
+          NEXT_PUBLIC_BASE_PATH: "/attestline"
+        run: |
+          mv app/api /tmp/attestline-api-stash
+          npm run build
+          mv /tmp/attestline-api-stash app/api
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ui/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
