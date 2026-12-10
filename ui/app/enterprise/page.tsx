@@ -51,7 +51,7 @@ export default function EnterprisePage() {
           immutable audit log, and workspace isolation — no new trust required.
         </p>
         <p className="mk-fine mono">
-          spec-sheet: self-hosted index · MIT CLI · audit-log export · org quotas
+          spec-sheet: self-hosted index · source-available CLI · audit-log export · org quotas
         </p>
 
         <div className="mk-ent-cards">
