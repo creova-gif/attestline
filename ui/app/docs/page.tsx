@@ -11,7 +11,14 @@ export const metadata: Metadata = {
 
 const GITHUB = "https://github.com/creova-gif/attestline";
 
-const SECTIONS = [
+const SECTIONS: { group: string; items: { id?: string; href?: string; label: string }[] }[] = [
+  {
+    group: "PAGES",
+    items: [
+      { href: "/docs/cli", label: "CLI reference" },
+      { href: "/docs/contracts", label: "Contracts & citations" },
+    ],
+  },
   {
     group: "DOCS",
     items: [
@@ -25,7 +32,6 @@ const SECTIONS = [
     group: "REFERENCE",
     items: [
       { id: "spec-format", label: "Spec format & citations" },
-      { id: "cli", label: "CLI commands" },
       { id: "mcp", label: "MCP tools" },
       { id: "http-api", label: "HTTP API" },
     ],
@@ -55,12 +61,12 @@ const CLI_COMMANDS: [string, string][] = [
 
 const MCP_TOOLS = [
   "attestline_index",
-  "attestline_canvas",
-  "attestline_serve",
   "attestline_drift",
   "attestline_checklist",
   "attestline_release_notes",
   "attestline_ticket_sync",
+  "attestline_flags",
+  "attestline_telemetry_verify",
   "attestline_semantic_audit",
 ];
 
@@ -75,9 +81,13 @@ export default function DocsPage() {
             <div key={g.group} className="mk-docs-group">
               <div className="mk-docs-group-label">{g.group}</div>
               {g.items.map((i) => (
-                <a key={i.id} href={`#${i.id}`} className="mk-docs-link">
+                <Link
+                  key={i.id ?? i.href}
+                  href={i.href ?? `#${i.id}`}
+                  className="mk-docs-link"
+                >
                   {i.label}
-                </a>
+                </Link>
               ))}
             </div>
           ))}
@@ -105,7 +115,7 @@ export default function DocsPage() {
             <h2>Getting started</h2>
             <div className="mk-docs-term">
               <div>$ pip install attestline</div>
-              <div>$ attestline index ./your-repo</div>
+              <div>$ attestline index --repo ./your-repo</div>
               <div className="mk-docs-term-dim">$ attestline drift --prd PROJECT_SPEC.md</div>
             </div>
             <p>
@@ -135,7 +145,7 @@ export default function DocsPage() {
           <section id="canvas" className="mk-docs-section">
             <h2>attestline canvas</h2>
             <div className="mk-docs-term">
-              <div>$ attestline canvas --repo .</div>
+              <div>$ attestline canvas --prd PRD.md --repo . --output canvas.html</div>
             </div>
             <p>
               Serves the contract graph as an interactive local canvas — symbols,
@@ -174,12 +184,17 @@ export default function DocsPage() {
             <p>
               Acceptance criteria follow the gstack card format:{" "}
               <code>protects=&lt;behavior&gt;; fails_when=&lt;condition&gt;; no_claim=&lt;scope&gt;</code>.
-              Full rules: <a href={`${GITHUB}/blob/main/rules/attestline-citations.mdc`}>attestline-citations.mdc</a>.
+              Contract kinds and verdicts: <Link href="/docs/contracts">Contracts &amp; citations</Link>. Full rules:{" "} <a href={`${GITHUB}/blob/main/rules/attestline-citations.mdc`}>attestline-citations.mdc</a>.
             </p>
           </section>
 
           <section id="cli" className="mk-docs-section">
             <h2>CLI commands</h2>
+            <p>
+              Twenty-eight subcommands — the table shows the most-used; the{" "}
+              <Link href="/docs/cli">full CLI reference</Link> lists every command
+              with flags and examples verified against <code>--help</code>.
+            </p>
             <div className="mk-docs-table">
               {CLI_COMMANDS.map(([cmd, desc]) => (
                 <div key={cmd} className="mk-docs-row">
