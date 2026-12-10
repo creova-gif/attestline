@@ -37,6 +37,21 @@ body {
   top: 12px;
 }
 
+/* Paper "19 / Accessibility": signal focus ring on every interactive element. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="option"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="link"]:focus-visible {
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -152,8 +167,8 @@ body {
 .rail-field input:focus-visible,
 .rail-field select:focus-visible,
 .rail-field textarea:focus-visible {
-  outline: 1px solid var(--pmc-focus-ring);
-  outline-offset: 1px;
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
 }
 
 .rail-meta {
@@ -520,8 +535,8 @@ code.cite {
 }
 
 .prd-source:focus-visible {
-  outline: 1px solid var(--pmc-focus-ring);
-  outline-offset: 1px;
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
 }
 
 .section-title {
@@ -1352,6 +1367,8 @@ code.cite {
 @media (prefers-reduced-motion: reduce) {
   .mk-reveal { opacity: 1; transform: none; transition: none; }
   .mk-term-caret { animation: none; }
+  .ridx-dot { animation: none; }
+  .states-skel { animation: none; }
 }
 
 @media (max-width: 900px) {
@@ -2273,7 +2290,7 @@ code.cite {
 .signin-field input:focus,
 .signin-field select:focus {
   outline: 2px solid var(--pmc-focus-ring);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .signin-session {
@@ -3292,10 +3309,6 @@ code.cite {
   padding: 12px 14px;
 }
 
-.cmdk-input:focus-visible {
-  outline: none;
-}
-
 .cmdk-list {
   max-height: 320px;
   overflow-y: auto;
@@ -3320,7 +3333,6 @@ code.cite {
 .cmdk-item:focus-visible {
   background: var(--pmc-bg-canvas);
   color: var(--pmc-text-primary);
-  outline: none;
 }
 
 /* Living PRD — Paper "14 / Living PRD" (L-0) detail pass */
@@ -6702,7 +6714,8 @@ code.cite {
 }
 
 .gha-field input:focus {
-  outline: 1px solid var(--pmc-status-aligned);
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
   border-color: var(--pmc-status-aligned);
 }
 
@@ -6871,7 +6884,8 @@ code.cite {
 
 .cmp-field textarea:focus,
 .cmp-field select:focus {
-  outline: 1px solid var(--pmc-status-aligned);
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
   border-color: var(--pmc-status-aligned);
 }
 
@@ -7234,7 +7248,8 @@ code.cite {
 }
 
 .prdimp-textarea:focus {
-  outline: 1px solid var(--pmc-status-aligned);
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
   border-color: var(--pmc-status-aligned);
 }
 
@@ -7513,7 +7528,8 @@ code.cite {
 }
 
 .disc-confirm:focus {
-  outline: 1px solid var(--pmc-status-aligned);
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
   border-color: var(--pmc-status-aligned);
 }
 
@@ -7752,7 +7768,8 @@ code.cite {
 }
 
 .orgsec-input:focus {
-  outline: 1px solid var(--pmc-status-aligned);
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
   border-color: var(--pmc-status-aligned);
 }
 
@@ -8298,7 +8315,8 @@ code.cite {
 }
 
 .gs-input:focus {
-  outline: none;
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
 }
 
 .gs-input::placeholder {
@@ -9195,7 +9213,8 @@ code.cite {
   padding: 7px 10px;
 }
 .repolist-filter:focus {
-  outline: none;
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
   border-color: var(--pmc-accent, var(--pmc-status-verified));
 }
 .repolist-sort {
@@ -9459,6 +9478,11 @@ code.cite {
   tab-size: 2;
   white-space: pre;
   overflow: auto;
+}
+
+.pred-textarea:focus-visible {
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: -2px;
 }
 .pred-findings {
   border-top: 1px solid var(--pmc-border-default);
@@ -9867,7 +9891,8 @@ code.cite {
   box-sizing: border-box;
 }
 .ticket-input:focus {
-  outline: none;
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
   border-color: var(--pmc-accent, var(--pmc-status-verified));
 }
 .ticket-textarea {
@@ -11118,7 +11143,8 @@ code.cite {
   width: 100%;
 }
 .dec-input:focus {
-  outline: none;
+  outline: 2px solid var(--pmc-focus-ring);
+  outline-offset: 2px;
   border-color: var(--pmc-accent);
 }
 .dec-textarea { resize: vertical; font-family: inherit; }
