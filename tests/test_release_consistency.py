@@ -64,8 +64,7 @@ def test_release_versions_match() -> None:
         f"pyproject.toml version ({pyproject_version!r})"
     )
     assert TOOL_VERSION == pyproject_version, (
-        f"sarif.TOOL_VERSION ({TOOL_VERSION!r}) != "
-        f"pyproject.toml version ({pyproject_version!r})"
+        f"sarif.TOOL_VERSION ({TOOL_VERSION!r}) != pyproject.toml version ({pyproject_version!r})"
     )
 
 

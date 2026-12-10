@@ -20,6 +20,7 @@ from attestline.bench_runner import (
     _parse_codex_events,
     _parse_cursor_events,
     _parse_gemini_events,
+    _parse_goose_events,
     bench_agent_ids,
     build_task_prompt,
     fetch_agent_leaderboard,
@@ -94,7 +95,7 @@ CLAUDE_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
 
 
 def test_agent_registry() -> None:
-    assert set(bench_agent_ids()) == {"claude", "codex", "cursor-agent", "gemini"}
+    assert set(bench_agent_ids()) == {"claude", "codex", "cursor-agent", "gemini", "goose"}
     assert all(spec.id in BENCH_AGENTS for spec in BENCH_AGENTS.values())
 
 
@@ -189,6 +190,45 @@ GEMINI_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
     ]
 )
 
+GOOSE_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
+    [
+        # First stream chunk of message m1 (re-emitted below as it accumulates)
+        (
+            '{"type":"message","message":{"role":"assistant","id":"m1","created":1,'
+            '"content":[{"type":"text","text":"Let me"}]}}'
+        ),
+        (
+            '{"type":"message","message":{"role":"assistant","id":"m1","created":1,'
+            '"content":[{"type":"text","text":"Let me check the index."},'
+            '{"type":"toolRequest","id":"req1","toolCall":{"status":"success",'
+            '"value":{"name":"attestline__attestline_index",'
+            '"arguments":{"repo_root":"/repo"}}}}]}}'
+        ),
+        (
+            '{"type":"message","message":{"role":"user","id":"m2","created":2,'
+            '"content":[{"type":"toolResponse","id":"req1","toolResult":'
+            '{"status":"success","value":{"content":[]}}}]}}'
+        ),
+        (
+            '{"type":"message","message":{"role":"assistant","id":"m3","created":3,'
+            '"content":[{"type":"toolRequest","id":"req2","toolCall":'
+            '{"status":"success","value":{"name":"attestline__attestline_drift",'
+            '"arguments":{"repo_root":"/repo","prd_markdown":"x"}}}}]}}'
+        ),
+        (
+            '{"type":"message","message":{"role":"user","id":"m4","created":4,'
+            '"content":[{"type":"toolResponse","id":"req2","toolResult":'
+            '{"status":"error","error":"boom"}}]}}'
+        ),
+        (
+            '{"type":"message","message":{"role":"assistant","id":"m5","created":5,'
+            '"content":[{"type":"text","text":"goose final"}]}}'
+        ),
+        '{"type":"notification","extension_id":"attestline","message":"log line"}',
+        '{"type":"complete","total_tokens":123,"cost_usd":0.0042}',
+    ]
+)
+
 
 def test_parse_cursor_events() -> None:
     t = _parse_cursor_events(CURSOR_STREAM, agent="Cursor Agent", task_id="x")
@@ -218,6 +258,31 @@ def test_parse_gemini_events_falls_back_to_assistant_text() -> None:
     )
     t = _parse_gemini_events(stream, agent="Gemini CLI", task_id="x")
     assert t.final_answer == "last text"
+
+
+def test_parse_goose_events() -> None:
+    t = _parse_goose_events(GOOSE_STREAM, agent="Goose", task_id="x")
+    # Tool requests dedupe across re-emitted message chunks; goose's
+    # extension__tool prefix normalizes back to attestline_*.
+    assert [c.tool for c in t.calls] == ["attestline_index", "attestline_drift"]
+    assert t.calls[0].is_error is False
+    assert t.calls[1].is_error is True
+    assert t.calls[1].arguments == {"repo_root": "/repo", "prd_markdown": "x"}
+    assert t.final_answer == "goose final"
+    assert t.cost_usd == pytest.approx(0.0042)
+
+
+def test_parse_goose_events_falls_back_to_error_frame() -> None:
+    # Mid-stream provider failures arrive as error frames, not a nonzero rc.
+    stream = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
+        [
+            '{"type":"message","message":{"role":"assistant","id":"m1","content":[]}}',
+            '{"type":"error","error":"credit balance is too low"}',
+        ]
+    )
+    t = _parse_goose_events(stream, agent="Goose", task_id="x")
+    assert t.calls == []
+    assert t.final_answer == "credit balance is too low"
 
 
 def test_parse_events_ignores_garbage() -> None:
@@ -578,6 +643,28 @@ def test_bench_doctor_probe_success_marks_ready(
     assert "probe ok" in checks[0]["detail"]
 
 
+def test_bench_doctor_probe_rc0_auth_output_marks_needs_auth(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Goose exits 0 on 'No provider configured' — output, not rc, decides."""
+    import attestline.bench_runner as runner_mod
+
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/goose")
+
+    def fake_run(argv: list[str], **kwargs: Any) -> Any:
+        proc = type("Proc", (), {})()
+        proc.returncode = 0
+        proc.stdout = "error: No provider configured. Run 'goose configure' first."
+        proc.stderr = ""
+        return proc
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    checks = runner_mod.check_bench_agents(agent_id="goose", probe=True)
+    assert checks[0]["probed"] is True
+    assert checks[0]["status"] == "needs-auth"
+    assert "goose configure" in checks[0]["fix"]
+
+
 def test_bench_doctor_cli_all_agents(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -586,7 +673,7 @@ def test_bench_doctor_cli_all_agents(
     rc = main(["bench-doctor"])
     out = capsys.readouterr().out
     assert rc == 0
-    for agent in ("codex", "claude", "cursor-agent", "gemini"):
+    for agent in ("codex", "claude", "cursor-agent", "gemini", "goose"):
         assert agent in out
     assert "not-installed" in out
 
@@ -673,3 +760,30 @@ def test_bench_run_marks_auth_failure_and_skips_submit(
     assert "AUTH FAILURE" in err
     assert "bench-doctor" in err
     assert submitted == []
+
+
+def test_run_external_agent_surfaces_stdout_residue(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Goose reports 'No provider configured' as plain stdout text (rc 1) —
+    the transcript must surface it so the auth guard can flag the run."""
+    import attestline.bench_runner as runner_mod
+    from attestline.bench_runner import transcript_is_auth_failure
+
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/goose")
+
+    def fake_run(argv: list[str], **kwargs: Any) -> Any:
+        assert argv[:4] == ["goose", "run", "--no-profile", "--no-session"]
+        assert "--with-extension" in argv
+        proc = type("Proc", (), {})()
+        proc.returncode = 1
+        proc.stdout = "  error: No provider configured. Run 'goose configure' first."
+        proc.stderr = ""
+        return proc
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    transcript = runner_mod.run_external_agent("goose", "repo-index-report", repo_root=tmp_path)
+    assert transcript.calls == []
+    assert "No provider configured" in transcript.final_answer
+    assert transcript_is_auth_failure(transcript) is True

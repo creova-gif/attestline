@@ -50,7 +50,7 @@ const CLI_COMMANDS: [string, string][] = [
   ["semantic-audit", "LLM-assisted claim→evidence matching (optional embedder)."],
   ["serve", "Run the FastAPI service: orgs, artifacts, billing, benchmarks."],
   ["mcp", "Run the MCP server — 8 tools any agent CLI can call."],
-  ["bench-run", "Drive codex/claude/cursor-agent/gemini against benchmark tasks."],
+  ["bench-run", "Drive codex/claude/cursor-agent/gemini/goose against benchmark tasks."],
   ["bench-leaderboard", "Print cross-agent standings from score history."],
   ["orgs", "Create orgs, issue/revoke API keys, manage workspace roots."],
   ["artifacts", "Store and query org artifacts (requirements, decisions, releases)."],

@@ -4,6 +4,12 @@ All notable changes to Attestline are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Fifth `bench-run` adapter: **Goose** (`--agent goose`). The Attestline MCP server attaches as an inline stdio extension via `goose run --with-extension --no-profile --no-session --output-format stream-json`; the new parser dedupes tool requests across re-emitted message chunks, normalizes `extension__tool` prefixes, pairs `toolResponse` errors by request id, and picks up `cost_usd` from `complete` frames. `bench-doctor`/`doctor` cover it automatically.
+
+### Fixed
+- **Second auth-poison hole closed**: `run_external_agent` only parsed stdout — goose reports `error: No provider configured` as plain stdout *text* (no JSON frames), which previously produced an empty-but-submittable transcript. When no events parse into calls or an answer, the CLI's printed output (stderr, else stdout) now becomes `final_answer` so the `AUTH FAILURE` guard fires and submit/score is skipped. `bench-doctor --probe` also treats rc-0-with-auth-pattern output as `needs-auth` instead of `ready` (goose exits 0 on missing provider config in some modes). `--agent` choices on `bench-run`/`bench-doctor` now derive from the adapter registry instead of a hardcoded list; stale `pmc-bench-` tempdir prefix renamed.
+
 ## [0.6.0] - 2026-12-10
 
 [0.6.0]: https://github.com/creova-gif/attestline/compare/v0.5.1...v0.6.0

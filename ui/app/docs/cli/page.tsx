@@ -195,7 +195,7 @@ const GROUPS: Group[] = [
     cmds: [
       {
         name: "bench-run",
-        desc: "Drive an external agent CLI (codex, claude, cursor-agent, gemini) against a benchmark task, capture its transcript, score locally, and optionally --submit to the org leaderboard. --all-tasks runs the full catalog; --runs N repeats for mean/spread.",
+        desc: "Drive an external agent CLI (codex, claude, cursor-agent, gemini, goose) against a benchmark task, capture its transcript, score locally, and optionally --submit to the org leaderboard. --all-tasks runs the full catalog; --runs N repeats for mean/spread.",
         example: "attestline bench-run --agent codex --all-tasks --runs 3 --score-local --submit",
       },
       {
