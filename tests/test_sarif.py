@@ -7,7 +7,7 @@ import pytest
 
 from attestline.cli import main
 from attestline.models import DriftFinding, DriftReport, SpecAlignmentScore
-from attestline.sarif import SARIF_SCHEMA_URL, drift_report_to_sarif
+from attestline.sarif import SARIF_SCHEMA_URL, TOOL_VERSION, drift_report_to_sarif
 
 
 def _make_alignment_score() -> SpecAlignmentScore:
@@ -85,7 +85,7 @@ def test_drift_report_to_sarif_with_findings() -> None:
     driver = run["tool"]["driver"]
     assert driver["name"] == "Attestline"
     assert driver["informationUri"] == "https://github.com/creova-gif/attestline"
-    assert driver["version"] == "0.5.1"
+    assert driver["version"] == TOOL_VERSION
 
     rule_ids = [rule["id"] for rule in driver["rules"]]
     assert rule_ids == [

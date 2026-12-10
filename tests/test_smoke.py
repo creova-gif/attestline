@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -31,8 +32,9 @@ def test_healthcheck() -> None:
 def test_plugin_manifests_are_valid() -> None:
     result = validate_plugin_manifests(REPO_ROOT)
     assert result.valid is True, f"Plugin validation errors: {result.errors}"
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
     assert result.plugin_name == "attestline"
-    assert result.version == "0.5.1"
+    assert result.version == pyproject["project"]["version"]
     assert "skills/pm-office-hours/SKILL.md" in result.checked_components
     assert "skills/pm-spec/SKILL.md" in result.checked_components
     assert "skills/pm-drift/SKILL.md" in result.checked_components

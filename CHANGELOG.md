@@ -4,6 +4,13 @@ All notable changes to Attestline are documented in this file.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
+[0.6.0]: https://github.com/creova-gif/attestline/compare/v0.5.1...v0.6.0
+
+### Breaking
+- **PMCursor → Attestline.** `pip install pmcursor` → `pip install attestline`; the `pmcursor` CLI, `python -m pmcursor`, the `pmcursor_*` MCP tool names, and all `PMCURSOR_*` environment variables are gone — use `attestline` / `attestline_*` / `ATTESTLINE_*`. Local `.env` files and MCP client configs must be updated. Old GitHub/Vercel URLs redirect; old PyPI name was never published.
+
 ### Fixed
 - **Accessibility pass per Paper "19 / Accessibility"**: global `:focus-visible` rule gives every interactive element the spec'd signal outline (2px, offset 2) — previously only rail fields and a handful of inputs had any focus indicator. Removed `outline: none` killers on the command palette input/items, global-search, repo-list, ticket, decision, and PRD-editor fields (all now show the signal ring; several previously relied on border-color alone). Normalized all remaining 1px focus rings to 2px signal. `prefers-reduced-motion` now also stops the repo-index pulse dot and states skeleton shimmer, not just marketing animations.
 - **Vercel API deployment 500s**: `fastapi` was an optional `server` extra, so the Vercel Python runtime (which installs only base deps from `uv.lock`) crashed on cold start with `ModuleNotFoundError: No module named 'fastapi'` — every route returned `FUNCTION_INVOCATION_FAILED`. `fastapi>=0.115` is now a core dependency; `uvicorn` remains in the `server` extra for local `attestline serve`.
