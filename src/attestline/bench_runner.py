@@ -12,6 +12,7 @@ human pasting recorded JSON, the CLI produces the transcript itself.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -735,3 +736,161 @@ def fetch_agent_leaderboard(
     except urllib.error.URLError as exc:
         raise RuntimeError(f"leaderboard fetch failed: {exc.reason}") from exc
     return AgentLeaderboardResponse.model_validate(payload)
+
+
+# ---------------------------------------------------------------------------
+# bench-doctor: adapter health checks
+# ---------------------------------------------------------------------------
+
+# Cheap auth signal per agent (no model call). ``argv`` runs a status command;
+# ``env`` lists API-key env vars that also prove auth; ``fix`` is the remedy.
+_AGENT_AUTH_CHECKS: dict[str, dict[str, Any]] = {
+    "codex": {
+        "argv": ["codex", "login", "status"],
+        "env": [],
+        "fix": "codex login",
+    },
+    "claude": {
+        "argv": [],
+        "env": ["ANTHROPIC_API_KEY"],
+        "fix": "run `claude` and type /login (or set ANTHROPIC_API_KEY)",
+    },
+    "cursor-agent": {
+        "argv": [],
+        "env": ["CURSOR_API_KEY"],
+        "fix": "cursor-agent login (or set CURSOR_API_KEY)",
+    },
+    "gemini": {
+        "argv": [],
+        "env": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
+        "fix": "gemini /auth (or set GEMINI_API_KEY)",
+    },
+}
+
+_PROBE_PROMPT = "Reply with exactly: ok"
+
+
+def _probe_argv(agent_id: str, workdir: Path) -> list[str]:
+    """Minimal non-interactive prompt per agent — no MCP, no repo needed."""
+    if agent_id == "codex":
+        return [
+            "codex",
+            "exec",
+            "--skip-git-repo-check",
+            "--ephemeral",
+            "--ignore-user-config",
+            "-C",
+            str(workdir),
+            _PROBE_PROMPT,
+        ]
+    if agent_id == "claude":
+        return ["claude", "-p", _PROBE_PROMPT]
+    if agent_id == "cursor-agent":
+        return ["cursor-agent", "-p", _PROBE_PROMPT]
+    if agent_id == "gemini":
+        return ["gemini", "-p", _PROBE_PROMPT]
+    raise ValueError(f"unknown bench agent: {agent_id}")
+
+
+def _run_quiet(argv: list[str], *, timeout: int, cwd: Path | None = None) -> tuple[int, str]:
+    """Run a check/probe command; return (returncode, combined output snippet)."""
+    try:
+        proc = subprocess.run(  # noqa: S603 — argv built from fixed agent specs
+            argv,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            cwd=cwd,
+        )
+    except FileNotFoundError:
+        return 127, ""
+    except subprocess.TimeoutExpired:
+        return 124, f"timed out after {timeout}s"
+    out = (proc.stdout or "") + (proc.stderr or "")
+    return proc.returncode, out.strip()
+
+
+def _auth_signal(agent_id: str, *, timeout: int) -> tuple[str, str]:
+    """Cheap auth check that never calls a model.
+
+    Returns (status, detail): 'ready' when a status command or env key proves
+    auth, 'unchecked' when only a live probe can tell, 'needs-auth' when a
+    status command explicitly reports logged-out.
+    """
+    check = _AGENT_AUTH_CHECKS[agent_id]
+    if any(os.environ.get(name) for name in check["env"]):
+        return "ready", f"API key env set ({check['env'][0]})"
+    if check["argv"]:
+        rc, out = _run_quiet(list(check["argv"]), timeout=min(timeout, 30))
+        if rc == 0:
+            return "ready", out.splitlines()[0] if out else "status ok"
+        detail = out.splitlines()[0] if out else f"status command exited {rc}"
+        return "needs-auth", detail
+    return "unchecked", "no cheap auth check — use --probe"
+
+
+def check_bench_agent(
+    agent_id: str,
+    *,
+    probe: bool = False,
+    timeout: int = 90,
+) -> dict[str, Any]:
+    """Health-check one bench agent CLI adapter.
+
+    Reports binary presence, a cheap auth signal (no model call), and — with
+    ``probe=True`` — a real minimal prompt through the agent CLI. Probing is
+    the only honest check for CLIs without a status command.
+    """
+    spec = BENCH_AGENTS.get(agent_id)
+    if spec is None:
+        raise ValueError(f"unknown bench agent: {agent_id}")
+    result: dict[str, Any] = {
+        "agent": agent_id,
+        "label": spec.label,
+        "binary": spec.binary,
+        "installed": False,
+        "status": "not-installed",
+        "detail": "binary not on PATH",
+        "fix": f"install {spec.label}",
+        "probed": False,
+    }
+    binary_path = shutil.which(spec.binary)
+    if binary_path is None:
+        return result
+    result["installed"] = True
+    result["binary_path"] = binary_path
+    result["fix"] = _AGENT_AUTH_CHECKS[agent_id]["fix"]
+
+    status, detail = _auth_signal(agent_id, timeout=timeout)
+    result["status"] = status
+    result["detail"] = detail
+
+    if not probe:
+        return result
+
+    with tempfile.TemporaryDirectory(prefix="attestline-probe-") as tmp:
+        rc, out = _run_quiet(_probe_argv(agent_id, Path(tmp)), timeout=timeout, cwd=Path(tmp))
+    result["probed"] = True
+    snippet = " ".join(out.splitlines()[:2])[:200]
+    if rc == 0:
+        result["status"] = "ready"
+        result["detail"] = f"probe ok ({snippet or 'empty reply'})"
+    elif status == "ready":
+        # Cheap signal said ready but the live prompt failed — surface both.
+        result["status"] = "probe-failed"
+        result["detail"] = f"probe exited {rc}: {snippet or 'no output'}"
+    else:
+        result["status"] = "needs-auth"
+        result["detail"] = f"probe exited {rc}: {snippet or 'no output'}"
+    return result
+
+
+def check_bench_agents(
+    *,
+    agent_id: str | None = None,
+    probe: bool = False,
+    timeout: int = 90,
+) -> list[dict[str, Any]]:
+    """Health-check every adapter (or one) used by ``bench-run``."""
+    ids = [agent_id] if agent_id else bench_agent_ids()
+    return [check_bench_agent(a, probe=probe, timeout=timeout) for a in ids]

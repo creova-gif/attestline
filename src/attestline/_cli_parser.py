@@ -1437,4 +1437,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit the leaderboard response as JSON",
     )
 
+    bench_doctor_parser = subparsers.add_parser(
+        "bench-doctor",
+        help=(
+            "Health-check the external agent CLIs used by bench-run: binary "
+            "on PATH, auth signal, and (with --probe) a live minimal prompt"
+        ),
+    )
+    bench_doctor_parser.add_argument(
+        "--agent",
+        default=None,
+        choices=["codex", "claude", "cursor-agent", "gemini"],
+        help="Check a single agent (default: all)",
+    )
+    bench_doctor_parser.add_argument(
+        "--probe",
+        action="store_true",
+        help="Send a real minimal prompt through each agent CLI",
+    )
+    bench_doctor_parser.add_argument(
+        "--timeout",
+        type=int,
+        default=90,
+        help="Max seconds per probe (default: 90)",
+    )
+    bench_doctor_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the doctor report as JSON",
+    )
+
     return parser

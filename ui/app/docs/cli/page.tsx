@@ -203,6 +203,11 @@ const GROUPS: Group[] = [
         desc: "Print the cross-agent benchmark leaderboard — latest score per agent×task, ranked by mean.",
         example: "attestline bench-leaderboard --api-url https://attestline.vercel.app --api-token <org-key>",
       },
+      {
+        name: "bench-doctor",
+        desc: "Health-check the external agent CLIs used by bench-run: binary on PATH, cheap auth signal (status command or API-key env), and — with --probe — a real minimal prompt through each agent.",
+        example: "attestline bench-doctor --probe",
+      },
     ],
   },
   {
@@ -287,7 +292,7 @@ export default function CliDocsPage() {
           <p className="mk-eyebrow">REFERENCE</p>
           <h1 className="mk-docs-title">CLI reference</h1>
           <p className="mk-docs-lede">
-            Twenty-eight subcommands, every flag verified against{" "}
+            Twenty-nine subcommands, every flag verified against{" "}
             <code>attestline &lt;cmd&gt; --help</code>. Install with{" "}
             <code>pip install attestline</code> or run from a checkout with{" "}
             <code>uv run attestline</code>.
