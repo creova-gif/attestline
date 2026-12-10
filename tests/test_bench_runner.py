@@ -5,6 +5,8 @@ from __future__ import annotations
 import email.message
 import io
 import json
+import shutil
+import subprocess
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -492,7 +494,7 @@ def test_bench_doctor_reports_not_installed(
 ) -> None:
     import attestline.bench_runner as runner_mod
 
-    monkeypatch.setattr(runner_mod.shutil, "which", lambda _b: None)
+    monkeypatch.setattr(shutil, "which", lambda _b: None)
     checks = runner_mod.check_bench_agents(agent_id="codex")
     assert len(checks) == 1
     assert checks[0]["status"] == "not-installed"
@@ -505,7 +507,7 @@ def test_bench_doctor_codex_auth_signal(
 ) -> None:
     import attestline.bench_runner as runner_mod
 
-    monkeypatch.setattr(runner_mod.shutil, "which", lambda _b: "/usr/local/bin/codex")
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/codex")
 
     def fake_run(argv: list[str], **kwargs: Any) -> Any:
         assert argv == ["codex", "login", "status"]
@@ -515,7 +517,7 @@ def test_bench_doctor_codex_auth_signal(
         proc.stderr = ""
         return proc
 
-    monkeypatch.setattr(runner_mod.subprocess, "run", fake_run)
+    monkeypatch.setattr(subprocess, "run", fake_run)
     checks = runner_mod.check_bench_agents(agent_id="codex")
     assert checks[0]["status"] == "ready"
     assert "Logged in" in checks[0]["detail"]
@@ -526,7 +528,7 @@ def test_bench_doctor_env_key_satisfies_auth(
 ) -> None:
     import attestline.bench_runner as runner_mod
 
-    monkeypatch.setattr(runner_mod.shutil, "which", lambda _b: "/usr/local/bin/claude")
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/claude")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     checks = runner_mod.check_bench_agents(agent_id="claude")
     assert checks[0]["status"] == "ready"
@@ -538,7 +540,7 @@ def test_bench_doctor_probe_failure_marks_needs_auth(
 ) -> None:
     import attestline.bench_runner as runner_mod
 
-    monkeypatch.setattr(runner_mod.shutil, "which", lambda _b: "/usr/local/bin/claude")
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/claude")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 
     def fake_run(argv: list[str], **kwargs: Any) -> Any:
@@ -548,7 +550,7 @@ def test_bench_doctor_probe_failure_marks_needs_auth(
         proc.stderr = "Failed to authenticate: OAuth session expired"
         return proc
 
-    monkeypatch.setattr(runner_mod.subprocess, "run", fake_run)
+    monkeypatch.setattr(subprocess, "run", fake_run)
     checks = runner_mod.check_bench_agents(agent_id="claude", probe=True)
     assert checks[0]["probed"] is True
     assert checks[0]["status"] == "needs-auth"
@@ -560,7 +562,7 @@ def test_bench_doctor_probe_success_marks_ready(
 ) -> None:
     import attestline.bench_runner as runner_mod
 
-    monkeypatch.setattr(runner_mod.shutil, "which", lambda _b: "/usr/local/bin/claude")
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/claude")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 
     def fake_run(argv: list[str], **kwargs: Any) -> Any:
@@ -570,7 +572,7 @@ def test_bench_doctor_probe_success_marks_ready(
         proc.stderr = ""
         return proc
 
-    monkeypatch.setattr(runner_mod.subprocess, "run", fake_run)
+    monkeypatch.setattr(subprocess, "run", fake_run)
     checks = runner_mod.check_bench_agents(agent_id="claude", probe=True)
     assert checks[0]["status"] == "ready"
     assert "probe ok" in checks[0]["detail"]
@@ -580,9 +582,7 @@ def test_bench_doctor_cli_all_agents(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    import attestline.bench_runner as runner_mod
-
-    monkeypatch.setattr(runner_mod.shutil, "which", lambda _b: None)
+    monkeypatch.setattr(shutil, "which", lambda _b: None)
     rc = main(["bench-doctor"])
     out = capsys.readouterr().out
     assert rc == 0
@@ -595,9 +595,7 @@ def test_bench_doctor_cli_json(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    import attestline.bench_runner as runner_mod
-
-    monkeypatch.setattr(runner_mod.shutil, "which", lambda _b: None)
+    monkeypatch.setattr(shutil, "which", lambda _b: None)
     rc = main(["bench-doctor", "--agent", "codex", "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert rc == 0
