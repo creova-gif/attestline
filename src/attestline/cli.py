@@ -27,6 +27,7 @@ from attestline.artifacts import (
 )
 from attestline.audit_log import FileAuditStore, default_audit_store
 from attestline.bench_runner import (
+    agent_auth_fix,
     agent_available,
     bench_agent_ids,
     check_bench_agents,
@@ -34,6 +35,7 @@ from attestline.bench_runner import (
     run_external_agent,
     score_transcript_locally,
     submit_agent_score,
+    transcript_is_auth_failure,
 )
 from attestline.checklists import generate_edge_case_checklist
 from attestline.decisions import decision_log, supersede_decision
@@ -2337,8 +2339,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                 continue
             transcripts.append(transcript)
 
+            # Some CLIs exit 0 while emitting an auth error as the final
+            # answer — score/submitting that poisons the leaderboard.
+            auth_failed = transcript_is_auth_failure(transcript)
+            if auth_failed:
+                print(
+                    f"=== {run_label}: AUTH FAILURE — {transcript.final_answer.strip()[:200]}",
+                    file=sys.stderr,
+                )
+                print(
+                    f"    fix: {agent_auth_fix(args.agent)}; verify: "
+                    f"attestline bench-doctor --agent {args.agent} --probe",
+                    file=sys.stderr,
+                )
+                failed_counts[task_id] = failed_counts.get(task_id, 0) + 1
+                had_error = True
+                if args.all_tasks:
+                    continue
+
             server_report = None
-            if args.submit:
+            if args.submit and not auth_failed:
                 if not args.api_token:
                     print(
                         "Warning: --submit needs --api-token or "
@@ -2369,7 +2389,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                             )
 
             bench_report = None
-            if args.score_local:
+            if args.score_local and not auth_failed:
                 try:
                     bench_report = score_transcript_locally(
                         transcript,

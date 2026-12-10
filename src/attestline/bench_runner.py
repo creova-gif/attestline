@@ -608,9 +608,7 @@ def run_external_agent(
         )
     wall_ms = int((time.monotonic() - started) * 1000)
     if proc.returncode != 0 and not proc.stdout.strip():
-        raise RuntimeError(
-            f"{spec.label} exited {proc.returncode}: {proc.stderr.strip()[:500] or 'no stderr'}"
-        )
+        raise RuntimeError(_run_failure_message(spec, proc))
 
     parsers = {
         "codex": _parse_codex_events,
@@ -622,6 +620,56 @@ def run_external_agent(
     if transcript.latency_ms is None:
         transcript = transcript.model_copy(update={"latency_ms": wall_ms})
     return transcript
+
+
+_AUTH_ERROR_PATTERNS = (
+    "authenticate",
+    "authentication required",
+    "not logged in",
+    "logged out",
+    "oauth",
+    "api key",
+    "api_key",
+    "unauthorized",
+    "credential",
+    "ineligible",
+    "credit balance",
+)
+
+
+def _looks_like_auth_error(stderr: str) -> bool:
+    lowered = stderr.lower()
+    return any(pat in lowered for pat in _AUTH_ERROR_PATTERNS)
+
+
+def _run_failure_message(spec: BenchAgentSpec, proc: subprocess.CompletedProcess[str]) -> str:
+    """Error for a failed agent run — classifies auth failures with a next step."""
+    stderr = proc.stderr.strip()[:500] or "no stderr"
+    msg = f"{spec.label} exited {proc.returncode}: {stderr}"
+    if _looks_like_auth_error(stderr):
+        msg += (
+            f"\nHint: this looks like an auth failure — run "
+            f"`attestline bench-doctor --agent {spec.id} --probe` to confirm, "
+            f"then {agent_auth_fix(spec.id)}."
+        )
+    return msg
+
+
+def agent_auth_fix(agent_id: str) -> str:
+    """Remediation command/env for an agent's auth failure."""
+    check = _AGENT_AUTH_CHECKS.get(agent_id)
+    return check["fix"] if check else "re-authenticate the agent CLI"
+
+
+def transcript_is_auth_failure(transcript: AgentTranscript) -> bool:
+    """True when the transcript is really an auth failure, not a task attempt.
+
+    Some agent CLIs exit 0 while emitting an auth error as the final answer
+    (e.g. ``claude -p`` on an expired OAuth session) — zero tool calls plus an
+    auth-pattern answer means the run never reached the task. Scoring or
+    submitting that transcript would poison the leaderboard.
+    """
+    return not transcript.calls and _looks_like_auth_error(transcript.final_answer)
 
 
 def score_transcript_locally(
@@ -758,12 +806,12 @@ _AGENT_AUTH_CHECKS: dict[str, dict[str, Any]] = {
     "cursor-agent": {
         "argv": [],
         "env": ["CURSOR_API_KEY"],
-        "fix": "cursor-agent login (or set CURSOR_API_KEY)",
+        "fix": "run `agent login` (or set CURSOR_API_KEY)",
     },
     "gemini": {
         "argv": [],
         "env": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
-        "fix": "gemini /auth (or set GEMINI_API_KEY)",
+        "fix": "set GEMINI_API_KEY (AI Studio key — Code Assist OAuth is retired)",
     },
 }
 

@@ -26,7 +26,7 @@ from attestline.bench_runner import (
     submit_agent_score,
 )
 from attestline.cli import main
-from attestline.models import AgentTranscript
+from attestline.models import AgentToolCallRecord, AgentTranscript
 
 CODEX_STREAM = "\n".join(  # noqa: FLY002 — fixture lines are not f-strings
     [
@@ -601,3 +601,75 @@ def test_bench_doctor_cli_json(
     assert rc == 0
     assert payload[0]["agent"] == "codex"
     assert payload[0]["status"] == "not-installed"
+
+
+def test_transcript_is_auth_failure_detects_oauth_error() -> None:
+    from attestline.bench_runner import transcript_is_auth_failure
+
+    t = AgentTranscript(
+        agent="Claude Code",
+        task_id="repo-index-report",
+        calls=[],
+        final_answer="Failed to authenticate: OAuth session expired",
+    )
+    assert transcript_is_auth_failure(t) is True
+
+
+def test_transcript_is_auth_failure_ignores_real_attempts() -> None:
+    from attestline.bench_runner import transcript_is_auth_failure
+
+    # Zero calls but a normal answer — bad run, not auth.
+    t_empty = AgentTranscript(
+        agent="Codex", task_id="repo-index-report", calls=[], final_answer="done"
+    )
+    assert transcript_is_auth_failure(t_empty) is False
+    # Auth-looking final answer but the agent did call tools — real attempt.
+    t_calls = AgentTranscript(
+        agent="Codex",
+        task_id="repo-index-report",
+        calls=[AgentToolCallRecord(tool="attestline_index", arguments={}, is_error=False)],
+        final_answer="oauth mention in output",
+    )
+    assert transcript_is_auth_failure(t_calls) is False
+
+
+def test_bench_run_marks_auth_failure_and_skips_submit(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import attestline.cli as cli_mod
+
+    fake = AgentTranscript(
+        agent="Claude Code",
+        task_id="repo-index-report",
+        calls=[],
+        final_answer="Failed to authenticate: OAuth session expired",
+    )
+    monkeypatch.setattr(cli_mod, "agent_available", lambda _a: True)
+    monkeypatch.setattr(cli_mod, "run_external_agent", lambda *a, **kw: fake)
+    submitted: list[bool] = []
+
+    def _boom(*_a: Any, **_kw: Any) -> Any:
+        submitted.append(True)
+        raise RuntimeError("should not submit")
+
+    monkeypatch.setattr(cli_mod, "submit_agent_score", _boom)
+    rc = main(
+        [
+            "bench-run",
+            "--agent",
+            "claude",
+            "--all-tasks",
+            "--repo-root",
+            str(tmp_path),
+            "--submit",
+            "--api-token",
+            "tok",
+        ]
+    )
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "AUTH FAILURE" in err
+    assert "bench-doctor" in err
+    assert submitted == []
