@@ -5,6 +5,8 @@ from __future__ import annotations
 import email.message
 import io
 import json
+import shutil
+import subprocess
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -485,3 +487,117 @@ def test_bench_run_runs_must_be_positive(
     )
     assert rc == 2
     assert ">= 1" in capsys.readouterr().err
+
+
+def test_bench_doctor_reports_not_installed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import attestline.bench_runner as runner_mod
+
+    monkeypatch.setattr(shutil, "which", lambda _b: None)
+    checks = runner_mod.check_bench_agents(agent_id="codex")
+    assert len(checks) == 1
+    assert checks[0]["status"] == "not-installed"
+    assert checks[0]["installed"] is False
+    assert checks[0]["probed"] is False
+
+
+def test_bench_doctor_codex_auth_signal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import attestline.bench_runner as runner_mod
+
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/codex")
+
+    def fake_run(argv: list[str], **kwargs: Any) -> Any:
+        assert argv == ["codex", "login", "status"]
+        proc = type("Proc", (), {})()
+        proc.returncode = 0
+        proc.stdout = "Logged in using ChatGPT\n"
+        proc.stderr = ""
+        return proc
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    checks = runner_mod.check_bench_agents(agent_id="codex")
+    assert checks[0]["status"] == "ready"
+    assert "Logged in" in checks[0]["detail"]
+
+
+def test_bench_doctor_env_key_satisfies_auth(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import attestline.bench_runner as runner_mod
+
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/claude")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    checks = runner_mod.check_bench_agents(agent_id="claude")
+    assert checks[0]["status"] == "ready"
+    assert "ANTHROPIC_API_KEY" in checks[0]["detail"]
+
+
+def test_bench_doctor_probe_failure_marks_needs_auth(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import attestline.bench_runner as runner_mod
+
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/claude")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    def fake_run(argv: list[str], **kwargs: Any) -> Any:
+        proc = type("Proc", (), {})()
+        proc.returncode = 1
+        proc.stdout = ""
+        proc.stderr = "Failed to authenticate: OAuth session expired"
+        return proc
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    checks = runner_mod.check_bench_agents(agent_id="claude", probe=True)
+    assert checks[0]["probed"] is True
+    assert checks[0]["status"] == "needs-auth"
+    assert "OAuth session expired" in checks[0]["detail"]
+
+
+def test_bench_doctor_probe_success_marks_ready(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import attestline.bench_runner as runner_mod
+
+    monkeypatch.setattr(shutil, "which", lambda _b: "/usr/local/bin/claude")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    def fake_run(argv: list[str], **kwargs: Any) -> Any:
+        proc = type("Proc", (), {})()
+        proc.returncode = 0
+        proc.stdout = "ok"
+        proc.stderr = ""
+        return proc
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    checks = runner_mod.check_bench_agents(agent_id="claude", probe=True)
+    assert checks[0]["status"] == "ready"
+    assert "probe ok" in checks[0]["detail"]
+
+
+def test_bench_doctor_cli_all_agents(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _b: None)
+    rc = main(["bench-doctor"])
+    out = capsys.readouterr().out
+    assert rc == 0
+    for agent in ("codex", "claude", "cursor-agent", "gemini"):
+        assert agent in out
+    assert "not-installed" in out
+
+
+def test_bench_doctor_cli_json(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _b: None)
+    rc = main(["bench-doctor", "--agent", "codex", "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert rc == 0
+    assert payload[0]["agent"] == "codex"
+    assert payload[0]["status"] == "not-installed"

@@ -29,6 +29,7 @@ from attestline.audit_log import FileAuditStore, default_audit_store
 from attestline.bench_runner import (
     agent_available,
     bench_agent_ids,
+    check_bench_agents,
     fetch_agent_leaderboard,
     run_external_agent,
     score_transcript_locally,
@@ -2538,6 +2539,38 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"{row.tasks_covered:>3}/8   {row.best_task or '—'} / "
                 f"{row.worst_task or '—'}  ({row.total_runs} runs)"
             )
+        return 0
+
+    if args.command == "bench-doctor":
+        try:
+            checks = check_bench_agents(
+                agent_id=args.agent,
+                probe=args.probe,
+                timeout=args.timeout,
+            )
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(checks, indent=2))
+            return 0
+        marks = {
+            "ready": "✓",
+            "unchecked": "?",
+            "needs-auth": "✗",
+            "probe-failed": "✗",
+            "not-installed": "·",
+        }
+        if not args.probe:
+            print("Checking adapters (no live prompt — add --probe to verify):")
+        for chk in checks:
+            mark = marks.get(str(chk["status"]), "?")
+            print(
+                f"  {mark} {chk['agent']:<14} {chk['label']:<20} "
+                f"{chk['status']:<14} {chk['detail']}"
+            )
+            if chk["status"] != "ready":
+                print(f"      fix: {chk['fix']}")
         return 0
 
     return 2
