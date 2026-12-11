@@ -7,7 +7,7 @@ name = "attestline"
 version = "0.6.0"
 description = "Spec-vs-code verification & product engineering intelligence — every claim cited to a file and a line"
 readme = "README.md"
-license = { text = "Proprietary" }
+license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 authors = [{ name = "Justin Mafie" }]
 requires-python = ">=3.11"
