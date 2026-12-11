@@ -7,7 +7,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from attestline.mcp_server import SERVER_VERSION
+from attestline.mcp_server import SERVER_VERSION, list_mcp_tool_definitions
 from attestline.sarif import TOOL_VERSION
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -93,6 +93,21 @@ def test_cli_docs_cover_all_subcommands() -> None:
     assert real <= documented, f"Subcommands missing from /docs/cli: {sorted(real - documented)}"
     phantom = documented - real
     assert not phantom, f"/docs/cli lists nonexistent commands: {sorted(phantom)}"
+
+
+def test_docs_mcp_tools_match_server() -> None:
+    """The /docs page lists exactly the MCP tools the server exposes.
+
+    mcp_server._TOOL_DEFINITIONS is the source of truth — a renamed or
+    added tool must land on the docs page, and the page must not claim
+    tools that do not exist."""
+    real = {t["name"] for t in list_mcp_tool_definitions()}
+    page = (REPO_ROOT / "ui" / "app" / "docs" / "page.tsx").read_text(encoding="utf-8")
+    documented = set(re.findall(r'"(attestline_[a-z_]+)"', page))
+    assert real == documented, (
+        f"MCP tool drift — missing from /docs: {sorted(real - documented)}; "
+        f"phantom on /docs: {sorted(documented - real)}"
+    )
 
 
 def test_changelog_structure() -> None:
