@@ -5,7 +5,7 @@
   "author": {
     "name": "Justin Mafie"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "skills": "./skills/",
   "agents": "./agents/",
   "rules": "./rules/"
