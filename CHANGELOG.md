@@ -6,8 +6,14 @@ All notable changes to Attestline are documented in this file.
 
 ### Added
 - Fifth `bench-run` adapter: **Goose** (`--agent goose`). The Attestline MCP server attaches as an inline stdio extension via `goose run --with-extension --no-profile --no-session --output-format stream-json`; the new parser dedupes tool requests across re-emitted message chunks, normalizes `extension__tool` prefixes, pairs `toolResponse` errors by request id, and picks up `cost_usd` from `complete` frames. `bench-doctor`/`doctor` cover it automatically.
+- `tests/test_release_consistency.py` now pins docs↔code surfaces: the `/docs/cli` command table must cover exactly the argparse subcommand set, and the `/docs` MCP tool list must match `list_mcp_tool_definitions()` — drift fails CI instead of shipping stale docs.
+- `docs/MOAT.md`: moat & defensibility blueprint (structural moat, data flywheel, open-core boundary, 12–36 month milestones).
+
+### Changed
+- **License**: MIT → proprietary, source-available (CREOVA all-rights-reserved). `pyproject.toml` declares `license = "LicenseRef-Proprietary"` (PEP 639 SPDX ref) + `license-files = ["LICENSE"]`; plugin manifests `UNLICENSED`; README badge and site copy updated.
 
 ### Fixed
+- **Broken packaging metadata on main**: the relicense paired table-form `license` with `license-files`, which setuptools ≥77 (PEP 639) rejects — every `pull_request` Docker/security-scan build failed nondeterministically depending on which setuptools the isolated build env resolved. Fixed with the SPDX `LicenseRef` and a `setuptools>=77.0.3` build-system floor.
 - **Second auth-poison hole closed**: `run_external_agent` only parsed stdout — goose reports `error: No provider configured` as plain stdout *text* (no JSON frames), which previously produced an empty-but-submittable transcript. When no events parse into calls or an answer, the CLI's printed output (stderr, else stdout) now becomes `final_answer` so the `AUTH FAILURE` guard fires and submit/score is skipped. `bench-doctor --probe` also treats rc-0-with-auth-pattern output as `needs-auth` instead of `ready` (goose exits 0 on missing provider config in some modes). `--agent` choices on `bench-run`/`bench-doctor` now derive from the adapter registry instead of a hardcoded list; stale `pmc-bench-` tempdir prefix renamed.
 
 ## [0.6.0] - 2026-12-10
