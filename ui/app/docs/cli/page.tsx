@@ -292,7 +292,7 @@ export default function CliDocsPage() {
           <p className="mk-eyebrow">REFERENCE</p>
           <h1 className="mk-docs-title">CLI reference</h1>
           <p className="mk-docs-lede">
-            Twenty-nine subcommands, every flag verified against{" "}
+            Thirty-three subcommands, every flag verified against{" "}
             <code>attestline &lt;cmd&gt; --help</code>. Install with{" "}
             <code>pip install attestline</code> or run from a checkout with{" "}
             <code>uv run attestline</code>.

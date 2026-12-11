@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from pathlib import Path
 
@@ -76,11 +77,28 @@ def test_required_release_files_exist_and_non_empty() -> None:
         assert content, f"Required release file is empty: {rel_path}"
 
 
+def test_cli_docs_cover_all_subcommands() -> None:
+    """The /docs/cli reference table documents every CLI subcommand.
+
+    The page claims full coverage verified against --help; the argparse
+    parser is the source of truth for the subcommand set — new commands
+    must land in the docs table or this fails."""
+    from attestline._cli_parser import build_parser
+
+    parser = build_parser()
+    sub_action = next(a for a in parser._actions if type(a).__name__ == "_SubParsersAction")
+    real = set(sub_action.choices or {})
+    page = (REPO_ROOT / "ui" / "app" / "docs" / "cli" / "page.tsx").read_text(encoding="utf-8")
+    documented = set(re.findall(r'name:\s*"([a-z][a-z0-9-]+)"', page))
+    assert real <= documented, f"Subcommands missing from /docs/cli: {sorted(real - documented)}"
+    phantom = documented - real
+    assert not phantom, f"/docs/cli lists nonexistent commands: {sorted(phantom)}"
+
+
 def test_changelog_structure() -> None:
     """CHANGELOG follows Keep-a-Changelog: an [Unreleased] section first,
     then unique semver version headings (a retitled Unreleased or duplicate
     version section corrupts the release history)."""
-    import re
 
     content = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     headings = re.findall(r"^## \[(.+?)\]", content, re.MULTILINE)
