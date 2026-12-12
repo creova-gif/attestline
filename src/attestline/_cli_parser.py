@@ -1469,4 +1469,52 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit the doctor report as JSON",
     )
 
+    benchmark_parser = subparsers.add_parser(
+        "benchmark",
+        help=(
+            "Run the reproducible product benchmark (eval + suite + perf) "
+            "and record the result under benchmarks/results/ with an "
+            "environment tier for M3-gate evidence"
+        ),
+    )
+    benchmark_parser.add_argument(
+        "--repo",
+        default=".",
+        help="Repository to index for the perf legs (default: current dir)",
+    )
+    benchmark_parser.add_argument(
+        "--environment",
+        default="laboratory",
+        choices=["synthetic", "laboratory", "pilot", "production"],
+        help=(
+            "Honesty tier stamped on the recorded run per "
+            "docs/evaluation/EVALUATION_METHODOLOGY.md (default: laboratory)"
+        ),
+    )
+    benchmark_parser.add_argument(
+        "--spec",
+        default=None,
+        help="Spec/PRD file for the drift-audit perf leg (default: <repo>/PROJECT_SPEC.md)",
+    )
+    benchmark_parser.add_argument(
+        "--skip-perf",
+        action="store_true",
+        help="Run only the deterministic eval legs (no indexing)",
+    )
+    benchmark_parser.add_argument(
+        "--no-record",
+        action="store_true",
+        help="Do not persist the run artifact under benchmarks/results/",
+    )
+    benchmark_parser.add_argument(
+        "--fail-on-regression",
+        action="store_true",
+        help="Exit 1 when the run regresses vs the previous same-tier record",
+    )
+    benchmark_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the run (and delta vs previous) as JSON",
+    )
+
     return parser

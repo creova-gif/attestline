@@ -272,6 +272,57 @@ class EvalSuiteResult(BaseModel):
     cases: list[EvalCaseResult] = Field(default_factory=list)
 
 
+BenchmarkEnvironment = Literal["synthetic", "laboratory", "pilot", "production"]
+
+
+class BenchmarkRunResult(BaseModel):
+    """One recorded product-benchmark run — a schema-versioned artifact.
+
+    Written to ``benchmarks/results/`` so runs are reproducible and
+    comparable across versions (moat-gate evidence: M3 = reproducible
+    benchmark). ``environment`` is the honesty tier required by
+    ``docs/evaluation/EVALUATION_METHODOLOGY.md`` — synthetic results are
+    never presented as production proof.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    schema_version: int = Field(default=1, ge=1)
+    recorded_at: str  # UTC ISO-8601
+    environment: BenchmarkEnvironment = "laboratory"
+    attestline_version: str
+    git_sha: str | None = None
+    repo_root_label: str = ""
+    eval_passed: bool
+    eval_recall: float = Field(ge=0.0, le=1.0)
+    detected_mismatches: int = Field(ge=0)
+    seeded_mismatches: int = Field(ge=0)
+    unflagged_fabricated_citations: int = Field(ge=0)
+    alignment_score: int = Field(ge=0, le=100)
+    suite_passed: bool
+    suite_cases_passed: int = Field(ge=0)
+    suite_cases_total: int = Field(ge=0)
+    cold_index_ms: float = Field(ge=0.0)
+    warm_cache_ms: float = Field(ge=0.0)
+    cache_speedup_ratio: float = Field(ge=0.0)
+    drift_audit_ms: float = Field(ge=0.0)
+    files_indexed: int = Field(ge=0)
+    contracts_indexed: int = Field(ge=0)
+
+
+class BenchmarkDelta(BaseModel):
+    """Current run vs the previous recorded run of the same tier."""
+
+    model_config = ConfigDict(frozen=True)
+
+    previous_recorded_at: str
+    previous_git_sha: str | None = None
+    recall_delta: float
+    cold_index_ms_delta: float
+    drift_audit_ms_delta: float
+    regressions: list[str] = Field(default_factory=list)
+
+
 class AgentBenchTaskInfo(BaseModel):
     """Public description of one agent benchmark task."""
 

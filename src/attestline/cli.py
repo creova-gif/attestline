@@ -26,6 +26,14 @@ from attestline.artifacts import (
     verify_evidence_link,
 )
 from attestline.audit_log import FileAuditStore, default_audit_store
+from attestline.bench_history import (
+    RESULTS_DIR_NAME,
+    compare_benchmark_runs,
+    load_benchmark_history,
+    previous_run,
+    record_benchmark_run,
+    run_product_benchmark,
+)
 from attestline.bench_runner import (
     agent_auth_fix,
     agent_available,
@@ -2607,6 +2615,75 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             if chk["status"] != "ready":
                 print(f"      fix: {chk['fix']}")
+        return 0
+
+    if args.command == "benchmark":
+        repo_root = Path(args.repo).resolve()
+        if not repo_root.is_dir():
+            print(f"Error: repo path not found: {repo_root}", file=sys.stderr)
+            return 2
+        try:
+            run = run_product_benchmark(
+                repo_root,
+                environment=args.environment,
+                spec_path=Path(args.spec) if args.spec else None,
+                skip_perf=args.skip_perf,
+            )
+        except (OSError, ValueError, ValidationError) as exc:
+            print(f"Error: benchmark failed: {exc}", file=sys.stderr)
+            return 1
+        results_dir = repo_root / RESULTS_DIR_NAME
+        recorded_path = (
+            None if args.no_record else record_benchmark_run(run, results_dir)
+        )
+        history = load_benchmark_history(results_dir, environment=args.environment)
+        prev = previous_run(history, run)
+        delta = compare_benchmark_runs(run, prev) if prev else None
+        if args.json:
+            out: dict[str, Any] = {"run": run.model_dump(mode="json")}
+            if delta is not None:
+                out["delta_vs_previous"] = delta.model_dump(mode="json")
+            if recorded_path is not None:
+                out["recorded_path"] = str(recorded_path)
+            print(json.dumps(out, indent=2))
+        else:
+            print(
+                f"benchmark [{run.environment}] {run.recorded_at} "
+                f"({run.repo_root_label} @ {run.git_sha or 'nogit'})"
+            )
+            print(
+                f"  eval:   {'PASS' if run.eval_passed else 'FAIL'}  "
+                f"recall {run.eval_recall:.0%} "
+                f"({run.detected_mismatches}/{run.seeded_mismatches} mismatches, "
+                f"{run.unflagged_fabricated_citations} unflagged fabricated citations)"
+            )
+            print(
+                f"  suite:  {'PASS' if run.suite_passed else 'FAIL'}  "
+                f"{run.suite_cases_passed}/{run.suite_cases_total} cases"
+            )
+            if not args.skip_perf:
+                print(
+                    f"  perf:   cold index {run.cold_index_ms:.0f}ms, "
+                    f"warm cache {run.warm_cache_ms:.0f}ms "
+                    f"({run.cache_speedup_ratio:.0f}x), "
+                    f"drift audit {run.drift_audit_ms:.0f}ms"
+                )
+            if recorded_path is not None:
+                print(f"  recorded -> {recorded_path}")
+            if delta is not None:
+                print(
+                    f"  vs previous ({delta.previous_recorded_at}): "
+                    f"recall {delta.recall_delta:+.2f}, "
+                    f"cold index {delta.cold_index_ms_delta:+.0f}ms, "
+                    f"drift audit {delta.drift_audit_ms_delta:+.0f}ms"
+                )
+                for note in delta.regressions:
+                    print(f"  REGRESSION: {note}")
+        regressed = delta is not None and delta.regressions
+        if not (run.eval_passed and run.suite_passed):
+            return 1
+        if args.fail_on_regression and regressed:
+            return 1
         return 0
 
     return 2
