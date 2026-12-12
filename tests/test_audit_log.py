@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 
 import pytest
@@ -493,3 +494,76 @@ def test_audit_verify_command_requires_store(
     monkeypatch.chdir(tmp_path)
     assert main(["audit-verify"]) == 2
     assert "ATTESTLINE_AUDIT_LOG" in capsys.readouterr().err
+
+
+def test_secret_shaped_field_names_are_redacted(tmp_path: Path) -> None:
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    event = store.append(
+        "e",
+        {
+            "api_token": "supersecret-token-123",
+            "authorization": "Bearer abc.def.ghi",
+            "password": "hunter2",
+            "webhook_secret": "whsec_abcdef",
+            "client_secret": "cs-9f8e7d",
+            # Identifiers are not secrets and must survive for correlation.
+            "key_id": "k_abc123",
+            "request_id": "req-42",
+            "client_ip": "10.0.0.1",
+        },
+    )
+    assert event.fields["api_token"] == "[REDACTED]"
+    assert event.fields["authorization"] == "[REDACTED]"
+    assert event.fields["password"] == "[REDACTED]"
+    assert event.fields["webhook_secret"] == "[REDACTED]"
+    assert event.fields["client_secret"] == "[REDACTED]"
+    assert event.fields["key_id"] == "k_abc123"
+    assert event.fields["request_id"] == "req-42"
+    assert event.fields["client_ip"] == "10.0.0.1"
+    raw = path.read_text()
+    for leaked in ("supersecret-token-123", "hunter2", "whsec_abcdef", "cs-9f8e7d"):
+        assert leaked not in raw
+
+
+def test_secret_shaped_values_are_redacted_under_any_name(tmp_path: Path) -> None:
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    event = store.append(
+        "e",
+        {
+            "note": "tried sk-abc123def456ghi789jkl and failed",
+            "detail": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0"
+            ".SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c ok",
+            "ctx": "aws AKIAIOSFODNN7EXAMPLE key",
+            "plain": "nothing sensitive here",
+        },
+    )
+    assert "sk-abc123" not in event.fields["note"]
+    assert "[REDACTED]" in event.fields["note"]
+    assert "eyJhbGciOiJIUzI1NiJ9" not in event.fields["detail"]
+    assert "AKIAIOSFODNN7EXAMPLE" not in event.fields["ctx"]
+    assert event.fields["plain"] == "nothing sensitive here"
+
+
+def test_log_handler_path_is_redacted(tmp_path: Path) -> None:
+    from attestline.audit_log import AuditStoreLogHandler
+
+    path = tmp_path / "audit.jsonl"
+    handler = AuditStoreLogHandler(FileAuditStore(path))
+    record = logging.LogRecord(
+        "attestline.audit",
+        logging.INFO,
+        __file__,
+        1,
+        "event=test auth_header=Bearer supersecret999 org_id=acme",
+        (),
+        None,
+    )
+    handler.emit(record)
+    events = FileAuditStore(path).query()
+    assert len(events) == 1
+    assert "supersecret999" not in events[0].fields["auth_header"]
+    assert events[0].fields["auth_header"] == "[REDACTED]"
+    # auth_header contains "authorization"? no — "token" no; it must still be
+    # redacted because the Bearer-shaped value matches the value pattern.

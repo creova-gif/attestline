@@ -17,6 +17,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import threading
 from collections.abc import Mapping
 from datetime import UTC, datetime
@@ -110,12 +111,43 @@ def _parse_timestamp(value: str) -> datetime | None:
     return parsed
 
 
+REDACTED_VALUE = "[REDACTED]"
+
+# Field names whose values are credential-shaped — the whole value is dropped.
+# Identifiers (key_id, request_id, org_id) deliberately do NOT match: they are
+# required for correlation and carry no secret.
+_SENSITIVE_FIELD_RE = re.compile(
+    r"(password|passwd|secret|credential|authorization|signature|cookie|token|"
+    r"api_?key|access_?key|private_?key|session_?key|signing_?key|dsn)",
+    re.IGNORECASE,
+)
+
+# Secret-shaped values that must never persist even under an innocent name.
+_SECRET_VALUE_RES = (
+    re.compile(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),  # JWT
+    re.compile(r"(?i)bearer[ \t]+[A-Za-z0-9._~+/=-]{8,}"),
+    re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
+    re.compile(r"(?<![A-Za-z0-9])(?:sk|xox[bpoas]|gh[psuro]|github_pat)[-_][A-Za-z0-9_]{15,}"),
+    re.compile(r"(?<![A-Z0-9])AKIA[0-9A-Z]{16}(?![0-9A-Z])"),  # AWS access key id
+)
+
+
+def _redact_value(value: str) -> str:
+    """Strip secret-shaped substrings; non-secret context is preserved."""
+    for pattern in _SECRET_VALUE_RES:
+        value = pattern.sub(REDACTED_VALUE, value)
+    return value
+
+
 def _stringify_fields(fields: Mapping[str, object]) -> dict[str, str]:
     rendered: dict[str, str] = {}
     for key, value in fields.items():
         if key == "org_id":
             continue
-        rendered[key] = str(value)[:MAX_FIELD_VALUE_LEN]
+        if _SENSITIVE_FIELD_RE.search(key):
+            rendered[key] = REDACTED_VALUE
+            continue
+        rendered[key] = _redact_value(str(value))[:MAX_FIELD_VALUE_LEN]
     return rendered
 
 
