@@ -719,6 +719,7 @@ def run_external_agent(
             text=True,
             timeout=timeout,
             check=False,
+            env=_subprocess_env(agent_id),
         )
     wall_ms = int((time.monotonic() - started) * 1000)
     if proc.returncode != 0 and not proc.stdout.strip():
@@ -940,11 +941,29 @@ _AGENT_AUTH_CHECKS: dict[str, dict[str, Any]] = {
     "goose": {
         "argv": [],
         "env": [],
-        "fix": "run `goose configure` (provider + key — or set GOOSE_PROVIDER and the provider's API key env)",
+        "fix": (
+            "run `goose configure` (provider + key — or set GOOSE_PROVIDER and "
+            "the provider's API key env); free local path: `ollama pull qwen3.5` "
+            "then GOOSE_PROVIDER=ollama GOOSE_MODEL=qwen3.5:latest"
+        ),
     },
 }
 
 _PROBE_PROMPT = "Reply with exactly: ok"
+
+
+def _subprocess_env(agent_id: str) -> dict[str, str]:
+    """Environment for agent CLI subprocesses (run + probe paths).
+
+    Ollama listens IPv4-only; on macOS goose's default ``localhost`` resolves
+    to ``::1`` and every call fails with "could not connect to ollama". When
+    the user selects the ollama provider, pin ``OLLAMA_HOST`` to the IPv4
+    address unless they already set it.
+    """
+    env = dict(os.environ)
+    if agent_id == "goose" and env.get("GOOSE_PROVIDER", "").strip().lower() == "ollama":
+        env.setdefault("OLLAMA_HOST", "http://127.0.0.1:11434")
+    return env
 
 
 def _probe_argv(agent_id: str, workdir: Path) -> list[str]:
@@ -971,7 +990,13 @@ def _probe_argv(agent_id: str, workdir: Path) -> list[str]:
     raise ValueError(f"unknown bench agent: {agent_id}")
 
 
-def _run_quiet(argv: list[str], *, timeout: int, cwd: Path | None = None) -> tuple[int, str]:
+def _run_quiet(
+    argv: list[str],
+    *,
+    timeout: int,
+    cwd: Path | None = None,
+    env: dict[str, str] | None = None,
+) -> tuple[int, str]:
     """Run a check/probe command; return (returncode, combined output snippet)."""
     try:
         proc = subprocess.run(  # noqa: S603 — argv built from fixed agent specs
@@ -981,6 +1006,7 @@ def _run_quiet(argv: list[str], *, timeout: int, cwd: Path | None = None) -> tup
             text=True,
             timeout=timeout,
             cwd=cwd,
+            env=env,
         )
     except FileNotFoundError:
         return 127, ""
@@ -1049,7 +1075,12 @@ def check_bench_agent(
         return result
 
     with tempfile.TemporaryDirectory(prefix="attestline-probe-") as tmp:
-        rc, out = _run_quiet(_probe_argv(agent_id, Path(tmp)), timeout=timeout, cwd=Path(tmp))
+        rc, out = _run_quiet(
+            _probe_argv(agent_id, Path(tmp)),
+            timeout=timeout,
+            cwd=Path(tmp),
+            env=_subprocess_env(agent_id),
+        )
     result["probed"] = True
     snippet = " ".join(out.splitlines()[:2])[:200]
     # rc 0 alone doesn't prove success — some CLIs exit 0 on auth failure
