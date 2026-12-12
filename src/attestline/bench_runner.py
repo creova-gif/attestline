@@ -943,8 +943,9 @@ _AGENT_AUTH_CHECKS: dict[str, dict[str, Any]] = {
         "env": [],
         "fix": (
             "run `goose configure` (provider + key — or set GOOSE_PROVIDER and "
-            "the provider's API key env); free local path: `ollama pull qwen3.5` "
-            "then GOOSE_PROVIDER=ollama GOOSE_MODEL=qwen3.5:latest"
+            "the provider's API key env); free local path: `ollama pull "
+            "llama3.1:8b` then GOOSE_PROVIDER=ollama GOOSE_MODEL=llama3.1:8b "
+            "(non-reasoning tool models are far faster — thinking models stall)"
         ),
     },
 }
