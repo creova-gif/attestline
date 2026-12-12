@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-12T21:59:59Z",
+  "environment": "laboratory",
+  "attestline_version": "0.6.0",
+  "git_sha": "aeebd7b",
+  "repo_root_label": "pmcursor",
+  "eval_passed": true,
+  "eval_recall": 1.0,
+  "detected_mismatches": 5,
+  "seeded_mismatches": 5,
+  "unflagged_fabricated_citations": 0,
+  "alignment_score": 64,
+  "suite_passed": true,
+  "suite_cases_passed": 13,
+  "suite_cases_total": 13,
+  "cold_index_ms": 7381.2899,
+  "warm_cache_ms": 27.9886,
+  "cache_speedup_ratio": 263.72,
+  "drift_audit_ms": 0.3076,
+  "files_indexed": 488,
+  "contracts_indexed": 446
+}

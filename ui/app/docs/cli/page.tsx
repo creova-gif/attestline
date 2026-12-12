@@ -208,6 +208,11 @@ const GROUPS: Group[] = [
         desc: "Health-check the external agent CLIs used by bench-run: binary on PATH, cheap auth signal (status command or API-key env), and — with --probe — a real minimal prompt through each agent.",
         example: "attestline bench-doctor --probe",
       },
+      {
+        name: "benchmark",
+        desc: "Run the reproducible product benchmark (eval + suite + perf legs), record an environment-tiered artifact under benchmarks/results/, and diff against the previous same-tier run — the M3-gate evidence harness.",
+        example: "attestline benchmark --repo . --environment pilot --fail-on-regression",
+      },
     ],
   },
   {
@@ -292,7 +297,7 @@ export default function CliDocsPage() {
           <p className="mk-eyebrow">REFERENCE</p>
           <h1 className="mk-docs-title">CLI reference</h1>
           <p className="mk-docs-lede">
-            Thirty-three subcommands, every flag verified against{" "}
+            Thirty-four subcommands, every flag verified against{" "}
             <code>attestline &lt;cmd&gt; --help</code>. Install with{" "}
             <code>pip install attestline</code> or run from a checkout with{" "}
             <code>uv run attestline</code>.
