@@ -21,6 +21,7 @@ from attestline.bench_runner import (
     _parse_cursor_events,
     _parse_gemini_events,
     _parse_goose_events,
+    _subprocess_env,
     bench_agent_ids,
     build_task_prompt,
     fetch_agent_leaderboard,
@@ -283,6 +284,28 @@ def test_parse_goose_events_falls_back_to_error_frame() -> None:
     t = _parse_goose_events(stream, agent="Goose", task_id="x")
     assert t.calls == []
     assert t.final_answer == "credit balance is too low"
+
+
+def test_subprocess_env_defaults_ollama_host_for_goose(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Ollama is IPv4-only; macOS resolves `localhost` to ::1 so goose cannot
+    # connect unless OLLAMA_HOST pins 127.0.0.1 (defaulted, never overridden).
+    monkeypatch.delenv("OLLAMA_HOST", raising=False)
+    monkeypatch.setenv("GOOSE_PROVIDER", "ollama")
+    assert _subprocess_env("goose")["OLLAMA_HOST"] == "http://127.0.0.1:11434"
+    monkeypatch.setenv("OLLAMA_HOST", "http://10.0.0.5:11434")
+    assert _subprocess_env("goose")["OLLAMA_HOST"] == "http://10.0.0.5:11434"
+
+
+def test_subprocess_env_leaves_other_providers_and_agents(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OLLAMA_HOST", raising=False)
+    monkeypatch.setenv("GOOSE_PROVIDER", "anthropic")
+    assert "OLLAMA_HOST" not in _subprocess_env("goose")
+    monkeypatch.setenv("GOOSE_PROVIDER", "ollama")
+    assert "OLLAMA_HOST" not in _subprocess_env("codex")
 
 
 def test_parse_events_ignores_garbage() -> None:
