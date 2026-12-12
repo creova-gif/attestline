@@ -1284,6 +1284,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit JSON output",
     )
 
+    audit_verify_parser = subparsers.add_parser(
+        "audit-verify",
+        help="Verify the audit log's tamper-evident hash chain.",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m attestline.cli audit-verify\n"
+            "  python3 -m attestline.cli audit-verify --store /var/log/audit.jsonl\n"
+            "  python3 -m attestline.cli audit-verify --json\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    audit_verify_parser.add_argument(
+        "--store",
+        default=None,
+        help="Audit log file path (default: ATTESTLINE_AUDIT_LOG)",
+    )
+    audit_verify_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit JSON output",
+    )
+
     bench_run_parser = subparsers.add_parser(
         "bench-run",
         help=(

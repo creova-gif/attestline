@@ -223,6 +223,11 @@ const GROUPS: Group[] = [
         desc: "Query the persisted audit log (ATTESTLINE_AUDIT_LOG store) — filter by org, event name, and since-timestamp.",
         example: "attestline audit --org-id acme --event org_key_issued --limit 50",
       },
+      {
+        name: "audit-verify",
+        desc: "Verify the audit log's tamper-evident hash chain — detects edited, deleted, or reordered records across rotated generations.",
+        example: "attestline audit-verify --store /var/log/audit.jsonl",
+      },
     ],
   },
 ];
@@ -297,7 +302,7 @@ export default function CliDocsPage() {
           <p className="mk-eyebrow">REFERENCE</p>
           <h1 className="mk-docs-title">CLI reference</h1>
           <p className="mk-docs-lede">
-            Thirty-four subcommands, every flag verified against{" "}
+            Thirty-five subcommands, every flag verified against{" "}
             <code>attestline &lt;cmd&gt; --help</code>. Install with{" "}
             <code>pip install attestline</code> or run from a checkout with{" "}
             <code>uv run attestline</code>.
