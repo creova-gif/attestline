@@ -25,7 +25,7 @@ from attestline.artifacts import (
     effective_fields,
     verify_evidence_link,
 )
-from attestline.audit_log import FileAuditStore, default_audit_store
+from attestline.audit_log import FileAuditStore, default_audit_store, verify_audit_chain
 from attestline.bench_history import (
     RESULTS_DIR_NAME,
     compare_benchmark_runs,
@@ -1133,6 +1133,41 @@ def main(argv: Sequence[str] | None = None) -> int:
             if not records:
                 print("(no audit events)")
         return 0
+
+    if args.command == "audit-verify":
+        store_path = args.store or os.environ.get("ATTESTLINE_AUDIT_LOG", "").strip()
+        if not store_path:
+            print(
+                "Error: no audit log configured — set ATTESTLINE_AUDIT_LOG or pass --store.",
+                file=sys.stderr,
+            )
+            return 2
+        verification = verify_audit_chain(Path(store_path).expanduser())
+        if args.json:
+            print(json.dumps(verification.model_dump(mode="json"), indent=2))
+        else:
+            if verification.ok:
+                print(
+                    f"Audit chain OK — {verification.chained_records} chained records verified"
+                    + (
+                        f" (seq {verification.first_seq}–{verification.last_seq})"
+                        if verification.first_seq is not None
+                        else ""
+                    )
+                    + (
+                        f", {verification.unchained_records} pre-chain records"
+                        if verification.unchained_records
+                        else ""
+                    )
+                )
+            else:
+                print(
+                    f"AUDIT CHAIN FAILED — {verification.chained_records} chained records, "
+                    f"{len(verification.errors)} anomalies:"
+                )
+                for error in verification.errors:
+                    print(f"  {error}")
+        return 0 if verification.ok else 1
 
     if args.command == "orgs":
         org_backend = (args.backend or os.environ.get(ENV_ORG_BACKEND, "")).strip().lower()
@@ -2633,9 +2668,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Error: benchmark failed: {exc}", file=sys.stderr)
             return 1
         results_dir = repo_root / RESULTS_DIR_NAME
-        recorded_path = (
-            None if args.no_record else record_benchmark_run(run, results_dir)
-        )
+        recorded_path = None if args.no_record else record_benchmark_run(run, results_dir)
         history = load_benchmark_history(results_dir, environment=args.environment)
         prev = previous_run(history, run)
         delta = compare_benchmark_runs(run, prev) if prev else None

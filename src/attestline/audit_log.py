@@ -13,6 +13,8 @@ Field values are stringified and capped; credential material must never reach
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import os
 import threading
@@ -46,6 +48,12 @@ class AuditEvent(BaseModel):
 
     ``org_id`` is promoted out of ``fields`` so tenant scoping does not depend
     on field naming; remaining fields are preserved as a string map.
+
+    ``seq``/``chain`` implement the tamper-evident hash chain: each record's
+    ``chain`` commits to its full content plus the previous record's chain
+    value, so edited, dropped, or reordered events break verification. Both
+    are ``None`` on records written before chaining existed — verification
+    counts them honestly as unchained instead of rewriting history.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -54,6 +62,37 @@ class AuditEvent(BaseModel):
     timestamp: str
     org_id: str = ""
     fields: dict[str, str] = Field(default_factory=dict)
+    seq: int | None = None
+    chain: str | None = None
+
+
+class AuditChainVerification(BaseModel):
+    """Result of ``verify_audit_chain`` — ok, coverage, and every anomaly."""
+
+    model_config = ConfigDict(frozen=True)
+
+    ok: bool
+    events_checked: int = Field(ge=0)
+    chained_records: int = Field(ge=0)
+    unchained_records: int = Field(ge=0)
+    anchor_records: int = Field(default=0, ge=0)
+    first_seq: int | None = None
+    last_seq: int | None = None
+    errors: list[str] = Field(default_factory=list)
+
+
+_CHAIN_GENESIS = "ATTESTLINE-AUDIT-GENESIS"
+_CHAIN_ANCHOR_EVENT = "audit_chain_anchor"
+
+
+def _chain_hash(prev_chain: str, record: AuditEvent) -> str:
+    """sha256 over prev chain + canonical record (all fields except ``chain``)."""
+    canonical = json.dumps(
+        record.model_dump(mode="json", exclude={"chain"}),
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(f"{prev_chain}\x1e{canonical}".encode()).hexdigest()
 
 
 def _utcnow() -> str:
@@ -108,6 +147,8 @@ class FileAuditStore:
         self._path = Path(store_path)
         self._max_bytes = max_bytes
         self._lock = threading.Lock()
+        self._last_seq: int | None = None  # None = chain head not yet recovered
+        self._last_chain = _CHAIN_GENESIS
 
     @property
     def store_path(self) -> Path:
@@ -117,19 +158,73 @@ class FileAuditStore:
     def rotated_path(self) -> Path:
         return self._path.with_name(self._path.name + ".1")
 
+    def _recover_chain_head(self) -> None:
+        """Resume seq/chain from the last chained record on disk.
+
+        Scans the live file's tail backwards, then the rotated generation's —
+        so a process restart (or a fresh rotation) continues the chain rather
+        than forking it. No chained records found means a legacy or empty
+        store and the chain starts at genesis.
+        """
+        for path in (self._path, self.rotated_path):
+            raw = _read_tail(path, MAX_READ_BYTES)
+            for line in reversed(raw.decode("utf-8", errors="replace").splitlines()):
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    record = AuditEvent.model_validate_json(line)
+                except ValueError:
+                    continue
+                if record.chain and record.seq is not None:
+                    self._last_seq = record.seq
+                    self._last_chain = record.chain
+                    return
+        self._last_seq = 0
+        self._last_chain = _CHAIN_GENESIS
+
     def append(self, event: str, fields: Mapping[str, object] | None = None) -> AuditEvent:
         payload = fields or {}
-        record = AuditEvent(
-            event=event,
-            timestamp=_utcnow(),
-            org_id=str(payload.get("org_id") or ""),
-            fields=_stringify_fields(payload),
-        )
-        line = record.model_dump_json() + "\n"
         with self._lock:
+            if self._last_seq is None:
+                self._recover_chain_head()
+            prev_seq = self._last_seq or 0
+            prev_chain = self._last_chain
+            record = AuditEvent(
+                event=event,
+                timestamp=_utcnow(),
+                org_id=str(payload.get("org_id") or ""),
+                fields=_stringify_fields(payload),
+                seq=prev_seq + 1,
+            )
+            chain = _chain_hash(prev_chain, record)
+            record = record.model_copy(update={"chain": chain})
+            self._last_seq = record.seq
+            self._last_chain = chain
+            line = record.model_dump_json() + "\n"
+            # Chain assignment and the write share one critical section —
+            # otherwise two threads could interleave and write out-of-order.
             self._path.parent.mkdir(parents=True, exist_ok=True)
             if self._path.exists() and self._path.stat().st_size + len(line) > self._max_bytes:
                 os.replace(self._path, self.rotated_path)
+                if prev_seq:
+                    # Seal the rotated generation: an anchor record at the head
+                    # of the new file names the seq and head chain of the
+                    # generation just moved aside, so verification can tell
+                    # "records legitimately rotated away" from "records
+                    # deleted". Forging an anchor requires knowing the real
+                    # head chain of the deleted segment — same trust level as
+                    # the records themselves.
+                    anchor = AuditEvent(
+                        event=_CHAIN_ANCHOR_EVENT,
+                        timestamp=_utcnow(),
+                        fields={
+                            "dropped_through_seq": str(prev_seq),
+                            "dropped_head_chain": prev_chain,
+                        },
+                    )
+                    with self._path.open("a", encoding="utf-8") as handle:
+                        handle.write(anchor.model_dump_json() + "\n")
             with self._path.open("a", encoding="utf-8") as handle:
                 handle.write(line)
         return record
@@ -172,6 +267,111 @@ class FileAuditStore:
             events.append(record)
         events.reverse()
         return events[:limit]
+
+
+def verify_audit_chain(store_path: Path | str) -> AuditChainVerification:
+    """Walk the store (rotated generation first, then live) and verify the
+    hash chain: every chained record must carry seq = prev+1 and a chain
+    value that recomputes exactly.
+
+    Detects edited records (chain mismatch), deleted events (seq gap), and
+    reordering. Rotation generations are bridged by ``audit_chain_anchor``
+    records written at each new file's head — an anchor names the seq and
+    head chain it seals over, so a prefix lost to rotation verifies while a
+    prefix deleted by hand does not. Records written before chaining existed
+    count as ``unchained_records`` — honest coverage reporting, not a silent
+    pass. An unchained record *after* a chained one is itself an anomaly.
+
+    Reads both generations fully (bounded by the store's own 32MB+32MB caps);
+    meant for audit/verify invocations, not the query hot path.
+    """
+    path = Path(store_path)
+    rotated = path.with_name(path.name + ".1")
+    errors: list[str] = []
+    events_checked = chained = unchained = anchors = 0
+    prev_seq = 0
+    prev_chain = _CHAIN_GENESIS
+    first_seq: int | None = None
+    last_seq: int | None = None
+    for gen_path in (rotated, path):
+        if not gen_path.exists():
+            continue
+        try:
+            raw = gen_path.read_bytes()
+        except OSError as exc:
+            errors.append(f"cannot read {gen_path}: {exc}")
+            continue
+        for lineno, line in enumerate(raw.decode("utf-8", errors="replace").splitlines(), start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                record = AuditEvent.model_validate_json(line)
+            except ValueError:
+                errors.append(f"{gen_path.name}:{lineno}: malformed record")
+                continue
+            events_checked += 1
+            if record.event == _CHAIN_ANCHOR_EVENT and record.chain is None:
+                if lineno != 1:
+                    errors.append(f"{gen_path.name}:{lineno}: chain anchor not at generation head")
+                    continue
+                claimed_seq_raw = record.fields.get("dropped_through_seq", "")
+                claimed_chain = record.fields.get("dropped_head_chain", "")
+                try:
+                    claimed_seq = int(claimed_seq_raw)
+                except ValueError:
+                    claimed_seq = -1
+                if claimed_seq < 0 or not claimed_chain:
+                    errors.append(f"{gen_path.name}:{lineno}: malformed chain anchor")
+                    continue
+                # Once any chain state exists (a verified record or an earlier
+                # anchor), the anchor must seal exactly that state. Only the
+                # first anchor overall is adopted unconditionally — it declares
+                # a prefix dropped before surviving history, which cannot be
+                # verified either way.
+                established = chained > 0 or anchors > 0
+                anchors += 1
+                if established and (claimed_seq != prev_seq or claimed_chain != prev_chain):
+                    errors.append(
+                        f"{gen_path.name}:{lineno}: anchor seals seq {claimed_seq} "
+                        f"but the previous generation's chain ended at seq {prev_seq} "
+                        "with a different head (anchor forged or generation tampered)"
+                    )
+                    continue  # keep the observed chain head — don't adopt forged claims
+                prev_seq = claimed_seq
+                prev_chain = claimed_chain
+                continue
+            if record.chain is None or record.seq is None:
+                if chained > 0:
+                    errors.append(
+                        f"{gen_path.name}:{lineno}: unchained record after chained chain head"
+                    )
+                unchained += 1
+                continue
+            chained += 1
+            if record.seq != prev_seq + 1:
+                errors.append(
+                    f"{gen_path.name}:{lineno}: seq {record.seq} expected {prev_seq + 1} "
+                    "(deleted or reordered events)"
+                )
+            expected = _chain_hash(prev_chain, record)
+            if record.chain != expected:
+                errors.append(f"{gen_path.name}:{lineno}: chain mismatch (record edited or forged)")
+            if first_seq is None:
+                first_seq = record.seq
+            last_seq = record.seq
+            prev_seq = record.seq
+            prev_chain = record.chain
+    return AuditChainVerification(
+        ok=not errors,
+        events_checked=events_checked,
+        chained_records=chained,
+        unchained_records=unchained,
+        anchor_records=anchors,
+        first_seq=first_seq,
+        last_seq=last_seq,
+        errors=errors,
+    )
 
 
 def default_audit_store() -> FileAuditStore | None:

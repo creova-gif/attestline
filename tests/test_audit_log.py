@@ -239,7 +239,9 @@ def test_parse_audit_line_first_field_wins() -> None:
 
 
 def test_rotation_keeps_prior_generation_queryable(tmp_path: Path) -> None:
-    store = FileAuditStore(tmp_path / "audit.jsonl", max_bytes=600)
+    # Chained records are ~230B each plus a ~300B anchor per generation —
+    # 1600B yields a ~9/3 split so .1 retains a real prefix.
+    store = FileAuditStore(tmp_path / "audit.jsonl", max_bytes=1600)
     for index in range(12):
         store.append("rot", {"i": index})
 
@@ -248,8 +250,10 @@ def test_rotation_keeps_prior_generation_queryable(tmp_path: Path) -> None:
     # Both generations are read: the newest events come from the live file and
     # the oldest survived rotation into .1 instead of being truncated away.
     assert events[0].fields["i"] == "11"
-    indexes = {e.fields["i"] for e in events}
+    indexes = {e.fields["i"] for e in events if e.event != "audit_chain_anchor"}
     assert len(indexes) >= 10
+    # Rotations are sealed with chain anchors — auditable events in the trail.
+    assert any(e.event == "audit_chain_anchor" for e in events)
 
 
 def test_rotation_caps_total_store_size(tmp_path: Path) -> None:
@@ -316,3 +320,176 @@ def test_audit_command_rejects_nonpositive_limit(
     for bad in ("0", "-1"):
         assert main(["audit", "--store", str(path), "--limit", bad]) == 2
         assert "--limit" in capsys.readouterr().err
+
+
+def test_append_writes_seq_and_chain(tmp_path: Path) -> None:
+    from attestline.audit_log import verify_audit_chain
+
+    store = FileAuditStore(tmp_path / "audit.jsonl")
+    first = store.append("e", {"k": "v1"})
+    second = store.append("e", {"k": "v2"})
+    assert first.seq == 1 and first.chain
+    assert second.seq == 2 and second.chain and second.chain != first.chain
+
+    result = verify_audit_chain(store.store_path)
+    assert result.ok and not result.errors
+    assert result.chained_records == 2
+    assert result.unchained_records == 0
+    assert result.first_seq == 1 and result.last_seq == 2
+
+
+def test_chain_resumes_across_store_instances(tmp_path: Path) -> None:
+    from attestline.audit_log import verify_audit_chain
+
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("e", {"k": "v1"})
+    resumed = FileAuditStore(path)
+    event = resumed.append("e", {"k": "v2"})
+    assert event.seq == 2
+    assert verify_audit_chain(path).ok
+
+
+def test_verify_detects_edited_record(tmp_path: Path) -> None:
+    from attestline.audit_log import verify_audit_chain
+
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    for i in range(3):
+        store.append("e", {"k": f"v{i}"})
+    lines = path.read_text().splitlines()
+    record = json.loads(lines[1])
+    record["fields"]["k"] = "forged"
+    lines[1] = json.dumps(record)
+    path.write_text("\n".join(lines) + "\n")
+
+    result = verify_audit_chain(path)
+    assert not result.ok
+    assert any("chain mismatch" in e for e in result.errors)
+
+
+def test_verify_detects_deleted_middle_record(tmp_path: Path) -> None:
+    from attestline.audit_log import verify_audit_chain
+
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    for i in range(4):
+        store.append("e", {"k": f"v{i}"})
+    lines = path.read_text().splitlines()
+    del lines[1]
+    path.write_text("\n".join(lines) + "\n")
+
+    result = verify_audit_chain(path)
+    assert not result.ok
+    assert any("expected" in e for e in result.errors)
+
+
+def test_verify_detects_reordered_records(tmp_path: Path) -> None:
+    from attestline.audit_log import verify_audit_chain
+
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    for i in range(3):
+        store.append("e", {"k": f"v{i}"})
+    lines = path.read_text().splitlines()
+    lines[0], lines[1] = lines[1], lines[0]
+    path.write_text("\n".join(lines) + "\n")
+
+    result = verify_audit_chain(path)
+    assert not result.ok
+
+
+def test_verify_legacy_unchained_records_pass(tmp_path: Path) -> None:
+    from attestline.audit_log import verify_audit_chain
+
+    path = tmp_path / "audit.jsonl"
+    path.write_text(
+        json.dumps(
+            {
+                "event": "old_event",
+                "timestamp": "2026-01-01T00:00:00Z",
+                "org_id": "acme",
+                "fields": {},
+            }
+        )
+        + "\n"
+    )
+    store = FileAuditStore(path)
+    store.append("new_event", {"k": "v"})
+
+    result = verify_audit_chain(path)
+    assert result.ok
+    assert result.unchained_records == 1
+    assert result.chained_records == 1
+
+
+def test_verify_missing_file_is_clean(tmp_path: Path) -> None:
+    from attestline.audit_log import verify_audit_chain
+
+    result = verify_audit_chain(tmp_path / "does-not-exist.jsonl")
+    assert result.ok
+    assert result.events_checked == 0
+
+
+def test_rotation_chain_verifies_across_generations(tmp_path: Path) -> None:
+    from attestline.audit_log import verify_audit_chain
+
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path, max_bytes=400)
+    for _ in range(12):
+        store.append("e", {"k": "x" * 60})
+    assert store.rotated_path.exists()
+
+    result = verify_audit_chain(path)
+    assert result.ok, result.errors
+    assert result.anchor_records >= 1
+    assert result.first_seq is not None
+
+
+def test_rotation_truncated_generation_is_detected(tmp_path: Path) -> None:
+    from attestline.audit_log import verify_audit_chain
+
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path, max_bytes=400)
+    for _ in range(12):
+        store.append("e", {"k": "x" * 60})
+    rotated_lines = store.rotated_path.read_text().splitlines()
+    store.rotated_path.write_text("\n".join(rotated_lines[:-1]) + "\n")
+
+    result = verify_audit_chain(path)
+    assert not result.ok
+    assert any("anchor" in e for e in result.errors)
+
+
+def test_audit_verify_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from attestline.cli import main
+
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("e", {"k": "v"})
+
+    assert main(["audit-verify", "--store", str(path)]) == 0
+    assert "Audit chain OK" in capsys.readouterr().out
+
+    assert main(["audit-verify", "--store", str(path), "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["ok"] is True and result["chained_records"] == 1
+
+    lines = path.read_text().splitlines()
+    record = json.loads(lines[0])
+    record["event"] = "forged"
+    lines[0] = json.dumps(record)
+    path.write_text("\n".join(lines) + "\n")
+    assert main(["audit-verify", "--store", str(path)]) == 1
+    assert "AUDIT CHAIN FAILED" in capsys.readouterr().out
+
+
+def test_audit_verify_command_requires_store(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from attestline.cli import main
+
+    monkeypatch.delenv("ATTESTLINE_AUDIT_LOG", raising=False)
+    monkeypatch.chdir(tmp_path)
+    assert main(["audit-verify"]) == 2
+    assert "ATTESTLINE_AUDIT_LOG" in capsys.readouterr().err
