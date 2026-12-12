@@ -107,7 +107,9 @@ def test_compare_clean_run_has_no_regressions() -> None:
     assert delta.recall_delta == pytest.approx(0.0)
 
 
-def test_cli_benchmark_skip_perf_no_record(tmp_path: Path, capsys) -> None:
+def test_cli_benchmark_skip_perf_no_record(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     rc = main(["benchmark", "--repo", str(tmp_path), "--skip-perf", "--no-record"])
     assert rc == 0
     out = capsys.readouterr().out
