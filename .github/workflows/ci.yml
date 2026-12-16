@@ -12,7 +12,9 @@ jobs:
         python-version: ["3.11", "3.12"]
     services:
       postgres:
-        image: postgres:18
+        # mirror.gcr.io is Google's Docker Hub pull-through mirror — anonymous
+        # pulls from shared runner IPs hit Docker Hub 429s regularly.
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_PASSWORD: attestline-test
           POSTGRES_DB: attestline_test
@@ -67,6 +69,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Pre-pull base image via mirror
+        # Anonymous Docker Hub pulls from shared runner IPs hit 429s; the
+        # GCR pull-through mirror serves identical content under the same tag.
+        run: |
+          docker pull mirror.gcr.io/library/python:3.13-slim
+          docker tag mirror.gcr.io/library/python:3.13-slim python:3.13-slim
       - name: Build image
         run: docker build -t attestline-ci .
       - name: Smoke check image
