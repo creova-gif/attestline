@@ -13,7 +13,14 @@ def test_dockerfile_hygiene() -> None:
     assert dockerfile.is_file(), "Dockerfile must exist at repository root"
 
     content = dockerfile.read_text(encoding="utf-8")
-    assert "python:3.12-slim" in content, "Dockerfile must use python:3.12-slim"
+    from_tags = re.findall(r"^\s*FROM\s+python:(\d+)\.(\d+)-slim\b", content, flags=re.MULTILINE)
+    assert from_tags, "Dockerfile must use python:X.Y-slim base images"
+    assert len(set(from_tags)) == 1, (
+        f"Dockerfile stages must share one python base tag, found: {from_tags}"
+    )
+    assert tuple(int(p) for p in from_tags[0]) >= (3, 12), (
+        f"Dockerfile base must be python>=3.12-slim, found: {from_tags[0]}"
+    )
 
     user_matches = re.findall(r"^\s*USER\s+(\S+)", content, flags=re.MULTILINE)
     assert user_matches, "Dockerfile must define a USER instruction"
