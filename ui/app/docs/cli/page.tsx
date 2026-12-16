@@ -210,7 +210,7 @@ const GROUPS: Group[] = [
       },
       {
         name: "benchmark",
-        desc: "Run the reproducible product benchmark (eval + suite + perf legs), record an environment-tiered artifact under benchmarks/results/, and diff against the previous same-tier run — the M3-gate evidence harness.",
+        desc: "Run the reproducible product benchmark (eval + suite + perf legs + versioned dataset cases via --dataset-dir), record an environment-tiered artifact under benchmarks/results/, and diff against the previous same-tier run — the M3-gate evidence harness.",
         example: "attestline benchmark --repo . --environment pilot --fail-on-regression",
       },
     ],

@@ -1,0 +1,33 @@
+{
+  "dataset_version": "1.0.0",
+  "generated": "2025-12-16",
+  "description": "Versioned benchmark dataset for Attestline drift-detection evals. Every case is pinned by a deterministic tree sha256 and carries provenance + data-rights declarations (proprietary-resources moat, M1->M2 gate).",
+  "cases": [
+    {
+      "id": "drift-recall-seeded",
+      "kind": "drift_recall",
+      "path": "cases/drift-recall-seeded",
+      "tree_sha256": "ec67181ca25c124b03b0a0b5f38dbefa00417587ece1fa63ebbf3e16c7a6bcad",
+      "description": "Seeded spec-vs-code drift: 5 planted mismatches (type, field, model, method, route) plus 2 fabricated citations that must be flagged.",
+      "provenance": {
+        "source": "authored-in-repo",
+        "license": "proprietary",
+        "data_rights": "synthetic fixture authored for this benchmark; contains no customer or third-party data",
+        "author": "attestline maintainers"
+      }
+    },
+    {
+      "id": "drift-clean-baseline",
+      "kind": "drift_recall",
+      "path": "cases/drift-clean-baseline",
+      "tree_sha256": "58cbd6f92fccffa18b7fc844dd65763f6dfd2d21c546f78eb402b3dd6866bd87",
+      "description": "Negative control: PRD fully aligned with the same fixture repo; zero drift findings and zero fabricated citations expected.",
+      "provenance": {
+        "source": "authored-in-repo",
+        "license": "proprietary",
+        "data_rights": "synthetic fixture authored for this benchmark; contains no customer or third-party data",
+        "author": "attestline maintainers"
+      }
+    }
+  ]
+}

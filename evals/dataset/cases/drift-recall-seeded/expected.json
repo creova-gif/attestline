@@ -1,0 +1,14 @@
+{
+  "kind": "drift_recall",
+  "min_recall": 0.85,
+  "seeded_mismatches": 5,
+  "mismatch_categories": [
+    "type_mismatch",
+    "missing_field",
+    "missing_model",
+    "method_mismatch",
+    "missing_route"
+  ],
+  "min_fabricated_citations": 2,
+  "max_unflagged_fabricated": 0
+}

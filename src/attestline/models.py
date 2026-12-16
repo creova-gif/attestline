@@ -308,6 +308,10 @@ class BenchmarkRunResult(BaseModel):
     drift_audit_ms: float = Field(ge=0.0)
     files_indexed: int = Field(ge=0)
     contracts_indexed: int = Field(ge=0)
+    dataset_manifest_ok: bool | None = None
+    dataset_cases_passed: int | None = Field(default=None, ge=0)
+    dataset_cases_total: int | None = Field(default=None, ge=0)
+    dataset_version: str | None = None
 
 
 class BenchmarkDelta(BaseModel):
