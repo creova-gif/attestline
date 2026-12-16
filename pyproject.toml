@@ -54,6 +54,9 @@ testpaths = ["tests"]
 [tool.mypy]
 strict = true
 python_version = "3.11"
+# evals/dataset holds benchmark fixture repos (deliberately duplicated
+# app/models.py across cases) — data for the drift evaluator, not modules.
+exclude = "^evals/dataset/"
 
 [[tool.mypy.overrides]]
 # `anthropic` is an optional extra ([project.optional-dependencies] llm); the
