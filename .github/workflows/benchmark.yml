@@ -1,0 +1,41 @@
+name: Benchmark
+on:
+  # Weekly evidence run — records an environment-tiered artifact under
+  # benchmarks/results/ and gates on regression vs the previous record.
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # commit the new run artifact back as evidence
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install pydantic fastapi httpx "psycopg[binary]>=3.2"
+      - name: Run product benchmark with regression gate
+        env:
+          PYTHONPATH: src:.
+        # Records benchmarks/results/<ts>-<sha>.json, runs the eval legs,
+        # the versioned-dataset cases (evals/dataset), and cold/warm index
+        # perf legs; exits 1 on eval/suite/dataset failure or on recall,
+        # fabricated-citation, suite-flip, or >1.5x latency regression vs
+        # the previous same-tier record.
+        run: python -m attestline.cli benchmark --repo . --environment laboratory --fail-on-regression
+      - name: Commit run artifact
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add benchmarks/results/
+          if git diff --cached --quiet; then
+            echo "no new artifact"
+          else
+            git commit -m "bench: record weekly laboratory run [skip ci]"
+            git push
+          fi
