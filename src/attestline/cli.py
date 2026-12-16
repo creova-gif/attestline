@@ -61,6 +61,13 @@ from attestline.feature_flags import (
     extract_feature_flags,
 )
 from attestline.federation import index_federated_repos
+from attestline.feedback import (
+    VerdictStore,
+    export_labels,
+    finding_fingerprint,
+    load_report_findings,
+    make_verdict,
+)
 from attestline.fields import (
     FieldDefinition,
     FieldDefinitionError,
@@ -83,7 +90,7 @@ from attestline.indexer import index_repository
 from attestline.ingest import IngestError, format_for_filename, parse_feedback
 from attestline.llm import default_llm_client, summarize_drift_report
 from attestline.mcp_server import run_mcp_server
-from attestline.models import AgentBenchReport, AgentTranscript, RepoMap
+from attestline.models import AgentBenchReport, AgentTranscript, DriftFinding, RepoMap
 from attestline.onboarding import compute_onboarding
 from attestline.plugin_validator import validate_plugin_manifests
 from attestline.prd import draft_prd
@@ -1168,6 +1175,112 @@ def main(argv: Sequence[str] | None = None) -> int:
                 for error in verification.errors:
                     print(f"  {error}")
         return 0 if verification.ok else 1
+
+    if args.command == "verdict":
+        verdict_store = VerdictStore(Path(args.store).expanduser())
+        if args.list:
+            labels = verdict_store.labels()
+            if not labels:
+                print("(no verdicts recorded)")
+            for label in labels:
+                print(
+                    f"{label.timestamp}\t{label.fingerprint}\t{label.verdict}"
+                    + (f"\t{label.exception_category}" if label.exception_category else "")
+                    + (f"\t{label.note}" if label.note else "")
+                )
+            return 0
+        if args.export:
+            try:
+                rendered = export_labels(verdict_store.store_path, fmt=args.format)
+            except ValueError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 2
+            if args.out:
+                args.out.write_text(rendered, encoding="utf-8")
+                print(f"Exported verdicts to {args.out}")
+            else:
+                print(rendered)
+            return 0
+        if not args.verdict:
+            if args.from_drift:
+                if not args.from_drift.is_file():
+                    print(
+                        f"Error: report {args.from_drift} not found.",
+                        file=sys.stderr,
+                    )
+                    return 2
+                try:
+                    findings = load_report_findings(args.from_drift)
+                except (OSError, ValueError) as exc:
+                    print(f"Error: cannot parse {args.from_drift}: {exc}", file=sys.stderr)
+                    return 2
+                if not findings:
+                    print("(no findings in report)")
+                for index, f in enumerate(findings):
+                    print(
+                        f"[{index}] {finding_fingerprint(f)}\t{f.category}"
+                        f"\t{f.severity}\t{f.spec_reference}"
+                        + (f" -> {f.code_citation}" if f.code_citation else "")
+                    )
+                return 0
+            print(
+                "Error: --verdict is required to record a label (or pass --list / --export).",
+                file=sys.stderr,
+            )
+            return 2
+        finding: DriftFinding | None = None
+        fingerprint = args.fingerprint
+        if args.from_drift:
+            if args.index is None:
+                print(
+                    "Error: --from-drift requires --index to pick a finding.",
+                    file=sys.stderr,
+                )
+                return 2
+            if not args.from_drift.is_file():
+                print(
+                    f"Error: report {args.from_drift} not found.",
+                    file=sys.stderr,
+                )
+                return 2
+            try:
+                findings = load_report_findings(args.from_drift)
+            except (OSError, ValueError) as exc:
+                print(f"Error: cannot parse {args.from_drift}: {exc}", file=sys.stderr)
+                return 2
+            if not 0 <= args.index < len(findings):
+                print(
+                    f"Error: --index {args.index} out of range "
+                    f"({len(findings)} findings in {args.from_drift}).",
+                    file=sys.stderr,
+                )
+                return 2
+            finding = findings[args.index]
+            fingerprint = finding_fingerprint(finding)
+        if not fingerprint:
+            print(
+                "Error: pass --fingerprint <id> or --from-drift <report.json> --index N.",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            recorded = make_verdict(
+                fingerprint=fingerprint,
+                verdict=args.verdict,
+                exception_category=args.category,
+                note=args.note,
+                finding=finding,
+            )
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        audit = default_audit_store()
+        verdict_store.record(recorded, audit=audit)
+        print(
+            f"Recorded {recorded.verdict} verdict for finding {recorded.fingerprint}"
+            + (f" ({recorded.exception_category})" if recorded.exception_category else "")
+        )
+        return 0
 
     if args.command == "orgs":
         org_backend = (args.backend or os.environ.get(ENV_ORG_BACKEND, "")).strip().lower()

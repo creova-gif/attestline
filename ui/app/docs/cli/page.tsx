@@ -228,6 +228,11 @@ const GROUPS: Group[] = [
         desc: "Verify the audit log's tamper-evident hash chain — detects edited, deleted, or reordered records across rotated generations.",
         example: "attestline audit-verify --store /var/log/audit.jsonl",
       },
+      {
+        name: "verdict",
+        desc: "Record an opt-in verdict on a drift finding (true/false positive, wont-fix, fixed, duplicate) into a local label store; --export produces a portable schema-versioned taxonomy file. Labels never leave the machine unless you export them.",
+        example: "attestline verdict --from-drift report.json --index 0 --verdict false_positive --category vendored_code",
+      },
     ],
   },
 ];

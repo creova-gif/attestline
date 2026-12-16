@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from attestline.bench_runner import bench_agent_ids
+from attestline.feedback import DEFAULT_VERDICT_STORE, ExceptionCategory, Verdict
 
 CLI_EPILOG = """Examples:
   python3 -m attestline.cli index --repo . --json
@@ -1304,6 +1305,83 @@ def build_parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="Emit JSON output",
+    )
+
+    verdict_parser = subparsers.add_parser(
+        "verdict",
+        help="Record an opt-in verdict on a drift finding (true/false positive, wont-fix, fixed, duplicate) and export the local label store.",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m attestline.cli drift --prd PRD.md --repo . --json > report.json\n"
+            "  python3 -m attestline.cli verdict --from-drift report.json --index 0 "
+            "--verdict false_positive --category vendored_code --note 'generated file'\n"
+            "  python3 -m attestline.cli verdict --list\n"
+            "  python3 -m attestline.cli verdict --export --format json --out verdicts.json\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    verdict_parser.add_argument(
+        "--from-drift",
+        type=Path,
+        default=None,
+        metavar="REPORT.json",
+        help="Drift report JSON to label a finding from (use with --index)",
+    )
+    verdict_parser.add_argument(
+        "--index",
+        type=int,
+        default=None,
+        help="Index into the report's findings list (0-based)",
+    )
+    verdict_parser.add_argument(
+        "--fingerprint",
+        default=None,
+        help="Finding fingerprint (16-hex, printed by verdict --list or computed from a report)",
+    )
+    verdict_parser.add_argument(
+        "--verdict",
+        choices=[v.value for v in Verdict],
+        default=None,
+        help="Outcome verdict for the finding",
+    )
+    verdict_parser.add_argument(
+        "--category",
+        choices=[c.value for c in ExceptionCategory],
+        default=None,
+        help="Exception taxonomy category explaining the verdict",
+    )
+    verdict_parser.add_argument(
+        "--note",
+        default="",
+        help="Free-text note (max 1000 chars)",
+    )
+    verdict_parser.add_argument(
+        "--list",
+        action="store_true",
+        help="Print recorded verdicts",
+    )
+    verdict_parser.add_argument(
+        "--export",
+        action="store_true",
+        help="Export the verdict store (explicit user action — the only way labels leave the machine)",
+    )
+    verdict_parser.add_argument(
+        "--format",
+        choices=["json", "jsonl"],
+        default="json",
+        help="Export format (default: json)",
+    )
+    verdict_parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Export destination (default: stdout)",
+    )
+    verdict_parser.add_argument(
+        "--store",
+        type=Path,
+        default=DEFAULT_VERDICT_STORE,
+        help="Verdict store path (default: .attestline/finding-verdicts.jsonl)",
     )
 
     bench_run_parser = subparsers.add_parser(
