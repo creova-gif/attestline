@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.server import create_app
-from attestline.audit_log import FileAuditStore, parse_audit_line
+from attestline.audit_log import FileAuditStore, parse_audit_line, verify_audit_chain
 from attestline.tenancy import OrgRegistry
 
 
@@ -567,3 +567,97 @@ def test_log_handler_path_is_redacted(tmp_path: Path) -> None:
     assert events[0].fields["auth_header"] == "[REDACTED]"
     # auth_header contains "authorization"? no — "token" no; it must still be
     # redacted because the Bearer-shaped value matches the value pattern.
+
+
+def test_torn_tail_truncated_on_next_append(tmp_path: Path) -> None:
+    """A crash mid-write leaves a truncated final line; the next append must
+    drop the garbage bytes so the file stays newline-terminated JSONL."""
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("ev1", {"a": "1"})
+    with path.open("ab") as handle:
+        handle.write(b'{"event":"ev2","timestamp":"2025-01-01T00:00:00Z","fiel')
+
+    store = FileAuditStore(path)
+    store.append("ev3", {"c": "3"})
+
+    lines = path.read_text().strip().splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[0])["event"] == "ev1"
+    assert json.loads(lines[1])["event"] == "ev3"
+    assert path.read_bytes().endswith(b"\n")
+    verification = verify_audit_chain(path)
+    assert verification.ok
+
+
+def test_unterminated_valid_record_recovered(tmp_path: Path) -> None:
+    """A crash that loses only the trailing newline leaves a complete record;
+    repair keeps the event and restores the terminator instead of dropping it."""
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("ev1", {"a": "1"})
+    data = path.read_bytes()
+    assert data.endswith(b"\n")
+    path.write_bytes(data[:-1])
+
+    store = FileAuditStore(path)
+    store.append("ev2", {"b": "2"})
+
+    lines = path.read_text().strip().splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[0])["event"] == "ev1"
+    assert json.loads(lines[0])["seq"] == 1
+    assert json.loads(lines[1])["seq"] == 2
+    verification = verify_audit_chain(path)
+    assert verification.ok
+
+
+def test_append_drops_torn_multibyte_tail(tmp_path: Path) -> None:
+    """A crash mid-UTF-8 sequence produces undecodable bytes; they truncate."""
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("ev1", {"a": "1"})
+    with path.open("ab") as handle:
+        handle.write('{"event":"év2"'.encode()[:-1])
+
+    FileAuditStore(path).append("ev2", {})
+
+    lines = path.read_text().strip().splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[1])["event"] == "ev2"
+    assert verify_audit_chain(path).ok
+
+
+def test_append_never_repairs_midfile_lines(tmp_path: Path) -> None:
+    """Malformed bytes mid-file are tamper evidence, not a torn tail — repair
+    must leave them for the verifier to flag."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    store.append("ev1", {})
+    store.append("ev2", {})
+    lines = path.read_text().splitlines(keepends=True)
+    lines.insert(1, "GARBAGE-LINE\n")
+    path.write_text("".join(lines))
+
+    FileAuditStore(path).append("ev3", {})
+
+    assert "GARBAGE-LINE" in path.read_text()
+    verification = verify_audit_chain(path)
+    assert not verification.ok
+    assert any("malformed" in e for e in verification.errors)
+
+
+def test_chain_continues_after_torn_tail_repair(tmp_path: Path) -> None:
+    """Truncating a torn chained record must not fork the chain: the next
+    append resumes seq/chain from the surviving head."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    store.append("ev1", {})
+    store.append("ev2", {})
+    data = path.read_bytes()
+    boundary = data.rfind(b"\n", 0, len(data) - 1)  # end of ev1's line
+    path.write_bytes(data[: boundary + 1] + b'{"event":"ev2","truncated')
+
+    recovered = FileAuditStore(path)
+    event = recovered.append("ev3", {})
+    assert event.seq == 2
+    verification = verify_audit_chain(path)
+    assert verification.ok
+    assert verification.last_seq == 2

@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 MAX_FIELD_VALUE_LEN = 500
 MAX_READ_BYTES = 8 * 1024 * 1024
 DEFAULT_MAX_STORE_BYTES = 32 * 1024 * 1024
+_TORN_TAIL_SCAN_BYTES = 1024 * 1024  # window for torn-tail boundary search
 DEFAULT_LIMIT = 100
 MAX_LIMIT = 500
 
@@ -230,10 +231,46 @@ class FileAuditStore:
         self._last_seq = 0
         self._last_chain = _CHAIN_GENESIS
 
+    def _repair_torn_tail(self) -> None:
+        """Restore the newline-terminated invariant after a crash mid-write.
+
+        Every committed record is written as ``json + "\\n"`` in one call, so
+        a file whose tail lacks a trailing newline holds an incomplete final
+        record — the writer was interrupted. A dangling line that still
+        validates as an ``AuditEvent`` lost only its terminator and is kept
+        (the newline is restored); an unparseable tail is truncated so
+        garbage bytes never ride forward into future rotations. Only the
+        tail is repaired — malformed mid-file lines are tamper evidence and
+        stay for the verifier to flag. Runs once lazily inside the append
+        lock, before chain-head recovery sees the file.
+        """
+        if not self._path.is_file():
+            return
+        size = self._path.stat().st_size
+        if size == 0:
+            return
+        with self._path.open("rb") as handle:
+            handle.seek(size - 1)
+            if handle.read(1) == b"\n":
+                return
+        tail = _read_tail(self._path, _TORN_TAIL_SCAN_BYTES)
+        boundary = tail.rfind(b"\n")
+        dangling = tail[boundary + 1 :]
+        truncate_at = size - len(dangling)
+        try:
+            AuditEvent.model_validate_json(dangling.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            with self._path.open("r+b") as handle:
+                handle.truncate(truncate_at)
+        else:
+            with self._path.open("ab") as handle:
+                handle.write(b"\n")
+
     def append(self, event: str, fields: Mapping[str, object] | None = None) -> AuditEvent:
         payload = fields or {}
         with self._lock:
             if self._last_seq is None:
+                self._repair_torn_tail()
                 self._recover_chain_head()
             prev_seq = self._last_seq or 0
             prev_chain = self._last_chain
