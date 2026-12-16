@@ -1534,6 +1534,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Exit 1 when the run regresses vs the previous same-tier record",
     )
     benchmark_parser.add_argument(
+        "--dataset-dir",
+        default="evals/dataset",
+        help=(
+            "Versioned benchmark dataset to verify + execute "
+            "(default: evals/dataset; skipped when absent)"
+        ),
+    )
+    benchmark_parser.add_argument(
         "--json",
         action="store_true",
         help="Emit the run (and delta vs previous) as JSON",

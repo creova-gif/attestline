@@ -20,6 +20,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from attestline.drift import check_spec_drift
+from attestline.eval_dataset import run_dataset
 from attestline.eval_runner import run_eval_benchmark, run_eval_suite
 from attestline.mcp_server import RepoIndexCache
 from attestline.models import (
@@ -61,6 +62,7 @@ def run_product_benchmark(
     environment: BenchmarkEnvironment = "laboratory",
     spec_path: Path | None = None,
     skip_perf: bool = False,
+    dataset_dir: Path | None = None,
 ) -> BenchmarkRunResult:
     """Run eval + suite + perf legs and return the recordable result.
 
@@ -97,6 +99,10 @@ def run_product_benchmark(
             + len(repo_map.adrs)
         )
 
+    dataset_result = None
+    if dataset_dir is not None and (dataset_dir / "manifest.json").is_file():
+        dataset_result = run_dataset(dataset_dir)
+
     return BenchmarkRunResult(
         recorded_at=_utc_now(),
         environment=environment,
@@ -118,6 +124,10 @@ def run_product_benchmark(
         drift_audit_ms=drift_audit_ms,
         files_indexed=files_indexed,
         contracts_indexed=contracts_indexed,
+        dataset_manifest_ok=dataset_result.manifest_ok if dataset_result else None,
+        dataset_cases_passed=dataset_result.cases_passed if dataset_result else None,
+        dataset_cases_total=dataset_result.cases_total if dataset_result else None,
+        dataset_version=dataset_result.dataset_version if dataset_result else None,
     )
 
 

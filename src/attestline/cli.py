@@ -2663,6 +2663,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 environment=args.environment,
                 spec_path=Path(args.spec) if args.spec else None,
                 skip_perf=args.skip_perf,
+                dataset_dir=Path(args.dataset_dir),
             )
         except (OSError, ValueError, ValidationError) as exc:
             print(f"Error: benchmark failed: {exc}", file=sys.stderr)
@@ -2701,6 +2702,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"({run.cache_speedup_ratio:.0f}x), "
                     f"drift audit {run.drift_audit_ms:.0f}ms"
                 )
+            if run.dataset_cases_total is not None:
+                ds_ok = (
+                    run.dataset_manifest_ok and run.dataset_cases_passed == run.dataset_cases_total
+                )
+                print(
+                    f"  dataset: {'PASS' if ds_ok else 'FAIL'}  "
+                    f"manifest {'ok' if run.dataset_manifest_ok else 'CORRUPT'} "
+                    f"(v{run.dataset_version}), "
+                    f"{run.dataset_cases_passed}/{run.dataset_cases_total} cases"
+                )
             if recorded_path is not None:
                 print(f"  recorded -> {recorded_path}")
             if delta is not None:
@@ -2714,6 +2725,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                     print(f"  REGRESSION: {note}")
         regressed = delta is not None and delta.regressions
         if not (run.eval_passed and run.suite_passed):
+            return 1
+        dataset_failed = run.dataset_cases_total is not None and not (
+            run.dataset_manifest_ok and run.dataset_cases_passed == run.dataset_cases_total
+        )
+        if dataset_failed:
             return 1
         if args.fail_on_regression and regressed:
             return 1
