@@ -816,6 +816,13 @@ class SQLiteOrgRegistry:
         except sqlite3.Error as exc:
             raise OrgRegistryError(f"org store {self._store_path} cannot be opened: {exc}") from exc
         self._migrate()
+        # The store holds key hashes and org metadata — owner-only, matching
+        # the file backend's mkstemp(0600) guarantee. WAL/SHM siblings carry
+        # the same data and are created with default umask, so chmod all three.
+        for suffix in ("", "-wal", "-shm"):
+            target = Path(str(self._store_path) + suffix)
+            if target.exists():
+                target.chmod(0o600)
 
     def _migrate(self) -> None:
         """Add columns introduced after the first schema (idempotent).

@@ -44,6 +44,21 @@ def _read_tail(path: Path, budget: int) -> bytes:
         return handle.read()
 
 
+def _ensure_owner_only(path: Path) -> None:
+    """Create ``path`` with 0600 or tighten an existing permissive mode.
+
+    The audit log carries org ids, client IPs, repo paths, and request ids —
+    the threat model lists it as an asset, so it gets the same owner-only
+    treatment as the org key store. Runs before each write open because a
+    fresh generation after rotation is created by ``open("a")`` under the
+    process umask (typically 0644).
+    """
+    if not path.exists():
+        path.touch(mode=0o600)
+    elif path.stat().st_mode & 0o777 != 0o600:
+        path.chmod(0o600)
+
+
 class AuditEvent(BaseModel):
     """One persisted audit record.
 
@@ -257,6 +272,7 @@ class FileAuditStore:
                     )
                     with self._path.open("a", encoding="utf-8") as handle:
                         handle.write(anchor.model_dump_json() + "\n")
+            _ensure_owner_only(self._path)
             with self._path.open("a", encoding="utf-8") as handle:
                 handle.write(line)
         return record
