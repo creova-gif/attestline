@@ -1384,6 +1384,67 @@ def build_parser() -> argparse.ArgumentParser:
         help="Verdict store path (default: .attestline/finding-verdicts.jsonl)",
     )
 
+    export_parser = subparsers.add_parser(
+        "export",
+        help="Export all customer data (orgs, artifacts, audit log, verdict labels) into a portable, hash-manifested directory.",
+        epilog=(
+            "Examples:\n"
+            "  python3 -m attestline.cli export --out ./attestline-export\n"
+            "  python3 -m attestline.cli export --out ./export --org-id acme --json\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    export_parser.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Export destination directory (created if missing)",
+    )
+    export_parser.add_argument(
+        "--org-id",
+        default=None,
+        help="Scope the export to a single org (default: all orgs)",
+    )
+    export_parser.add_argument(
+        "--store",
+        default=None,
+        help="Org registry store path or postgres DSN (default: ATTESTLINE_ORG_STORE or .attestline/orgs.json)",
+    )
+    export_parser.add_argument(
+        "--backend",
+        choices=["file", "sqlite", "postgres"],
+        default=None,
+        help="Org registry backend (default: ATTESTLINE_ORG_BACKEND or file)",
+    )
+    export_parser.add_argument(
+        "--artifacts-store",
+        default=None,
+        help="Artifact store path (default: ATTESTLINE_ARTIFACT_STORE or .attestline/artifacts.json)",
+    )
+    export_parser.add_argument(
+        "--artifacts-backend",
+        choices=["file", "sqlite", "postgres"],
+        default="file",
+        help="Artifact store backend (default: ATTESTLINE_ARTIFACT_BACKEND or file)",
+    )
+    export_parser.add_argument(
+        "--audit-store",
+        type=Path,
+        default=None,
+        help="Audit log path (default: ATTESTLINE_AUDIT_LOG; rotated generation included automatically)",
+    )
+    export_parser.add_argument(
+        "--verdict-store",
+        type=Path,
+        default=DEFAULT_VERDICT_STORE,
+        help="Verdict store path (default: .attestline/finding-verdicts.jsonl)",
+    )
+    export_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the export manifest as JSON",
+    )
+
     bench_run_parser = subparsers.add_parser(
         "bench-run",
         help=(

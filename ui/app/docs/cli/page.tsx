@@ -233,6 +233,11 @@ const GROUPS: Group[] = [
         desc: "Record an opt-in verdict on a drift finding (true/false positive, wont-fix, fixed, duplicate) into a local label store; --export produces a portable schema-versioned taxonomy file. Labels never leave the machine unless you export them.",
         example: "attestline verdict --from-drift report.json --index 0 --verdict false_positive --category vendored_code",
       },
+      {
+        name: "export",
+        desc: "Export all customer data — org registry, artifacts, audit log generations, verdict labels — into a portable directory with a sha256 manifest. Data portability by design; nothing is locked in.",
+        example: "attestline export --out ./attestline-export --org-id acme",
+      },
     ],
   },
 ];

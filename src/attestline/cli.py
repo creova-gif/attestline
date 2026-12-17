@@ -18,6 +18,7 @@ from attestline.agent_bench import bench_task_catalog
 from attestline.artifacts import (
     ENV_ARTIFACT_BACKEND,
     ENV_ARTIFACT_STORE,
+    ArtifactStore,
     ArtifactStoreError,
     EvidenceLink,
     artifact_store_for_path,
@@ -93,6 +94,7 @@ from attestline.mcp_server import run_mcp_server
 from attestline.models import AgentBenchReport, AgentTranscript, DriftFinding, RepoMap
 from attestline.onboarding import compute_onboarding
 from attestline.plugin_validator import validate_plugin_manifests
+from attestline.portability import export_bundle
 from attestline.prd import draft_prd
 from attestline.publisher import (
     PublishResult,
@@ -125,6 +127,7 @@ from attestline.tenancy import (
     ENV_ORG_STORE,
     ENV_PG_DSN,
     OrgRegistryError,
+    OrgStore,
     default_org_registry,
     migrate_registry,
     org_registry_for_path,
@@ -1280,6 +1283,65 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"Recorded {recorded.verdict} verdict for finding {recorded.fingerprint}"
             + (f" ({recorded.exception_category})" if recorded.exception_category else "")
         )
+        return 0
+
+    if args.command == "export":
+        org_backend = (args.backend or os.environ.get(ENV_ORG_BACKEND, "")).strip().lower()
+        org_store_arg = (
+            args.store
+            if args.store is not None
+            else (os.environ.get(ENV_PG_DSN, "") if org_backend == "postgres" else "")
+            or os.environ.get(ENV_ORG_STORE, "")
+            or str(DEFAULT_STORE_PATH)
+        )
+        registry: OrgStore | None = None
+        try:
+            registry = org_registry_for_path(
+                org_store_arg if org_backend == "postgres" else Path(org_store_arg),
+                args.backend,
+            )
+        except OrgRegistryError as exc:
+            print(f"Warning: org store unavailable — {exc}", file=sys.stderr)
+        art_backend = (
+            (args.artifacts_backend or os.environ.get(ENV_ARTIFACT_BACKEND, "")).strip().lower()
+        )
+        art_store_arg = (
+            args.artifacts_store
+            if args.artifacts_store is not None
+            else os.environ.get(ENV_ARTIFACT_STORE, "")
+        )
+        artifact_store: ArtifactStore | None = None
+        try:
+            artifact_store = artifact_store_for_path(art_store_arg or None, art_backend or "file")
+        except (ArtifactStoreError, OSError) as exc:
+            print(f"Warning: artifact store unavailable — {exc}", file=sys.stderr)
+        audit_env = os.environ.get("ATTESTLINE_AUDIT_LOG", "").strip()
+        audit_path = args.audit_store or (Path(audit_env) if audit_env else None)
+        audit_paths = []
+        if audit_path is not None:
+            audit_paths = [
+                audit_path.with_name(audit_path.name + ".1"),
+                audit_path,
+            ]
+        exported = export_bundle(
+            org_store=registry,
+            artifact_store=artifact_store,
+            audit_paths=audit_paths,
+            verdict_path=Path(args.verdict_store).expanduser(),
+            out_dir=Path(args.out),
+            org_id=args.org_id,
+        )
+        if args.json:
+            print(exported.model_dump_json(indent=2, by_alias=True))
+        else:
+            print(f"Exported to {args.out}:")
+            for name, component in exported.components.items():
+                print(
+                    f"  {name}\t{component.file}\t{component.records} records"
+                    f"\t{component.sha256[:12]}…"
+                )
+            for skipped_item in exported.skipped:
+                print(f"  skipped: {skipped_item}")
         return 0
 
     if args.command == "orgs":
