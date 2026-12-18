@@ -856,7 +856,7 @@ class PostgresOrgStore:
             return str(row[0]), assigned
 
     def resolve_key(self, token: str, *, record_use: bool = True) -> str | None:
-        """Resolve a presented ``pmk_`` key to its org id, or None.
+        """Resolve a presented ``alk_`` (or legacy ``pmk_``) key to its org id, or None.
 
         Revoked keys never resolve. On success the key's ``last_used_at`` is
         stamped — the metering hook the SaaS layer builds on. Pass

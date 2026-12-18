@@ -534,7 +534,7 @@ class SSOSelectRequest(BaseModel):
 
 
 class SSOSessionResponse(BaseModel):
-    """A minted pms_ session token — member-role org credential."""
+    """A minted als_ session token — member-role org credential."""
 
     token: str
     org_id: str

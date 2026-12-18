@@ -37,7 +37,7 @@ def test_admin_creates_and_lists_org(tmp_path: Path) -> None:
     body = created.json()
     assert body["org"]["org_id"] == "acme-corp"
     assert body["org"]["name"] == "Acme Corp"
-    assert body["api_key"].startswith("pmk_")
+    assert body["api_key"].startswith("alk_")
     # Safe projection: no key material in the org view.
     assert "key_hash" not in str(body["org"])
 
@@ -85,7 +85,7 @@ def test_issue_and_revoke_key(tmp_path: Path) -> None:
     issued = client.post("/v1/orgs/acme/keys", json={"label": "ci"}, headers=ADMIN)
     assert issued.status_code == 201
     body = issued.json()
-    assert body["api_key"].startswith("pmk_")
+    assert body["api_key"].startswith("alk_")
     assert body["key_id"]
 
     # The issued key authenticates.
@@ -420,7 +420,7 @@ def test_public_signup_creates_org_and_key(tmp_path: Path) -> None:
     assert resp.status_code == 201
     body = resp.json()
     assert body["org"]["org_id"] == "new-workspace"
-    assert body["api_key"].startswith("pmk_")
+    assert body["api_key"].startswith("alk_")
 
     # The minted key authenticates as the new org's admin.
     whoami = client.get(

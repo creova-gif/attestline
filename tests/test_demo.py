@@ -123,18 +123,28 @@ def test_orgs_are_isolated(store: ArtifactStore) -> None:
     assert len(store.list_artifacts("other")) == 9
 
 
-def test_cli_demo(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_demo(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     store_path = str(tmp_path / "artifacts.json")
+    org_store = tmp_path / "orgs.json"
+    monkeypatch.setenv("ATTESTLINE_ORG_STORE", str(org_store))
     assert cli_main(["demo", "--store", store_path, "--org-id", "demo"]) == 0
     out = capsys.readouterr().out
     assert "seeded 9 artifacts" in out
     assert "verified_links=" in out
     assert "onboarding: 8/9" in out
     assert "next: handed_off" in out
+    assert "org demo" in out and "registered" in out
+    assert "alk_" in out
 
     # Idempotent second run.
     assert cli_main(["demo", "--store", store_path, "--org-id", "demo"]) == 0
-    assert "already seeded" in capsys.readouterr().out
+    second = capsys.readouterr().out
+    assert "already seeded" in second
+    assert "registered" not in second
 
     # JSON mode.
     assert (
@@ -152,6 +162,7 @@ def test_cli_demo(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     )
     report = json.loads(capsys.readouterr().out)
     assert report["already_seeded"] is True
+    assert report["org_registered"] is False
     assert report["onboarding"]["complete"] == 8
 
 

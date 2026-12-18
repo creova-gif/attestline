@@ -157,7 +157,7 @@ docker compose up --build
 ### Configuration
 
 - `ATTESTLINE_API_TOKEN`: Bearer token for API authentication. Required when binding `serve` to a non-loopback host (anything other than `127.0.0.1`, `localhost`, or `::1`).
-- `ATTESTLINE_ORG_STORE`: Path to the multi-tenant org registry JSON (default `.attestline/orgs.json` for the `attestline orgs` CLI). When set on the server, per-org API keys (`pmk_...`) authenticate alongside `ATTESTLINE_API_TOKEN` and bind an `org_id` to the request — with per-tenant rate-limit buckets, an org-scoped index cache, and admin-registered `workspace_roots` gating which repos each org can reach, and `403` on admin-only endpoints (`/v1/cache/clear`, `/v1/github-app/*`).
+- `ATTESTLINE_ORG_STORE`: Path to the multi-tenant org registry JSON (default `.attestline/orgs.json` for the `attestline orgs` CLI). When set on the server, per-org API keys (`alk_...`) authenticate alongside `ATTESTLINE_API_TOKEN` and bind an `org_id` to the request — with per-tenant rate-limit buckets, an org-scoped index cache, and admin-registered `workspace_roots` gating which repos each org can reach, and `403` on admin-only endpoints (`/v1/cache/clear`, `/v1/github-app/*`).
 - `ATTESTLINE_WEBHOOK_SECRET`: HMAC secret used to verify incoming GitHub webhook signatures.
 - `ATTESTLINE_LINEAR_WEBHOOK_SECRET`: HMAC-SHA256 secret used to verify incoming Linear webhook signatures (`Linear-Signature`).
 - `ATTESTLINE_JIRA_WEBHOOK_SECRET`: HMAC-SHA256 secret used to verify incoming Jira webhook signatures (`X-Hub-Signature`); falls back to Bearer `ATTESTLINE_API_TOKEN` when unset.

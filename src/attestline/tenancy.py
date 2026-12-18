@@ -1,7 +1,7 @@
 """Multi-tenant organization registry for the Attestline team layer.
 
 An :class:`OrgRegistry` persists organizations and their API keys to a JSON
-store file. Keys are issued as ``pmk_<key_id>_<secret>`` — the secret is shown
+store file. Keys are issued as ``alk_<key_id>_<secret>`` — the secret is shown
 once at issue time and only its SHA-256 hash is stored. Resolution parses the
 key id, hashes the presented secret, and compares digests in constant time;
 revoked keys never resolve.
@@ -35,7 +35,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 OrgRole = Literal["admin", "member"]
 
-ORG_KEY_PREFIX = "pmk"
+ORG_KEY_PREFIX = "alk"
+LEGACY_ORG_KEY_PREFIXES = ("pmk",)
+_ACCEPTED_KEY_PREFIXES = frozenset((ORG_KEY_PREFIX, *LEGACY_ORG_KEY_PREFIXES))
 _KEY_ID_ALPHABET = "0123456789abcdef"
 _ORG_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
 DEFAULT_ORG_ID = "default"
@@ -73,7 +75,7 @@ class OrgApiKey(BaseModel):
 class OrgSSOMember(BaseModel):
     """A GitHub identity that has signed into an org via SSO.
 
-    Directory bookkeeping only — sessions remain stateless `pms_` tokens;
+    Directory bookkeeping only — sessions remain stateless `als_` tokens;
     this records who has signed in so org admins get a member list.
     """
 
@@ -166,7 +168,7 @@ def _hash_secret(secret: str) -> str:
 
 def _parse_key(token: str) -> tuple[str, str] | None:
     parts = token.split("_", 2)
-    if len(parts) != 3 or parts[0] != ORG_KEY_PREFIX or not parts[1] or not parts[2]:
+    if len(parts) != 3 or parts[0] not in _ACCEPTED_KEY_PREFIXES or not parts[1] or not parts[2]:
         return None
     key_id, secret = parts[1], parts[2]
     if not all(c in _KEY_ID_ALPHABET for c in key_id):
@@ -175,7 +177,11 @@ def _parse_key(token: str) -> tuple[str, str] | None:
 
 
 def parse_org_key(token: str) -> tuple[str, str] | None:
-    """Parse a ``pmk_<key_id>_<secret>`` token into ``(key_id, secret)``."""
+    """Parse a ``alk_<key_id>_<secret>`` token into ``(key_id, secret)``.
+
+    Legacy ``pmk_`` keys issued before the rebrand still parse — existing
+    keys keep working; only newly minted keys carry the new prefix.
+    """
     return _parse_key(token)
 
 
@@ -718,7 +724,7 @@ class OrgRegistry:
             return None, 0
 
     def resolve_key(self, token: str, *, record_use: bool = True) -> str | None:
-        """Resolve a presented ``pmk_`` key to its org id, or None.
+        """Resolve a presented ``alk_`` (or legacy ``pmk_``) key to its org id, or None.
 
         Revoked keys never resolve. On success the key's ``last_used_at`` is
         stamped — the metering hook the SaaS layer builds on. Pass
@@ -1439,7 +1445,7 @@ class SQLiteOrgRegistry:
             return str(row[0]), assigned
 
     def resolve_key(self, token: str, *, record_use: bool = True) -> str | None:
-        """Resolve a presented ``pmk_`` key to its org id, or None.
+        """Resolve a presented ``alk_`` (or legacy ``pmk_``) key to its org id, or None.
 
         Revoked keys never resolve. On success the key's ``last_used_at`` is
         stamped — the metering hook the SaaS layer builds on. Pass

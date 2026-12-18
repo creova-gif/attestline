@@ -22,7 +22,7 @@ def test_orgs_create_list_issue_revoke_flow(
     assert main(_orgs(store, "create", "--name", "Acme Corp", "--json")) == 0
     created = json.loads(capsys.readouterr().out)
     assert created["org"]["org_id"] == "acme-corp"
-    assert created["api_key"].startswith("pmk_")
+    assert created["api_key"].startswith("alk_")
 
     assert main(_orgs(store, "list", "--json")) == 0
     listed = json.loads(capsys.readouterr().out)
@@ -51,7 +51,7 @@ def test_orgs_create_list_issue_revoke_flow(
 
     assert main(_orgs(store, "issue-key", "--org-id", "acme-corp", "--label", "ci")) == 0
     out = capsys.readouterr().out
-    assert "pmk_" in out
+    assert "alk_" in out
 
     key_id = listed["orgs"][0]["keys"][0]["key_id"]
     assert main(_orgs(store, "revoke-key", "--key-id", key_id)) == 0

@@ -29,10 +29,17 @@ def test_create_org_issues_prefixed_key_and_stores_hash_only(
     registry = _registry(tmp_path)
     org, api_key = registry.create_org("Acme Corp")
     assert org.org_id == "acme-corp"
-    assert api_key.startswith("pmk_")
+    assert api_key.startswith("alk_")
     raw = (tmp_path / "orgs.json").read_text()
     assert api_key.split("_", 2)[2] not in raw
     assert org.keys[0].key_hash in raw
+
+
+def test_create_org_legacy_pmk_prefix_still_resolves(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    org, api_key = registry.create_org("Acme Corp")
+    legacy_key = "pmk_" + api_key.split("_", 1)[1]
+    assert registry.resolve_key(legacy_key) == org.org_id
 
 
 def test_create_org_rejects_duplicate_and_invalid_ids(tmp_path: Path) -> None:
@@ -185,7 +192,7 @@ def test_cli_orgs_lifecycle(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     assert main(["orgs", "create", "--name", "Acme Corp", "--store", str(store)]) == 0
     out = capsys.readouterr().out
     api_key = next(line.split(": ", 1)[1] for line in out.splitlines() if "API key" in line)
-    assert api_key.startswith("pmk_")
+    assert api_key.startswith("alk_")
 
     assert main(["orgs", "list", "--store", str(store), "--json"]) == 0
     listed = json.loads(capsys.readouterr().out)
@@ -488,7 +495,7 @@ def test_sqlite_backend_parity_with_file_backend(tmp_path: Path) -> None:
     for reg in (file_reg, lite_reg):
         org, key = reg.create_org("Acme Corp")
         assert org.org_id == "acme-corp"
-        assert key.startswith("pmk_")
+        assert key.startswith("alk_")
         assert reg.resolve_key(key) == "acme-corp"
         reg.issue_key("acme-corp", label="ci")
         reg.add_workspace_root("acme-corp", str(tmp_path))

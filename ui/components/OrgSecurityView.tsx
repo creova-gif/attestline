@@ -330,7 +330,7 @@ export default function OrgSecurityView({
                 {issuedKey ? (
                   <div className="orgsec-issued">
                     <span className="mono orgsec-issued-label">
-                      pmk_… shown once — store it now
+                      alk_… shown once — store it now
                     </span>
                     <div className="orgsec-issued-row">
                       <code className="orgsec-issued-key">{issuedKey}</code>
@@ -392,7 +392,7 @@ export default function OrgSecurityView({
                         className={`orgsec-keyrow${k.revoked ? " revoked" : ""}`}
                       >
                         <span className="mono orgsec-key-id">
-                          pmk_…{k.key_id.slice(-4)}
+                          alk_…{k.key_id.slice(-4)}
                         </span>
                         <div className="orgsec-key-meta">
                           <span className="orgsec-key-label">

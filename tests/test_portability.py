@@ -70,9 +70,7 @@ def test_cli_export_full_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.chdir(tmp_path)
     assert main(["orgs", "create", "--name", "Acme", "--store", ".attestline/orgs.json"]) == 0
     verdicts = tmp_path / "verdicts.jsonl"
-    verdicts.write_text(
-        '{"fingerprint": "abcdef0123456789", "verdict": "wont_fix"}\n'
-    )
+    verdicts.write_text('{"fingerprint": "abcdef0123456789", "verdict": "wont_fix"}\n')
     out_dir = tmp_path / "export"
     rc = main(
         [
@@ -91,12 +89,11 @@ def test_cli_export_full_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     orgs = json.loads((out_dir / "orgs.json").read_text())["orgs"]
     assert len(orgs) == 1 and orgs[0]["org_id"] == "acme"
     # plaintext keys are never persisted anywhere to export
-    assert all("pmk_" not in (out_dir / "orgs.json").read_text() for _ in [0])
+    exported_orgs = (out_dir / "orgs.json").read_text()
+    assert "alk_" not in exported_orgs and "pmk_" not in exported_orgs
 
 
-def test_cli_export_org_scope_filters_orgs(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_cli_export_org_scope_filters_orgs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     main(["orgs", "create", "--name", "Acme", "--store", ".attestline/orgs.json"])
     main(["orgs", "create", "--name", "Beta", "--store", ".attestline/orgs.json"])

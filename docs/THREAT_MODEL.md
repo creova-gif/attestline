@@ -1,13 +1,13 @@
 # Threat Model
 
-- **Assets:** Admin API token, org API keys (`pmk_` hashes), GitHub App private key + installation tokens, webhook secrets, repository contents under the workspace root, audit logs, downstream integrations (Linear/Jira/GitHub).
+- **Assets:** Admin API token, org API keys (`alk_` hashes), GitHub App private key + installation tokens, webhook secrets, repository contents under the workspace root, audit logs, downstream integrations (Linear/Jira/GitHub).
 - **Trust Boundaries:** Internet client → API server → filesystem (workspace, org store) → outbound integrations (GitHub, Langfuse, BigQuery, LLM, ticket trackers).
-- **Identity model:** `ATTESTLINE_API_TOKEN` is the deployment admin credential; `pmk_*` org keys authenticate a single org with least-privilege scope; HMAC webhook secrets authenticate provider deliveries; the GitHub App authenticates via RS256 JWT + installation tokens.
+- **Identity model:** `ATTESTLINE_API_TOKEN` is the deployment admin credential; `alk_*` org keys authenticate a single org with least-privilege scope; HMAC webhook secrets authenticate provider deliveries; the GitHub App authenticates via RS256 JWT + installation tokens.
 
 ## Mitigations
 
 - **Server Bind Guard (`api/server.py`):** `ATTESTLINE_API_TOKEN` is required when binding outside loopback hosts (`127.0.0.1`, `localhost`, `::1`).
-- **Org API Keys (`src/attestline/tenancy.py`):** `pmk_` keys are shown once, persisted only as SHA-256 hashes in a `0600` store, resolved with `hmac.compare_digest`, revocable by id, and metered via `last_used_at`. Atomic tempfile+`os.replace` writes.
+- **Org API Keys (`src/attestline/tenancy.py`):** `alk_` keys are shown once, persisted only as SHA-256 hashes in a `0600` store, resolved with `hmac.compare_digest`, revocable by id, and metered via `last_used_at`. Atomic tempfile+`os.replace` writes.
 - **Admin Gating:** Org keys receive `403` on deployment endpoints (`/v1/cache/clear`, `/v1/github-app/*`, `/metrics`); only the admin token (or open local mode) may call them.
 - **Per-Tenant Isolation:** Rate limits bucket per-org (`org:<id>`, IP fallback); the repository index cache is namespaced `(scope, path)` so tenants never share cached `RepoMap`s.
 - **Per-Org Workspace Roots:** Org-key requests must resolve under admin-registered `workspace_roots` (empty = deny all) layered under global `allowed_workspace_root` containment; denials emit `repo_root_denied` audit events.

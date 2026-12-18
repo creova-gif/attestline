@@ -2434,8 +2434,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         except ArtifactStoreError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2
+        org_registered = False
+        demo_api_key: str | None = None
+        d_org_backend = (os.environ.get(ENV_ORG_BACKEND, "")).strip().lower()
+        d_org_store_arg = (
+            (os.environ.get(ENV_PG_DSN, "") if d_org_backend == "postgres" else "")
+            or os.environ.get(ENV_ORG_STORE, "")
+            or str(DEFAULT_STORE_PATH)
+        )
+        try:
+            dregistry = org_registry_for_path(
+                d_org_store_arg if d_org_backend == "postgres" else Path(d_org_store_arg),
+                d_org_backend or None,
+            )
+            if dregistry.get_org(args.org_id) is None:
+                _, demo_api_key = dregistry.create_org(
+                    f"Demo Org ({args.org_id})", org_id=args.org_id
+                )
+                org_registered = True
+        except OrgRegistryError as exc:
+            print(f"Warning: org registry unavailable — {exc}", file=sys.stderr)
         if args.json:
-            print(json.dumps(dseed.model_dump(mode="json"), indent=2))
+            demo_out = dseed.model_dump(mode="json")
+            demo_out["org_registered"] = org_registered
+            if demo_api_key is not None:
+                demo_out["api_key"] = demo_api_key
+            print(json.dumps(demo_out, indent=2))
             return 0
         if dseed.already_seeded:
             print(f"{dseed.org_id}	already seeded")
@@ -2446,6 +2470,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             for dkey, daid in dseed.created.items():
                 print(f"  {dkey}\t{daid}")
+        if org_registered:
+            print(f"org {args.org_id}	registered (api key: {demo_api_key})")
         if dseed.onboarding is not None:
             onb = dseed.onboarding
             print(f"onboarding: {onb.complete}/{onb.total}\tnext: {onb.next_step or 'complete'}")

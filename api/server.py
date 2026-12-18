@@ -2433,7 +2433,7 @@ def create_app(
 
     # --- Product artifacts -------------------------------------------------
     # The PM-workspace entity layer: durable, org-owned artifacts with typed
-    # evidence links. Org credentials (pmk_ keys, pms_ sessions) read and
+    # evidence links. Org credentials (alk_ keys, als_ sessions) read and
     # write only their own org's artifacts — tenant isolation is enforced by
     # binding every store call to the resolved org_id. The deployment admin
     # token may act on any org via ?org_id= (default: "default").
