@@ -111,6 +111,37 @@ def test_repo_index_cache_hit_and_invalidation(
     assert "active" in field_names
 
 
+def test_repo_index_cache_ignores_generated_and_runtime_dirs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Regression: a dev server writing .next/ or the CLI writing
+    # .attestline/ stores used to churn the fingerprint, forcing a full
+    # re-index on every request.
+    repo = _build_sample_repo(tmp_path)
+
+    call_count = 0
+
+    def spy_index_repository(repo_root: Path) -> RepoMap:
+        nonlocal call_count
+        call_count += 1
+        return index_repository(repo_root)
+
+    monkeypatch.setattr(mcp_server_module, "index_repository", spy_index_repository)
+
+    cache = RepoIndexCache()
+    first = cache.get_or_index(repo)
+    assert call_count == 1
+
+    for churn_dir in (".next", ".attestline", "out", "coverage", "target"):
+        d = repo / churn_dir
+        d.mkdir()
+        (d / "artifact.json").write_text("{}", encoding="utf-8")
+        assert cache.get_or_index(repo) is first
+
+    assert call_count == 1
+
+
 def test_mcp_server_protocol_and_tools_over_stdio(tmp_path: Path) -> None:
     repo = _build_sample_repo(tmp_path)
     prd_md = _sample_prd()

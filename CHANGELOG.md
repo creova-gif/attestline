@@ -5,6 +5,8 @@ All notable changes to Attestline are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Index cache stability under dev churn**: `RepoIndexCache` fingerprints used to walk `.next/`, `.attestline/`, `out/`, `coverage/`, `target/` and other dot dirs — a running Next dev server or CLI store write invalidated the fingerprint, forcing a full re-index on every served request (~13s each on a large repo). The fingerprint walk now shares the indexer's `IGNORED_DIRS` + dot-dir rule, so generated/runtime dirs no longer invalidate while real source changes still do.
+
 - **Export artifact-backend env fix**: `attestline export` now honors `ATTESTLINE_ARTIFACT_BACKEND` — the `--artifacts-backend` flag defaulted to `file`, shadowing the env var so a configured sqlite/postgres artifact store was opened as JSON and crashed on decode. Flag now defaults to `None` like `--backend`, restoring env fallback.
 
 - **Federated drift alias hints**: `attestline federate --repos a=... b=... --prd SPEC.md` now annotates fabricated-citation findings whose cited path exists under a repo alias — remediation tells you to cite `a/app/models.py:4` instead of flagging `app/models.py:4` as missing. Genuinely nonexistent paths (no alias resolves them) get no hint, so real fabrications stay honest.

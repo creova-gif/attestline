@@ -12,7 +12,7 @@ from attestline.checklists import generate_edge_case_checklist
 from attestline.drift import check_spec_drift
 from attestline.embeddings import default_embedder
 from attestline.feature_flags import audit_feature_flags_and_rollout
-from attestline.indexer import index_repository
+from attestline.indexer import IGNORED_DIRS, index_repository
 from attestline.llm import default_llm_client
 from attestline.models import RepoMap
 from attestline.release_notes import generate_release_notes_and_coverage
@@ -24,20 +24,7 @@ MCP_PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "attestline"
 SERVER_VERSION = "0.6.0"
 
-SKIP_DIRS: frozenset[str] = frozenset(
-    {
-        ".git",
-        "node_modules",
-        ".venv",
-        "venv",
-        "__pycache__",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-        "dist",
-        "build",
-    }
-)
+SKIP_DIRS: frozenset[str] = IGNORED_DIRS
 
 FileFingerprint = tuple[str, int, int]
 RepoFingerprint = tuple[FileFingerprint, ...]
@@ -356,7 +343,9 @@ class RepoIndexCache:
         records: list[FileFingerprint] = []
 
         for dirpath, dirnames, filenames in os.walk(resolved_root):
-            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+            dirnames[:] = sorted(
+                d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")
+            )
             dir_path = Path(dirpath)
             for filename in filenames:
                 file_path = dir_path / filename

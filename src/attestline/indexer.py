@@ -40,6 +40,12 @@ IGNORED_DIRS: frozenset[str] = frozenset(
         ".ruff_cache",
         "dist",
         "build",
+        # Generated artifacts, not contracts: fingerprinting or indexing
+        # them wastes work and their writes churn the RepoIndexCache.
+        "out",
+        "coverage",
+        "htmlcov",
+        "target",
     }
 )
 
