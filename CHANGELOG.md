@@ -5,6 +5,8 @@ All notable changes to Attestline are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Handoff `isError` honesty**: `attestline handoff` no longer stamps `dispatched` on MCP tool failures — a JSON-RPC `result` carrying `isError: true` (how gateways report a *completed* call that failed) now classifies as `gateway_error` with the tool's message, so the artifact receipt stays truthful.
+
 - **Index cache stability under dev churn**: `RepoIndexCache` fingerprints used to walk `.next/`, `.attestline/`, `out/`, `coverage/`, `target/` and other dot dirs — a running Next dev server or CLI store write invalidated the fingerprint, forcing a full re-index on every served request (~13s each on a large repo). The fingerprint walk now shares the indexer's `IGNORED_DIRS` + dot-dir rule, so generated/runtime dirs no longer invalidate while real source changes still do.
 
 - **Export artifact-backend env fix**: `attestline export` now honors `ATTESTLINE_ARTIFACT_BACKEND` — the `--artifacts-backend` flag defaulted to `file`, shadowing the env var so a configured sqlite/postgres artifact store was opened as JSON and crashed on decode. Flag now defaults to `None` like `--backend`, restoring env fallback.
