@@ -29,7 +29,9 @@ execution tape recording every decision.
   recorded in `attrs.handoff` and returned as the receipt handle —
   it is the correlation key into the gateway's tape
   (`keelway trace inspect --trace-id ...`).
-- Outcomes map honestly: JSON-RPC `result` → `dispatched`;
+- Outcomes map honestly: JSON-RPC `result` → `dispatched` (a result
+  carrying `isError: true` — a completed call that failed — maps to
+  `gateway_error` instead, so refusals can't stamp a success receipt);
   `-32005` → `approval_denied` (P-10 gate); `-32000` → `policy_denied`;
   `-32004` → `budget_exceeded`; other errors → `gateway_error`;
   transport failure → `unreachable` (recorded, not raised).
@@ -49,3 +51,17 @@ execution tape recording every decision.
   the gateway decided, with the trace ID needed to audit the tape.
 - Denied/failed handoffs are first-class recorded states on the
   artifact, not silent errors.
+
+## Implementation note — 2026-12-19
+
+The gateway shipped as keelway PR #457: `POST /mcp` in
+`keelway/core/api/mcp_gateway_routes.py` (keelway ADR-0049) — a
+streamable-HTTP JSON-RPC transport over the existing `MCPProtocolServer`
+rather than the originally sketched standalone Rust `keelway-mcp-gateway`
+binary. The contract is unchanged: `tools/call` with
+`tasks__create_task`, bearer auth at transport (401), Cedar/RBAC denials
+as `-32000`, `settings.max_cost_per_task_usd` as `-32004`, and tasks born
+in `awaiting_approval` behind the existing `approve_tier3` transition.
+Verified live in both directions: `attestline handoff` → `dispatched` →
+gated task + evidence rows + trace-correlated audit event; auditor-role
+token → `-32000` → `policy_denied` receipt.
