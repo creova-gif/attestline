@@ -116,5 +116,23 @@ def test_cli_export_org_scope_filters_orgs(tmp_path: Path, monkeypatch: pytest.M
     assert [o["org_id"] for o in orgs] == ["acme"]
 
 
+def test_cli_export_artifact_backend_env_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression: --artifacts-backend used to default to "file", making
+    # ATTESTLINE_ARTIFACT_BACKEND dead for export — a sqlite store was
+    # opened as JSON and crashed on decode.
+    monkeypatch.chdir(tmp_path)
+    db = tmp_path / "artifacts.db"
+    monkeypatch.setenv("ATTESTLINE_ARTIFACT_BACKEND", "sqlite")
+    monkeypatch.setenv("ATTESTLINE_ARTIFACT_STORE", str(db))
+    assert main(["demo"]) == 0
+    out_dir = tmp_path / "export"
+    assert main(["export", "--out", str(out_dir)]) == 0
+    manifest = json.loads((out_dir / "manifest.json").read_text())
+    assert "artifacts" in manifest["components"]
+    assert manifest["components"]["artifacts"]["records"] > 0
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))

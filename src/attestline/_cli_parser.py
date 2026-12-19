@@ -1424,7 +1424,7 @@ def build_parser() -> argparse.ArgumentParser:
     export_parser.add_argument(
         "--artifacts-backend",
         choices=["file", "sqlite", "postgres"],
-        default="file",
+        default=None,
         help="Artifact store backend (default: ATTESTLINE_ARTIFACT_BACKEND or file)",
     )
     export_parser.add_argument(

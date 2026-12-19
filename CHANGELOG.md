@@ -5,6 +5,8 @@ All notable changes to Attestline are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Export artifact-backend env fix**: `attestline export` now honors `ATTESTLINE_ARTIFACT_BACKEND` — the `--artifacts-backend` flag defaulted to `file`, shadowing the env var so a configured sqlite/postgres artifact store was opened as JSON and crashed on decode. Flag now defaults to `None` like `--backend`, restoring env fallback.
+
 - **Federated drift alias hints**: `attestline federate --repos a=... b=... --prd SPEC.md` now annotates fabricated-citation findings whose cited path exists under a repo alias — remediation tells you to cite `a/app/models.py:4` instead of flagging `app/models.py:4` as missing. Genuinely nonexistent paths (no alias resolves them) get no hint, so real fabrications stay honest.
 - **Rebrand completion — credential prefixes**: org API keys now mint as `alk_<key_id>_<secret>` (was `pmk_` — a pmcursor remnant), SSO sessions mint as `als_` (was `pms_`), and OAuth pre-sessions mint as `alpre_` (was `prec_`). Parsing accepts both prefixes, so every previously issued `pmk_`/`pms_`/`prec_` credential keeps working; only new mints carry the Attestline prefix. UI strings, docs, and the security model updated to match.
 - **`attestline demo` registers the org**: seeding a demo workspace now also creates the org in the configured org registry (default `.attestline/orgs.json`) when it doesn't exist yet — previously `demo` only seeded artifacts, so `attestline export` honestly skipped `orgs` for a demo'd workspace. Output reports `org_registered` (and the initial `alk_` admin key) in both table and `--json` modes; artifact seeding stays idempotent.
