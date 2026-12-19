@@ -6,6 +6,7 @@ from pathlib import Path
 from attestline.indexer import index_repository
 from attestline.models import (
     ADRContract,
+    DriftReport,
     ModelContract,
     RepoMap,
     RouteContract,
@@ -65,3 +66,43 @@ def index_federated_repos(named_roots: Sequence[tuple[str, Path]]) -> RepoMap:
     """Index multiple repositories and merge their RepoMaps under their respective aliases."""
     named_repos = [(alias, index_repository(root)) for alias, root in named_roots]
     return merge_repo_maps(named_repos)
+
+
+def annotate_federated_citations(
+    report: DriftReport,
+    federated_map: RepoMap,
+    aliases: Sequence[str],
+) -> DriftReport:
+    """Annotate fabricated-citation findings that resolve under a repo alias.
+
+    Federated maps prefix every indexed path with its repo alias, so a PRD
+    written for a single repo cites ``app/models.py:4`` where the merged map
+    only holds ``web/app/models.py``. Those citations are honestly fabricated
+    in the federated view — this appends the resolving alias to each finding's
+    remediation so the fix is a one-word prefix rather than archaeology.
+    """
+    alias_list = [a.strip("/") for a in aliases if a.strip("/")]
+    known = set(federated_map.indexed_files)
+    findings = list(report.findings)
+    for i, finding in enumerate(findings):
+        if finding.category != "fabricated_citation":
+            continue
+        cited, sep, _line = finding.spec_reference.rpartition(":")
+        if not sep or not cited:
+            continue
+        hits = [a for a in alias_list if f"{a}/{cited}" in known]
+        if not hits:
+            continue
+        if len(hits) == 1:
+            hint = (
+                f" This citation resolves under repo alias '{hits[0]}' — "
+                f"cite it as '{hits[0]}/{finding.spec_reference}'."
+            )
+        else:
+            joined = "', '".join(hits)
+            hint = (
+                f" This citation resolves under aliases '{joined}' — "
+                f"add an alias prefix, e.g. '{hits[0]}/{finding.spec_reference}'."
+            )
+        findings[i] = finding.model_copy(update={"remediation": f"{finding.remediation}{hint}"})
+    return report.model_copy(update={"findings": findings})

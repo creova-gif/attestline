@@ -188,3 +188,32 @@ def test_cli_flags_and_federate(tmp_path: Path, capsys: pytest.CaptureFixture[st
     assert rc_fed_prd == 0
     fed_drift = json.loads(capsys.readouterr().out)
     assert fed_drift["fabricated_citations_count"] == 0
+
+    # unprefixed citations that resolve under an alias get the fix hint;
+    # genuinely missing paths get none
+    unprefixed_spec = tmp_path / "UNPREFIXED.md"
+    unprefixed_spec.write_text(
+        "# Single-repo spec\nSee `models.py:3` for Invoice and `nope.py:1` for ghosts.\n",
+        encoding="utf-8",
+    )
+    rc_un = main(
+        [
+            "federate",
+            "--repos",
+            f"a={repo_a}",
+            f"b={repo_b}",
+            "--prd",
+            str(unprefixed_spec),
+            "--json",
+        ]
+    )
+    assert rc_un == 0
+    un_drift = json.loads(capsys.readouterr().out)
+    hints = {
+        f["spec_reference"]: f["remediation"]
+        for f in un_drift["findings"]
+        if f["category"] == "fabricated_citation"
+    }
+    assert "resolves under repo alias 'a'" in hints["models.py:3"]
+    assert "'a/models.py:3'" in hints["models.py:3"]
+    assert "resolves under" not in hints["nope.py:1"]

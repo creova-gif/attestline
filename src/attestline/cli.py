@@ -61,7 +61,7 @@ from attestline.feature_flags import (
     audit_feature_flags_and_rollout,
     extract_feature_flags,
 )
-from attestline.federation import index_federated_repos
+from attestline.federation import annotate_federated_citations, index_federated_repos
 from attestline.feedback import (
     VerdictStore,
     export_labels,
@@ -838,10 +838,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
                 return 2
             prd_md = prd_path.read_text(encoding="utf-8")
-            drift_report = check_spec_drift(
-                prd_md,
+            drift_report = annotate_federated_citations(
+                check_spec_drift(
+                    prd_md,
+                    federated_map,
+                    prd_path=prd_path.as_posix(),
+                ),
                 federated_map,
-                prd_path=prd_path.as_posix(),
+                [alias for alias, _root in named_roots],
             )
             if args.json:
                 print(drift_report.model_dump_json(indent=2))
