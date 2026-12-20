@@ -1156,7 +1156,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-        verification = verify_audit_chain(Path(store_path).expanduser())
+        checkpoint_seq: int | None = None
+        checkpoint_chain: str | None = None
+        if args.checkpoint:
+            seq_part, sep, chain_part = args.checkpoint.partition(":")
+            try:
+                checkpoint_seq = int(seq_part)
+            except ValueError:
+                checkpoint_seq = -1
+            checkpoint_chain = chain_part.strip() or None
+            if not sep or checkpoint_seq < 0 or checkpoint_chain is None:
+                print(
+                    "Error: --checkpoint must be SEQ:CHAIN (e.g. 42:9f86d08…).",
+                    file=sys.stderr,
+                )
+                return 2
+        verification = verify_audit_chain(
+            Path(store_path).expanduser(),
+            checkpoint_seq=checkpoint_seq,
+            checkpoint_chain=checkpoint_chain,
+        )
         if args.json:
             print(json.dumps(verification.model_dump(mode="json"), indent=2))
         else:
@@ -1174,6 +1193,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                         else ""
                     )
                 )
+                if verification.last_seq is not None and verification.head_chain:
+                    print(
+                        f"head: {verification.last_seq}:{verification.head_chain}"
+                        + (" (checkpoint confirmed)" if checkpoint_seq is not None else "")
+                    )
             else:
                 print(
                     f"AUDIT CHAIN FAILED — {verification.chained_records} chained records, "

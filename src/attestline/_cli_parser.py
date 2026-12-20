@@ -1292,6 +1292,7 @@ def build_parser() -> argparse.ArgumentParser:
             "Examples:\n"
             "  python3 -m attestline.cli audit-verify\n"
             "  python3 -m attestline.cli audit-verify --store /var/log/audit.jsonl\n"
+            "  python3 -m attestline.cli audit-verify --checkpoint 42:9f86d08…\n"
             "  python3 -m attestline.cli audit-verify --json\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1300,6 +1301,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--store",
         default=None,
         help="Audit log file path (default: ATTESTLINE_AUDIT_LOG)",
+    )
+    audit_verify_parser.add_argument(
+        "--checkpoint",
+        default=None,
+        metavar="SEQ:CHAIN",
+        help=(
+            "Verify against a previously recorded head: the record at SEQ must still "
+            "carry CHAIN (rewrites fail) and the store must not end before it "
+            "(tail truncation fails). A matching rotation anchor also confirms."
+        ),
     )
     audit_verify_parser.add_argument(
         "--json",
