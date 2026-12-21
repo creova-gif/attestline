@@ -4,6 +4,8 @@ All notable changes to Attestline are documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
 ### Added
 - **Handoff `isError` honesty**: `attestline handoff` no longer stamps `dispatched` on MCP tool failures — a JSON-RPC `result` carrying `isError: true` (how gateways report a *completed* call that failed) now classifies as `gateway_error` with the tool's message, so the artifact receipt stays truthful.
 
