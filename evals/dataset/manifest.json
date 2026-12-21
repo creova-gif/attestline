@@ -1,6 +1,6 @@
 {
-  "dataset_version": "1.0.0",
-  "generated": "2025-12-16",
+  "dataset_version": "1.1.0",
+  "generated": "2026-12-21",
   "description": "Versioned benchmark dataset for Attestline drift-detection evals. Every case is pinned by a deterministic tree sha256 and carries provenance + data-rights declarations (proprietary-resources moat, M1->M2 gate).",
   "cases": [
     {
@@ -22,6 +22,58 @@
       "path": "cases/drift-clean-baseline",
       "tree_sha256": "58cbd6f92fccffa18b7fc844dd65763f6dfd2d21c546f78eb402b3dd6866bd87",
       "description": "Negative control: PRD fully aligned with the same fixture repo; zero drift findings and zero fabricated citations expected.",
+      "provenance": {
+        "source": "authored-in-repo",
+        "license": "proprietary",
+        "data_rights": "synthetic fixture authored for this benchmark; contains no customer or third-party data",
+        "author": "attestline maintainers"
+      }
+    },
+    {
+      "id": "telemetry-drift-seeded",
+      "kind": "drift_recall",
+      "path": "cases/telemetry-drift-seeded",
+      "tree_sha256": "0386078f9dabe21e43c67b2a5f86e15b4754d2e5673766eec1cb7268aa028a68",
+      "description": "Telemetry contract drift: 2 planted mismatches (missing event, dropped property) plus 2 fabricated citations that must be flagged.",
+      "provenance": {
+        "source": "authored-in-repo",
+        "license": "proprietary",
+        "data_rights": "synthetic fixture authored for this benchmark; contains no customer or third-party data",
+        "author": "attestline maintainers"
+      }
+    },
+    {
+      "id": "flags-audit-seeded",
+      "kind": "flags_audit",
+      "path": "cases/flags-audit-seeded",
+      "tree_sha256": "b07118203646cea41f585c8a7fafb5905a48eb1432ff901d66a14a82feede5ad",
+      "description": "Feature-flag audit: 4 flag call sites across 3 providers, 1 PRD-declared flag absent from code, 1 undocumented repo flag, rollback section present.",
+      "provenance": {
+        "source": "authored-in-repo",
+        "license": "proprietary",
+        "data_rights": "synthetic fixture authored for this benchmark; contains no customer or third-party data",
+        "author": "attestline maintainers"
+      }
+    },
+    {
+      "id": "federated-drift-seeded",
+      "kind": "federated_drift",
+      "path": "cases/federated-drift-seeded",
+      "tree_sha256": "14dbb10aa551a0f1ee953e9cf219e1574e15e2a93e634ef5a79d74db8b36ce8a",
+      "description": "Federated api+web drift: 3 planted mismatches (type, field, route) across alias-prefixed repos plus 1 fabricated citation.",
+      "provenance": {
+        "source": "authored-in-repo",
+        "license": "proprietary",
+        "data_rights": "synthetic fixture authored for this benchmark; contains no customer or third-party data",
+        "author": "attestline maintainers"
+      }
+    },
+    {
+      "id": "ticket-sync-seeded",
+      "kind": "ticket_sync",
+      "path": "cases/ticket-sync-seeded",
+      "tree_sha256": "7a2710242dc3a8a29c331f5993f15a59ba9ad3470c0ee47f57ec49ca769d8d04",
+      "description": "Ticket-vs-repo audit: OPS-77 declares 2 planted mismatches (type, route); sync comment must reference the ticket id and model name.",
       "provenance": {
         "source": "authored-in-repo",
         "license": "proprietary",

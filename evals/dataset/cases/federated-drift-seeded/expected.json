@@ -1,0 +1,8 @@
+{
+  "kind": "federated_drift",
+  "min_recall": 1.0,
+  "seeded_mismatches": 3,
+  "mismatch_categories": ["type_mismatch", "missing_field", "missing_route"],
+  "min_fabricated_citations": 1,
+  "max_unflagged_fabricated": 0
+}

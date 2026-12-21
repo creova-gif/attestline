@@ -16,9 +16,17 @@ Dataset layout::
             repo/                # fixture repository to index
             expected.json        # assertions (kind-specific)
 
-Currently one case kind: ``drift_recall`` — index ``repo/``, run
-``check_spec_drift`` on ``prd.md``, score findings against
-``expected.json``.
+Case kinds:
+
+- ``drift_recall`` — index ``repo/``, run ``check_spec_drift`` on
+  ``prd.md``, score findings against ``expected.json``.
+- ``flags_audit`` — run ``audit_feature_flags_and_rollout`` on
+  ``prd.md`` + ``repo/``, compare report counts to ``expected.json``.
+- ``federated_drift`` — index every directory under ``repos/<alias>/``,
+  merge via ``index_federated_repos``, score drift findings.
+- ``ticket_sync`` — audit ``ticket.md`` (metadata in ``ticket.json``)
+  against ``repo/`` via ``audit_ticket_against_repo``, score drift and
+  assert comment markers.
 """
 
 from __future__ import annotations
@@ -30,7 +38,11 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from attestline.drift import check_spec_drift
+from attestline.feature_flags import audit_feature_flags_and_rollout
+from attestline.federation import index_federated_repos
 from attestline.indexer import index_repository
+from attestline.models import DriftReport
+from attestline.tickets import audit_ticket_against_repo
 
 MANIFEST_FILENAME = "manifest.json"
 
@@ -95,7 +107,7 @@ class ManifestVerification(BaseModel):
 
 
 class DriftRecallExpected(BaseModel):
-    """Assertions for a ``drift_recall`` case."""
+    """Assertions for a ``drift_recall`` case (also reused by ``federated_drift``)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -105,6 +117,33 @@ class DriftRecallExpected(BaseModel):
     mismatch_categories: list[str] = Field(default_factory=list)
     min_fabricated_citations: int = Field(default=0, ge=0)
     max_unflagged_fabricated: int = Field(default=0, ge=0)
+
+
+class FlagsAuditExpected(BaseModel):
+    """Assertions for a ``flags_audit`` case."""
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: str
+    total_repo_flags: int = Field(ge=0)
+    referenced_flags: int = Field(ge=0)
+    missing_prd_flags: int = Field(ge=0)
+    undocumented_repo_flags: int = Field(ge=0)
+    rollback_ready: bool
+
+
+class TicketSyncExpected(BaseModel):
+    """Assertions for a ``ticket_sync`` case."""
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: str
+    ticket_id: str = Field(min_length=1)
+    seeded_mismatches: int = Field(ge=0)
+    min_recall: float = Field(default=1.0, ge=0.0, le=1.0)
+    mismatch_categories: list[str] = Field(default_factory=list)
+    min_fabricated_citations: int = Field(default=0, ge=0)
+    comment_must_contain: list[str] = Field(default_factory=list)
 
 
 class DatasetCaseResult(BaseModel):
@@ -192,6 +231,43 @@ def verify_manifest(dataset_dir: Path) -> ManifestVerification:
     )
 
 
+def _score_drift_report(
+    case_id: str,
+    report: DriftReport,
+    *,
+    seeded_mismatches: int,
+    min_recall: float,
+    mismatch_categories: list[str],
+    min_fabricated_citations: int,
+    max_unflagged_fabricated: int,
+) -> DatasetCaseResult:
+    categories = set(mismatch_categories) or _DRIFT_MISMATCH_CATEGORIES
+    detected = sum(1 for f in report.findings if f.category in categories)
+    if seeded_mismatches > 0:
+        recall = detected / seeded_mismatches
+        recall_ok = recall >= min_recall
+    else:
+        # Negative case: nothing should be flagged at all.
+        recall = 1.0 if detected == 0 else 0.0
+        recall_ok = detected == 0
+    unflagged_fabricated = max(0, min_fabricated_citations - report.fabricated_citations_count)
+    passed = recall_ok and unflagged_fabricated <= max_unflagged_fabricated
+
+    return DatasetCaseResult(
+        case_id=case_id,
+        passed=passed,
+        detail=(
+            f"drift findings {detected}/{seeded_mismatches} seeded; "
+            f"fabricated citations flagged: {report.fabricated_citations_count}"
+        ),
+        metrics={
+            "recall": round(recall, 4),
+            "findings": float(len(report.findings)),
+            "fabricated_flagged": float(report.fabricated_citations_count),
+        },
+    )
+
+
 def _run_drift_recall_case(case_dir: Path) -> DatasetCaseResult:
     expected = DriftRecallExpected.model_validate(
         json.loads((case_dir / "expected.json").read_text(encoding="utf-8"))
@@ -212,33 +288,114 @@ def _run_drift_recall_case(case_dir: Path) -> DatasetCaseResult:
         prd_path=prd_path.name,
         repo_root=repo_dir,
     )
+    return _score_drift_report(case_dir.name, report, **expected.model_dump(exclude={"kind"}))
 
-    categories = set(expected.mismatch_categories) or _DRIFT_MISMATCH_CATEGORIES
-    detected = sum(1 for f in report.findings if f.category in categories)
-    if expected.seeded_mismatches > 0:
-        recall = detected / expected.seeded_mismatches
-        recall_ok = recall >= expected.min_recall
-    else:
-        # Negative case: nothing should be flagged at all.
-        recall = 1.0 if detected == 0 else 0.0
-        recall_ok = detected == 0
-    unflagged_fabricated = max(
-        0, expected.min_fabricated_citations - report.fabricated_citations_count
+
+def _run_flags_audit_case(case_dir: Path) -> DatasetCaseResult:
+    expected = FlagsAuditExpected.model_validate(
+        json.loads((case_dir / "expected.json").read_text(encoding="utf-8"))
     )
-    passed = recall_ok and unflagged_fabricated <= expected.max_unflagged_fabricated
+    repo_dir = case_dir / "repo"
+    prd_path = case_dir / "prd.md"
+    if not repo_dir.is_dir() or not prd_path.is_file():
+        return DatasetCaseResult(
+            case_id=case_dir.name,
+            passed=False,
+            detail="case missing repo/ fixture or prd.md",
+        )
 
+    report = audit_feature_flags_and_rollout(
+        prd_path.read_text(encoding="utf-8"), repo_dir
+    )
+    actual = {
+        "total_repo_flags": report.total_repo_flags,
+        "referenced_flags": len(report.referenced_flags),
+        "missing_prd_flags": len(report.missing_prd_flags),
+        "undocumented_repo_flags": len(report.undocumented_repo_flags),
+        "rollback_ready": report.rollback_ready,
+    }
+    wanted = expected.model_dump(exclude={"kind"})
+    mismatched = {key: (wanted[key], actual[key]) for key in wanted if actual[key] != wanted[key]}
     return DatasetCaseResult(
         case_id=case_dir.name,
-        passed=passed,
+        passed=not mismatched,
         detail=(
-            f"drift findings {detected}/{expected.seeded_mismatches} seeded; "
-            f"fabricated citations flagged: {report.fabricated_citations_count}"
+            f"flag audit matched {len(wanted) - len(mismatched)}/{len(wanted)} assertions"
+            + (f"; mismatches: {mismatched}" if mismatched else "")
         ),
-        metrics={
-            "recall": round(recall, 4),
-            "findings": float(len(report.findings)),
-            "fabricated_flagged": float(report.fabricated_citations_count),
-        },
+        metrics={key: float(value) for key, value in actual.items() if isinstance(value, int)},
+    )
+
+
+def _run_federated_drift_case(case_dir: Path) -> DatasetCaseResult:
+    expected = DriftRecallExpected.model_validate(
+        json.loads((case_dir / "expected.json").read_text(encoding="utf-8"))
+    )
+    repos_dir = case_dir / "repos"
+    prd_path = case_dir / "prd.md"
+    if not repos_dir.is_dir() or not prd_path.is_file():
+        return DatasetCaseResult(
+            case_id=case_dir.name,
+            passed=False,
+            detail="case missing repos/ fixture directories or prd.md",
+        )
+
+    named_roots = [(d.name, d) for d in sorted(repos_dir.iterdir()) if d.is_dir()]
+    repo_map = index_federated_repos(named_roots)
+    report = check_spec_drift(
+        prd_path.read_text(encoding="utf-8"),
+        repo_map,
+        prd_path=prd_path.name,
+    )
+    return _score_drift_report(case_dir.name, report, **expected.model_dump(exclude={"kind"}))
+
+
+def _run_ticket_sync_case(case_dir: Path) -> DatasetCaseResult:
+    expected = TicketSyncExpected.model_validate(
+        json.loads((case_dir / "expected.json").read_text(encoding="utf-8"))
+    )
+    ticket_meta_path = case_dir / "ticket.json"
+    ticket_md_path = case_dir / "ticket.md"
+    repo_dir = case_dir / "repo"
+    if not ticket_meta_path.is_file() or not ticket_md_path.is_file() or not repo_dir.is_dir():
+        return DatasetCaseResult(
+            case_id=case_dir.name,
+            passed=False,
+            detail="case missing ticket.json, ticket.md, or repo/ fixture",
+        )
+
+    meta = json.loads(ticket_meta_path.read_text(encoding="utf-8"))
+    if meta.get("ticket_id") != expected.ticket_id:
+        return DatasetCaseResult(
+            case_id=case_dir.name,
+            passed=False,
+            detail=f"ticket.json id {meta.get('ticket_id')} != expected {expected.ticket_id}",
+        )
+
+    repo_map = index_repository(repo_dir)
+    report = audit_ticket_against_repo(
+        meta["ticket_id"],
+        meta.get("title", ""),
+        ticket_md_path.read_text(encoding="utf-8"),
+        repo_map,
+        provider=meta.get("provider", "linear"),
+        repo_root=repo_dir,
+    )
+    scored = _score_drift_report(
+        case_dir.name,
+        report.drift_report,
+        seeded_mismatches=expected.seeded_mismatches,
+        min_recall=expected.min_recall,
+        mismatch_categories=expected.mismatch_categories,
+        min_fabricated_citations=expected.min_fabricated_citations,
+        max_unflagged_fabricated=0,
+    )
+    missing_markers = [m for m in expected.comment_must_contain if m not in report.comment_markdown]
+    return DatasetCaseResult(
+        case_id=case_dir.name,
+        passed=scored.passed and not missing_markers,
+        detail=scored.detail + (f"; comment missing markers: {missing_markers}" if missing_markers else ""),
+        metrics=scored.metrics,
     )
 
 
@@ -259,6 +416,12 @@ def run_dataset(dataset_dir: Path) -> DatasetRunResult:
         case_dir = dataset_dir / entry.path
         if entry.kind == "drift_recall":
             results.append(_run_drift_recall_case(case_dir))
+        elif entry.kind == "flags_audit":
+            results.append(_run_flags_audit_case(case_dir))
+        elif entry.kind == "federated_drift":
+            results.append(_run_federated_drift_case(case_dir))
+        elif entry.kind == "ticket_sync":
+            results.append(_run_ticket_sync_case(case_dir))
         else:
             results.append(
                 DatasetCaseResult(

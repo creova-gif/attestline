@@ -4,6 +4,9 @@ All notable changes to Attestline are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Benchmark dataset coverage: telemetry, flags, federation, ticket-sync** (proprietary-resources moat): `evals/dataset/` v1.1.0 grows from 2 drift-only cases to 6 cases across five product surfaces. Three new case kinds join `drift_recall`: `flags_audit` (asserts `audit_feature_flags_and_rollout` counts — declared-vs-repo flags, rollback readiness), `federated_drift` (indexes `repos/<alias>/` fixtures through `index_federated_repos` and scores alias-prefixed drift), and `ticket_sync` (audits `ticket.md` via `audit_ticket_against_repo` and asserts the generated comment carries required markers). Drift scoring is factored into a shared `_score_drift_report` so all spec-drift kinds share recall + fabricated-citation accounting. New cases: `telemetry-drift-seeded` (missing event + dropped property + 2 fabricated citations), `flags-audit-seeded`, `federated-drift-seeded` (api+web), `ticket-sync-seeded` (OPS-77). Recorded in `benchmarks/results/20261221T150632Z-ecfcc9a.json` — proprietary_resources advances to M3.
+
 ## [0.7.0] - 2026-12-20
 
 ### Added

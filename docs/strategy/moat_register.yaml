@@ -3,7 +3,7 @@
 repo: "pmcursor"
 product_name: "Attestline: Codebase-Aware AI IDE for Product Managers"
 license_model: "open-core"
-last_audited: "2026-12-20"
+last_audited: "2026-12-21"
 summary: "- **Model:** Open-Source CLI/GitHub App + Team SaaS ($29-$49/PM/mo)"
 
 moats:
@@ -42,13 +42,13 @@ moats:
   - id: "pmcursor-moat-proprietary-resources"
     category: "proprietary_resources"
     priority: "primary"
-    maturity_gate: "M2"
+    maturity_gate: "M3"
     strategic_objective: "Build legally acquired, versioned domain datasets, evaluation suites, and specialized protocol/statutory rule graphs."
     competitive_hypothesis: "Curated domain truth, held-out evaluation suites, and operational exception taxonomies compound beyond public open-source code."
     associated_capabilities:
       - "Versioned domain rulesets and evaluation fixtures"
       - "Authorized feedback & exception taxonomy capture (opt-in, portable)"
-    implementation_status: "Prototype shipped: versioned benchmark corpus in evals/dataset/ (manifest-declared dataset_version, per-case sha256-pinned trees, provenance{source,license,data_rights}); opt-in finding-verdict taxonomy store with schema-versioned export"
+    implementation_status: "Verified: evals/dataset/ v1.1.0 spans five product surfaces (drift, telemetry, flags, federation, ticket-sync) across 6 sha256-pinned cases, executed inside recorded laboratory benchmark runs; opt-in finding-verdict taxonomy store with schema-versioned export"
     research_dependencies:
       - "docs/research/RESEARCH_AGENDA.md"
     code_locations:
@@ -61,14 +61,15 @@ moats:
     evaluation_methodology: "Held-out domain benchmark accuracy vs. generic baselines"
     benchmark_baseline: "Public generic benchmarks"
     acceptance_threshold: "Statistically significant accuracy & reliability gain on held-out domain suite"
-    latest_verified_result: "evals/dataset/ verified by attestline.eval_dataset: silent corpus edits detected via tree hashes; 2 cases executed inside attestline benchmark (drift-recall-seeded + drift-clean-baseline negative control)"
+    latest_verified_result: "benchmarks/results/20261221T150632Z-ecfcc9a.json (laboratory): dataset v1.1.0 manifest ok, 6/6 cases pass incl. telemetry-drift-seeded, flags-audit-seeded, federated-drift-seeded, ticket-sync-seeded; recall 100%"
     evidence_references:
       - "evals/dataset/"
       - "src/attestline/eval_dataset.py"
       - "src/attestline/feedback.py"
+      - "benchmarks/results/20261221T150632Z-ecfcc9a.json"
     remaining_risks:
       - "Dataset acquisition and partner authorization required for M3+"
-    next_milestone: "Expand dataset coverage (telemetry, flags, federation, ticket-sync cases) and begin collecting authorized design-partner verdict exports"
+    next_milestone: "Begin collecting authorized design-partner verdict exports (opt-in `verdict --export`) to evidence M4 commercial claims; extend case kinds to comms/schedule surfaces"
 
   - id: "pmcursor-moat-brand-trust"
     category: "brand_trust"

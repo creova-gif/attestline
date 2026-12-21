@@ -1,0 +1,8 @@
+{
+  "kind": "flags_audit",
+  "total_repo_flags": 4,
+  "referenced_flags": 3,
+  "missing_prd_flags": 1,
+  "undocumented_repo_flags": 1,
+  "rollback_ready": true
+}

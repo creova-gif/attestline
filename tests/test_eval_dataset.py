@@ -116,6 +116,47 @@ def test_run_dataset_fails_when_case_expectations_unmet(tmp_path: Path) -> None:
     assert not result.passed
 
 
+def test_dataset_covers_all_declared_case_kinds() -> None:
+    result = run_dataset(DATASET_DIR)
+    by_id = {r.case_id: r for r in result.case_results}
+    assert by_id["telemetry-drift-seeded"].passed
+    assert by_id["flags-audit-seeded"].passed
+    assert by_id["federated-drift-seeded"].passed
+    assert by_id["ticket-sync-seeded"].passed
+    assert result.cases_total == 6
+
+
+def test_flags_audit_case_fails_when_assertions_unmet(tmp_path: Path) -> None:
+    dataset = _copy_dataset(tmp_path)
+    expected_path = dataset / "cases" / "flags-audit-seeded" / "expected.json"
+    expected = json.loads(expected_path.read_text(encoding="utf-8"))
+    expected["undocumented_repo_flags"] = 7
+    expected_path.write_text(json.dumps(expected), encoding="utf-8")
+    manifest = load_manifest(dataset)
+    updated = [
+        entry.model_copy(update={"tree_sha256": case_tree_hash(dataset / entry.path)})
+        for entry in manifest.cases
+    ]
+    (dataset / "manifest.json").write_text(
+        json.dumps(
+            DatasetManifest(
+                dataset_version=manifest.dataset_version,
+                generated=manifest.generated,
+                description=manifest.description,
+                cases=updated,
+            ).model_dump(mode="json"),
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    result = run_dataset(dataset)
+    assert result.manifest_ok
+    assert not result.passed
+    flags_case = next(r for r in result.case_results if r.case_id == "flags-audit-seeded")
+    assert not flags_case.passed
+    assert "undocumented_repo_flags" in flags_case.detail
+
+
 @pytest.mark.parametrize("bad_field", ["source", "license", "data_rights"])
 def test_manifest_requires_provenance_fields(tmp_path: Path, bad_field: str) -> None:
     dataset = _copy_dataset(tmp_path)
