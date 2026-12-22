@@ -21,6 +21,7 @@ import DecisionsView from "@/components/DecisionsView";
 import AuditLogView from "@/components/AuditLogView";
 import BillingView from "@/components/BillingView";
 import DashboardView from "@/components/DashboardView";
+import StatusView from "@/components/StatusView";
 import SignInView from "@/components/SignInView";
 import ContractsPane from "@/components/ContractsPane";
 import FlagsView from "@/components/FlagsView";
@@ -84,6 +85,7 @@ const DEFAULT_PRD = `# Order Service PRD
 
 export type View =
   | "dashboard"
+  | "status"
   | "agent"
   | "workspace"
   | "evidence"
@@ -165,7 +167,7 @@ export default function Workspace() {
   const [busy, setBusy] = useState<"audit" | "checklist" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [specTab, setSpecTab] = useState<SpecTab>("spec");
-  const [view, setView] = useState<View>("dashboard");
+  const [view, setView] = useState<View>("status");
   const [auditedPrd, setAuditedPrd] = useState<string | null>(null);
   const [showOnboard, setShowOnboard] = useState(false);
   const [importNote, setImportNote] = useState<string | null>(null);
@@ -191,7 +193,7 @@ export default function Workspace() {
     const prefs = loadPrefs();
     applyLivePrefs(prefs);
     const valid = new Set<string>([
-      "dashboard", "agent", "notifications", "global-search", "welcome",
+      "dashboard", "status", "agent", "notifications", "global-search", "welcome",
       "onboarding", "prd-import", "workspace", "requirements", "evidence",
       "artifacts", "contracts", "contract-compare", "flags", "telemetry",
       "history", "repair", "federation", "tickets", "summary", "readiness",
@@ -414,6 +416,7 @@ export default function Workspace() {
   ];
 
   const paletteNav: PaletteItem[] = [
+    { group: "navigate", icon: "→", label: "Status", run: () => setView("status") },
     { group: "navigate", icon: "→", label: "Dashboard", run: () => setView("dashboard") },
     { group: "navigate", icon: "→", label: "PM agent", run: () => setView("agent") },
     { group: "navigate", icon: "→", label: "Notifications", run: () => setView("notifications") },
@@ -620,13 +623,20 @@ export default function Workspace() {
         <div className="nav-sec">Workspace</div>
         <button
           type="button"
+          className={`nav-item${view === "status" ? " active" : ""}`}
+          onClick={() => setView("status")}
+        >
+          Status
+          {report && report.findings.length > 0 ? (
+            <span className="count">{report.findings.length}</span>
+          ) : null}
+        </button>
+        <button
+          type="button"
           className={`nav-item${view === "dashboard" ? " active" : ""}`}
           onClick={() => setView("dashboard")}
         >
           Dashboard
-          {report && report.findings.length > 0 ? (
-            <span className="count">{report.findings.length}</span>
-          ) : null}
         </button>
         <button
           type="button"
@@ -1413,6 +1423,19 @@ export default function Workspace() {
               prdPath={prdPath}
               active={view === "prd-import"}
               onOpenArtifacts={() => setView("artifacts")}
+            />
+          </div>
+          <div
+            style={{ display: view === "status" ? "contents" : "none" }}
+          >
+            <StatusView
+              active={view === "status"}
+              report={dirty ? null : report}
+              auditBusy={busy === "audit"}
+              onRunAudit={() => void runAudit()}
+              onOpenFindings={() => goSpec("findings")}
+              onOpenArtifacts={() => setView("artifacts")}
+              prdPath={prdPath}
             />
           </div>
           <div

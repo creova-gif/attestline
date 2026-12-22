@@ -15,6 +15,7 @@ import type { View } from "@/components/Workspace";
 const ACCENTS = ["#B9F76B", "#8AD8F0", "#C4B5FD", "#FFB454", "#FF8585"];
 
 const VIEW_OPTIONS: { value: string; label: string }[] = [
+  { value: "status", label: "Status" },
   { value: "dashboard", label: "Dashboard" },
   { value: "workspace", label: "Living PRD" },
   { value: "requirements", label: "Requirements" },

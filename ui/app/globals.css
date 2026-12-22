@@ -2946,6 +2946,11 @@ code.cite {
   line-height: 14px;
 }
 
+.dash-chip.ok {
+  color: var(--pmc-signal);
+  border-color: rgba(160, 235, 105, 0.4);
+}
+
 .dash-chip.warn {
   color: var(--pmc-amber);
   border-color: rgba(255, 180, 84, 0.4);
