@@ -183,7 +183,9 @@ export default function Page() {
           <p className="mk-lede">
             Attestline indexes your repo and audits your spec against it —
             deterministically. Drift is flagged, fabricated citations are
-            caught, and nothing reaches release unverified.
+            caught, and nothing reaches release unverified. Agents drive it
+            through the CLI, MCP, and CI; PMs read the same verdicts in plain
+            language in the workspace.
           </p>
           <div className="mk-hero-cta">
             <a className="mk-btn mk-btn-signal" href="#install">

@@ -1,4 +1,4 @@
-# Attestline: Codebase-Aware AI IDE for Product Managers
+# Attestline: Verification Infrastructure for Agent-Driven Product Teams
 
 - **Model:** Open-Source CLI/GitHub App + Team SaaS ($29-$49/PM/mo)
 - **Thesis Alignment:** #01 Cursor for Product Managers, #62 Enterprise AI Automation
@@ -8,7 +8,7 @@
 Keep PRDs, edge-case checklists, and sprint tickets synced to live Git PRs, AST schemas, and BigQuery/Langfuse telemetry with 100% file-path citations.
 
 ## 2. Target Customer (ICP) & Monetization
-Technical PMs, Heads of Product, and startup founders at 10-200 person software companies using GitHub + Linear/Jira.
+Technical PMs, Heads of Product, and startup founders at 10-200 person software companies using GitHub + Linear/Jira — plus the coding agents and CI gates those teams already run. Hybrid audience: agents drive the CLI/MCP/API surfaces; PMs read plain-language verdicts in the workspace Status view.
 
 ## 3. Tech Stack
 Python FastAPI + Tree-sitter AST indexer, Next.js split-pane UI, Anthropic Claude, GitHub Webhooks.

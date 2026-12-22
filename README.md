@@ -2,11 +2,13 @@
 
 [![CI](https://github.com/creova-gif/attestline/actions/workflows/ci.yml/badge.svg)](https://github.com/creova-gif/attestline/actions/workflows/ci.yml)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-v0.3.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.7.0-blue.svg)](CHANGELOG.md)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Coverage >= 80%](https://img.shields.io/badge/coverage-%3E%3D80%25-brightgreen.svg)](.github/workflows/ci.yml)
 
 Attestline checks product requirements documents against repositories. It indexes Pydantic models, Zod schemas, Prisma schemas (`.prisma`), GraphQL schemas (`.graphql`/`.gql`), FastAPI routes, Next.js App Router routes, OpenAPI specs, SQL DDL tables, and architecture decision records. It also indexes telemetry events for PostHog, Vercel Analytics, Langfuse, and BigQuery, then flags contract drift and fabricated `file:line` citations.
+
+Attestline is verification infrastructure for agent-driven product teams — built for a hybrid audience. Coding agents, CI, and handoff gateways drive it through the CLI, MCP server, FastAPI surface, and GitHub Action; product managers read the same verdicts as plain-language answers in the workspace **Status** view — *is the spec still true, what changed, where did each requirement go, what shipped*. The deterministic core produces verdicts agents can act on and humans can audit; every claim resolves to a file and a line, or it is flagged as fabricated.
 
 ```mermaid
 flowchart LR
