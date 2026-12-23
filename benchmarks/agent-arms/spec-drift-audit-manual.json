@@ -1,0 +1,41 @@
+{
+  "transcript": {
+    "agent": "Goose (manual)",
+    "task_id": "spec-drift-audit",
+    "calls": [],
+    "final_answer": "alignment",
+    "latency_ms": 61432,
+    "cost_usd": null
+  },
+  "score": {
+    "task_id": "spec-drift-audit",
+    "ground_truth": {
+      "status": "BLOCKED",
+      "findings": 7,
+      "fabricated_citations": 2,
+      "alignment_score": 64,
+      "ship_recommendation": "hold",
+      "expected_tokens": [
+        "hold"
+      ]
+    },
+    "scores": [
+      {
+        "task_id": "spec-drift-audit",
+        "agent": "Goose (manual)",
+        "score": 10,
+        "tool_coverage": 0.0,
+        "call_validity": 0.0,
+        "verdict_match": 0.0,
+        "efficiency": 1.0,
+        "notes": [
+          "missing required tool(s): attestline_drift",
+          "answer missing expected token(s): ['hold']"
+        ]
+      }
+    ],
+    "ranking": [
+      "Goose (manual)"
+    ]
+  }
+}

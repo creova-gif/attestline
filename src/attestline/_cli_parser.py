@@ -1543,6 +1543,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Score the transcript locally against recomputed ground truth",
     )
     bench_run_parser.add_argument(
+        "--manual",
+        action="store_true",
+        help=(
+            "Comparative baseline arm: run the same task with no Attestline "
+            "MCP tools wired in — the agent answers with its native "
+            "file/shell tools. Transcript is labeled '<agent> (manual)'."
+        ),
+    )
+    bench_run_parser.add_argument(
         "--submit",
         action="store_true",
         help=(

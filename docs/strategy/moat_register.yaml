@@ -3,7 +3,7 @@
 repo: "pmcursor"
 product_name: "Attestline: Codebase-Aware AI IDE for Product Managers"
 license_model: "open-core"
-last_audited: "2026-12-21"
+last_audited: "2026-12-23"
 summary: "- **Model:** Open-Source CLI/GitHub App + Team SaaS ($29-$49/PM/mo)"
 
 moats:
@@ -36,8 +36,8 @@ moats:
       - "evals/dataset/"
       - "docs/evaluation/EVALUATION_METHODOLOGY.md"
     remaining_risks:
-      - "Requires real design-partner edge cases and the comparative baseline leg (manual + generic LLM via bench-run adapters) to advance to M4"
-    next_milestone: "Run and record the comparative baseline benchmark (attestline bench-run vs manual/generic-LLM arms) to evidence M4 commercial claims"
+      - "Requires real design-partner edge cases to advance to M4; comparative baseline leg recorded (goose+ollama equipped vs manual arms, 2026-12-23 — see benchmarks/agent-arms/) but verdict_match axis needs a stronger-model rerun to differentiate answer quality"
+    next_milestone: "Collect design-partner edge cases and re-run the comparative baseline on a frontier-model agent for verdict-axis differentiation"
 
   - id: "pmcursor-moat-proprietary-resources"
     category: "proprietary_resources"

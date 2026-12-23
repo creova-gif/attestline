@@ -2614,6 +2614,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     repo_root=repo_root,
                     workdir=args.workdir,
                     timeout=args.timeout,
+                    manual=args.manual,
                     **task_inputs,
                 )
             except (

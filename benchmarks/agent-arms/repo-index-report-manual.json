@@ -1,0 +1,44 @@
+{
+  "transcript": {
+    "agent": "Goose (manual)",
+    "task_id": "repo-index-report",
+    "calls": [],
+    "final_answer": "?",
+    "latency_ms": 83361,
+    "cost_usd": null
+  },
+  "score": {
+    "task_id": "repo-index-report",
+    "ground_truth": {
+      "models_count": 2,
+      "routes_count": 2,
+      "telemetry_count": 0,
+      "adrs_count": 1,
+      "indexed_files_count": 3,
+      "expected_tokens": [
+        "2",
+        "2",
+        "0",
+        "1"
+      ]
+    },
+    "scores": [
+      {
+        "task_id": "repo-index-report",
+        "agent": "Goose (manual)",
+        "score": 10,
+        "tool_coverage": 0.0,
+        "call_validity": 0.0,
+        "verdict_match": 0.0,
+        "efficiency": 1.0,
+        "notes": [
+          "missing required tool(s): attestline_index",
+          "answer missing expected token(s): ['2', '2', '0', '1']"
+        ]
+      }
+    ],
+    "ranking": [
+      "Goose (manual)"
+    ]
+  }
+}
