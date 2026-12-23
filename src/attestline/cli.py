@@ -68,6 +68,7 @@ from attestline.feedback import (
     finding_fingerprint,
     load_report_findings,
     make_verdict,
+    submit_labels,
 )
 from attestline.fields import (
     FieldDefinition,
@@ -1231,6 +1232,31 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"Exported verdicts to {args.out}")
             else:
                 print(rendered)
+            return 0
+        if args.submit:
+            if not verdict_store.labels():
+                print("(no verdicts recorded — nothing to submit)")
+                return 0
+            if not args.api_token:
+                print(
+                    "Error: --submit needs --api-token or ATTESTLINE_API_TOKEN",
+                    file=sys.stderr,
+                )
+                return 2
+            try:
+                submission = submit_labels(
+                    args.api_url,
+                    args.api_token,
+                    store_path=verdict_store.store_path,
+                )
+            except RuntimeError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 2
+            print(
+                f"Submitted {submission.get('accepted', 0)} verdict(s) to {args.api_url} "
+                f"(org {submission.get('org_id', '?')}, "
+                f"received {submission.get('received_at', '?')})"
+            )
             return 0
         if not args.verdict:
             if args.from_drift:

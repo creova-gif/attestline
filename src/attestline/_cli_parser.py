@@ -1328,6 +1328,7 @@ def build_parser() -> argparse.ArgumentParser:
             "--verdict false_positive --category vendored_code --note 'generated file'\n"
             "  python3 -m attestline.cli verdict --list\n"
             "  python3 -m attestline.cli verdict --export --format json --out verdicts.json\n"
+            "  python3 -m attestline.cli verdict --submit --api-url https://partner.example --api-token alk_...\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1374,7 +1375,26 @@ def build_parser() -> argparse.ArgumentParser:
     verdict_parser.add_argument(
         "--export",
         action="store_true",
-        help="Export the verdict store (explicit user action — the only way labels leave the machine)",
+        help="Export the verdict store (explicit user action — labels never leave the machine unless exported or submitted)",
+    )
+    verdict_parser.add_argument(
+        "--submit",
+        action="store_true",
+        help=(
+            "POST the verdict store to /v1/feedback/verdicts on --api-url "
+            "(authorized design-partner collection; the same document "
+            "--export produces is what gets submitted)"
+        ),
+    )
+    verdict_parser.add_argument(
+        "--api-url",
+        default=os.environ.get("ATTESTLINE_API_URL", "http://localhost:8000"),
+        help="Attestline API base URL for --submit (env: ATTESTLINE_API_URL)",
+    )
+    verdict_parser.add_argument(
+        "--api-token",
+        default=os.environ.get("ATTESTLINE_API_TOKEN", ""),
+        help="API token/org key for --submit (env: ATTESTLINE_API_TOKEN)",
     )
     verdict_parser.add_argument(
         "--format",

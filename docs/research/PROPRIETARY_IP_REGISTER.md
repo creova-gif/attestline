@@ -17,7 +17,7 @@ are always traceable to evidence — never asserted from memory.
 | Evidence-chain data model | `src/attestline/artifacts.py`, `models.py` | Authored in-repo | SRC→INS→OPP→REQ→RMP→REL→EXP→DEC artifact kinds + link freshness |
 | Tamper-evident audit log | `src/attestline/audit_log.py` | Authored in-repo | sha256 hash chain, rotation anchors, torn-tail recovery, checkpoint verification, sink-side secret redaction |
 | Versioned benchmark corpus | `evals/dataset/` | Authored in-repo | `manifest.json` declares `dataset_version`, sha256-pinned case trees, per-case `provenance{source,license,data_rights}` |
-| Finding-verdict taxonomy | `src/attestline/feedback.py` | Authored in-repo | Opt-in outcome labels + exception categories; leaves the machine only via explicit `verdict --export` |
+| Finding-verdict taxonomy | `src/attestline/feedback.py` | Authored in-repo | Opt-in outcome labels + exception categories; leaves the machine only via explicit `verdict --export` or authorized `verdict --submit` to a designated endpoint |
 | Benchmark & eval harness | `src/attestline/benchmarks.py`, `eval_runner.py`, `eval_dataset.py`, `agent_bench.py` | Authored in-repo | Schema-versioned run artifacts, environment tiers, `--fail-on-regression` CI gate |
 | Keelway handoff client | `src/attestline/handoff.py` | Authored in-repo | MCP `tools/call` dispatch, receipt classification incl. `isError → gateway_error` |
 | Product workspace (UI) | `ui/` | Authored in-repo | Next.js workspace views (dashboard, drift findings, verify, billing, federation, API access) |
@@ -61,7 +61,11 @@ Dev/test-only deps (pytest, ruff, mypy, httpx) are not distributed.
   manifest; `attestline.eval_dataset` verifies every case tree against pinned
   sha256 hashes, so silent corpus edits are detected in CI.
 - `attestline verdict` labels are user-owned, stored locally at `0600`, and
-  only shared when the user explicitly exports them.
+  only shared when the user explicitly exports them or submits them via
+  `verdict --submit` to an endpoint they name. `POST /v1/feedback/verdicts`
+  accepts only the schema-versioned export document and persists it
+  org-partitioned at `0600`; `GET /v1/feedback/verdicts` returns the
+  submitting org's own records so the partner can verify what was shared.
 - **No customer data is used for training or shared datasets without explicit
   authorization** — the standing rule in `AGENTS.md` and
   `docs/research/RESEARCH_AGENDA.md`.
