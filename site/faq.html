@@ -13,7 +13,7 @@
 <body>
 <nav><div class="wrap">
   <a class="brand" href="index.html">attest<span>line</span></a>
-  <ul><li><a href="index.html">Product</a></li><li><a href="features.html">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="docs.html">Docs</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="compare.html">Compare</a></li><li><a href="faq.html" class="active">FAQ</a></li><li><a class="cta" href="https://attestline-app.vercel.app">Open app</a><a class="cta" href="https://github.com/creova-gif/attestline" style="background:none;color:var(--paper);border:1px solid var(--steel)">GitHub</a></li></ul>
+  <ul><li><a href="index.html">Product</a></li><li><a href="features.html">Features</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="docs.html">Docs</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="compare.html">Compare</a></li><li><a href="faq.html" class="active">FAQ</a></li><li><a class="cta" href="docs.html">Get started</a><a class="cta" href="https://github.com/creova-gif/attestline" style="background:none;color:var(--paper);border:1px solid var(--steel)">GitHub</a></li></ul>
 </div></nav>
 
 <header class="hero" style="padding-bottom:var(--space-8)"><div class="wrap">
@@ -33,7 +33,7 @@ and always labeled <code>method=claude</code> vs
 in the store you configure (file, SQLite, or Postgres) under your org's
 tenant boundary. There is no telemetry in the CLI.</p></details>
 <details><summary>What's the pricing status?</summary>
-<p>The engine is source-available and free forever. Team is $29/workspace/mo —
+<p>The engine is open source (Apache-2.0) and free forever. Team is $29/workspace/mo —
 real Stripe checkout, self-serve billing portal, cancel anytime.
 Enterprise is custom. Community tier stays free with generous limits.
 See the pricing page.</p></details>
@@ -51,10 +51,17 @@ receipts. We verify the chain; you keep your tracker.</p></details>
 Clone the repo, run <code>attestline doctor</code> and
 <code>attestline eval</code> — the eval benchmark asserts citation
 precision.</p></details>
+<details><summary>Can we share verdicts on findings with you?</summary>
+<p>Opt-in only, and you see the payload first. <code>attestline verdict</code>
+keeps labels on your machine; <code>--export</code> shows the exact document,
+and <code>--submit</code> sends that same document to our collection endpoint —
+never file contents or spec text. A design-partner data-sharing agreement
+(<code>docs/partners/DATA_SHARING_AGREEMENT.md</code>) governs use, and a
+GET endpoint returns your own records so you can verify what we hold.</p></details>
 </div></section>
 <footer><div class="wrap">
   <div><strong class="brand" style="font-size:15px">attest<span>line</span></strong><br>
-  Product engineering intelligence. Source-available.</div>
+  Product engineering intelligence. Apache-2.0.</div>
   <div><a href="https://github.com/creova-gif/attestline">GitHub</a><br><a href="docs.html">Docs</a><br>
   <a href="https://github.com/creova-gif/attestline/blob/main/SECURITY.md">Security</a></div>
   <div class="fine">No trackers. No cookies. No analytics on this site —
