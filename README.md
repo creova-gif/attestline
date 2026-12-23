@@ -217,7 +217,7 @@ ln -sfn "$(pwd)" ~/.cursor/plugins/local/attestline
 
 ## Contributing
 
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, quality gates, and the pull request workflow, and [SECURITY.md](SECURITY.md) for vulnerability reporting. Attestline is proprietary, source-available software. See [LICENSE](LICENSE).
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, quality gates, and the pull request workflow, and [SECURITY.md](SECURITY.md) for vulnerability reporting. Attestline is Apache-2.0 open source. See [LICENSE](LICENSE).
 
 ## References
 
