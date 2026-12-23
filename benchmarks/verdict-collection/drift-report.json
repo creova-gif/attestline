@@ -1,0 +1,75 @@
+{
+  "prd_path": "evals/dataset/cases/drift-recall-seeded/prd.md",
+  "status": "BLOCKED",
+  "alignment_score": {
+    "overall_score": 64,
+    "deterministic_score": 49,
+    "workflow_score": 100,
+    "has_acceptance_cards": true,
+    "has_rollback_section": true,
+    "has_out_of_scope_section": true,
+    "has_adr_references": true
+  },
+  "total_spec_contracts": 8,
+  "matched_contracts": 3,
+  "total_citations_checked": 7,
+  "fabricated_citations_count": 2,
+  "findings": [
+    {
+      "category": "fabricated_citation",
+      "severity": "critical",
+      "spec_reference": "app/nonexistent_service.py:44",
+      "code_citation": null,
+      "message": "Cited file 'app/nonexistent_service.py' does not exist in repository.",
+      "remediation": "Remove fabricated path 'app/nonexistent_service.py:44' or run `attestline index --repo .` to locate the real contract file."
+    },
+    {
+      "category": "fabricated_citation",
+      "severity": "high",
+      "spec_reference": "app/models.py:999",
+      "code_citation": "app/models.py:1",
+      "message": "Cited line 999 in 'app/models.py' exceeds file length (15 lines).",
+      "remediation": "Update citation to a valid line within 'app/models.py' (1..15)."
+    },
+    {
+      "category": "type_mismatch",
+      "severity": "medium",
+      "spec_reference": "SubscriptionPlan.monthly_price_cents: float",
+      "code_citation": "app/models.py:7",
+      "message": "Type mismatch on 'SubscriptionPlan.monthly_price_cents': PRD expects 'float' but code has 'int' at app/models.py:7.",
+      "remediation": "Align 'SubscriptionPlan.monthly_price_cents' type at app/models.py:7 with PRD ('float')."
+    },
+    {
+      "category": "missing_field",
+      "severity": "high",
+      "spec_reference": "SubscriptionPlan.billing_cycle: str",
+      "code_citation": "app/models.py:4",
+      "message": "Field 'billing_cycle' on model 'SubscriptionPlan' is missing in app/models.py:4.",
+      "remediation": "Add `billing_cycle: str` to `SubscriptionPlan` at app/models.py:4 or update the PRD."
+    },
+    {
+      "category": "missing_model",
+      "severity": "high",
+      "spec_reference": "AuditLogEntry.event_id: str",
+      "code_citation": null,
+      "message": "Model 'AuditLogEntry' specified in PRD was not found in indexed AST contracts.",
+      "remediation": "Define Pydantic/dataclass model 'AuditLogEntry' or update the PRD model name."
+    },
+    {
+      "category": "method_mismatch",
+      "severity": "medium",
+      "spec_reference": "PUT /api/v1/webhooks/github",
+      "code_citation": "app/routes.py:17",
+      "message": "Endpoint '/api/v1/webhooks/github' uses HTTP POST at app/routes.py:17, but PRD specifies HTTP PUT.",
+      "remediation": "Change decorator at app/routes.py:17 to `@post` -> `@put` or update the PRD."
+    },
+    {
+      "category": "method_mismatch",
+      "severity": "medium",
+      "spec_reference": "DELETE /api/v1/plans/{plan_id}",
+      "code_citation": "app/routes.py:8",
+      "message": "Endpoint '/api/v1/plans/{plan_id}' uses HTTP GET at app/routes.py:8, but PRD specifies HTTP DELETE.",
+      "remediation": "Change decorator at app/routes.py:8 to `@get` -> `@delete` or update the PRD."
+    }
+  ]
+}

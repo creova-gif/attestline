@@ -67,9 +67,10 @@ moats:
       - "src/attestline/eval_dataset.py"
       - "src/attestline/feedback.py"
       - "benchmarks/results/20261221T150632Z-ecfcc9a.json"
+      - "benchmarks/verdict-collection/ (2026-12-23 laboratory self-dogfood: 7 real findings labeled, submitted, and round-tripped losslessly through the collection path — NOT an external partner submission)"
     remaining_risks:
       - "Dataset acquisition and partner authorization required for M3+"
-    next_milestone: "Onboard first design partner to the collection path (verdict --submit → /v1/feedback/verdicts) and record the first authorized real-repo submission to evidence M4 commercial claims; extend case kinds to comms/schedule surfaces"
+    next_milestone: "Onboard first external design partner to the collection path (verdict --submit → /v1/feedback/verdicts, governed by docs/partners/DATA_SHARING_AGREEMENT.md) and record the first authorized real-repo submission to evidence M4 commercial claims; extend case kinds to comms/schedule surfaces"
 
   - id: "pmcursor-moat-brand-trust"
     category: "brand_trust"

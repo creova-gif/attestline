@@ -83,4 +83,4 @@ Dev/test-only deps (pytest, ruff, mypy, httpx) are not distributed.
 - [ ] Trademark review for the Attestline mark before commercial launch
 - [ ] `NOTICE` file aggregating third-party license texts for the PyPI distribution
 - [ ] psycopg LGPL compliance check on the packaged wheel (dynamic link audit)
-- [ ] Design-partner data-sharing agreement template (verdict exports, telemetry)
+- [x] Design-partner data-sharing agreement template (verdict exports, telemetry) — `docs/partners/DATA_SHARING_AGREEMENT.md` (pending counsel review before partner use)
