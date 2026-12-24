@@ -1,6 +1,6 @@
 # Attestline — Marketing Website Spec
 
-**Status:** Shipped as static site in `site/` (M56) — 8 pages from the 9-artboard spec (install CTA + footer pattern covers OY-0); Paper artboards remain the visual reference
+**Status:** Live in the `ui/` app's marketing routes (consolidated 2026-12-23; original static `site/` shipped at M56, removed to end parallel-copy drift) — 8 pages from the 9-artboard spec (install CTA + footer pattern covers OY-0); Paper artboards remain the visual reference
 **Evidence:** `ATTESTLINE_PAPER_AUDIT.md` §1 · `ATTESTLINE_BRAND_STRATEGY.md` §4 · `ATTESTLINE_PAPER_WORKSPACE.md` (Wappalyzer scan)
 **Claims rule:** every statement below must trace to the capability registry (`ATTESTLINE_DISCOVERY.md` §2) or be labeled *illustrative*.
 

@@ -21,7 +21,7 @@ are always traceable to evidence — never asserted from memory.
 | Benchmark & eval harness | `src/attestline/benchmarks.py`, `eval_runner.py`, `eval_dataset.py`, `agent_bench.py` | Authored in-repo | Schema-versioned run artifacts, environment tiers, `--fail-on-regression` CI gate |
 | Keelway handoff client | `src/attestline/handoff.py` | Authored in-repo | MCP `tools/call` dispatch, receipt classification incl. `isError → gateway_error` |
 | Product workspace (UI) | `ui/` | Authored in-repo | Next.js workspace views (dashboard, drift findings, verify, billing, federation, API access) |
-| Brand & design system | `brand/`, `site/`, Paper file `01M8HJJWGKT3FYKC2JRK24V5VK` | Authored in-repo | Tokens, components, marketing site, pitch deck |
+| Brand & design system | `brand/`, `ui/` marketing routes, Paper file `01M8HJJWGKT3FYKC2JRK24V5VK` | Authored in-repo | Tokens, components, marketing site, pitch deck |
 
 ## 2. Third-party runtime dependencies
 
