@@ -28,3 +28,7 @@ venv/
 .coverage.*
 .vercel-tmp/
 .vercel
+
+# Impeccable: per-machine hook consent + local settings
+.claude/settings.local.json
+.impeccable/config.local.json

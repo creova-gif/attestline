@@ -81,6 +81,6 @@ Dev/test-only deps (pytest, ruff, mypy, httpx) are not distributed.
 ## 6. Open items
 
 - [ ] Trademark review for the Attestline mark before commercial launch
-- [ ] `NOTICE` file aggregating third-party license texts for the PyPI distribution
-- [ ] psycopg LGPL compliance check on the packaged wheel (dynamic link audit)
+- [x] `NOTICE` file aggregating third-party license texts for the PyPI distribution — root `NOTICE` covers all declared deps (core + every extra) and ships in the wheel via `license-files`
+- [x] psycopg LGPL compliance check on the packaged wheel (dynamic link audit) — resolved: `psycopg[binary]` is an optional `postgres` extra resolved by pip at install time; attestline never vendors, links, or redistributes psycopg/libpq (guarded optional import in `src/attestline/pg_artifacts.py`). No LGPL obligations attach to the attestline wheel; finding documented in `NOTICE`
 - [x] Design-partner data-sharing agreement template (verdict exports, telemetry) — `docs/partners/DATA_SHARING_AGREEMENT.md` (pending counsel review before partner use)

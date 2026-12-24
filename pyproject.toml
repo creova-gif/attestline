@@ -8,7 +8,7 @@ version = "0.7.0"
 description = "Spec-vs-code verification & product engineering intelligence — every claim cited to a file and a line"
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Justin Mafie" }]
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2.9", "fastapi>=0.115"]
