@@ -61,12 +61,11 @@ export default function RiskPredictionView({
 
   return (
     <section className="pane-spec" aria-labelledby="risk-heading">
-      <div className="pane-head">
+      <div className="pane-head ver-head">
         <div>
           <h2 id="risk-heading" className="sr-only">
             Risk prediction
           </h2>
-          <div className="ver-eyebrow mono">Risk prediction · moat phase 4</div>
           <div className="ver-title">Will this spec survive contact with the repo?</div>
           <div className="ver-sub">
             Deterministic scoring over the live drift report — every point

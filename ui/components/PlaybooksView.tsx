@@ -158,12 +158,11 @@ export default function PlaybooksView({
 
   return (
     <section className="pane-spec" aria-labelledby="pb-heading">
-      <div className="pane-head">
+      <div className="pane-head ver-head">
         <div>
           <h2 id="pb-heading" className="sr-only">
             Execution playbooks
           </h2>
-          <div className="ver-eyebrow mono">Playbooks · moat phase 7</div>
           <div className="ver-title">Pipelines that prove themselves run over run</div>
           <div className="ver-sub">
             Named deterministic workflows with outcome tracking: every run is

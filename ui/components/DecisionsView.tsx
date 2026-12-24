@@ -190,12 +190,11 @@ export default function DecisionsView({ onOpenArtifacts }: { onOpenArtifacts: ()
 
   return (
     <section className="pane-spec" aria-labelledby="dec-heading">
-      <div className="pane-head">
+      <div className="pane-head ver-head">
         <div>
           <h2 id="dec-heading" className="sr-only">
             Decision memory
           </h2>
-          <div className="ver-eyebrow mono">Decision memory · moat phase 3</div>
           <div className="ver-title">What the org decided, and why it changed</div>
           <div className="ver-sub">
             Persistent decision records with lifecycle — proposed → accepted →

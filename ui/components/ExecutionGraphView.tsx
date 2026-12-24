@@ -106,12 +106,11 @@ export default function ExecutionGraphView({
 
   return (
     <section className="pane-spec" aria-labelledby="xg-heading">
-      <div className="pane-head">
+      <div className="pane-head ver-head">
         <div>
           <h2 id="xg-heading" className="sr-only">
             Execution graph
           </h2>
-          <div className="ver-eyebrow mono">Execution graph · moat phase 2</div>
           <div className="ver-title">How spec, code, and work connect</div>
           <div className="ver-sub">
             Requirements, indexed contracts, artifacts, and drift findings

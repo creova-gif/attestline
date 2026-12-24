@@ -10738,6 +10738,23 @@ code.cite {
 }
 
 /* ---- Progress verification (moat phase 1) ---- */
+.pane-head.ver-head {
+  height: auto;
+  min-height: 0;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--pmc-text-secondary);
+}
+.pane-head.ver-head > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.pane-head.ver-head .ver-title {
+  margin-top: 0;
+}
 .ver-eyebrow {
   font-size: 10px;
   letter-spacing: 0.14em;

@@ -236,12 +236,11 @@ export default function BenchmarksView({
 
   return (
     <section className="pane-spec" aria-labelledby="bm-heading">
-      <div className="pane-head">
+      <div className="pane-head ver-head">
         <div>
           <h2 id="bm-heading" className="sr-only">
             Privacy-preserving benchmarks
           </h2>
-          <div className="ver-eyebrow mono">Benchmarks · moat phase 8</div>
           <div className="ver-title">
             Cohort benchmarks, opt-in only, noise by design
           </div>
