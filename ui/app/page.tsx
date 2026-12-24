@@ -263,7 +263,7 @@ export default function Page() {
           <p className="mk-eyebrow">PRICING</p>
           <h2 className="mk-h2">Free to verify. Paid to collaborate.</h2>
           <p className="mk-sub">
-            The CLI is source-available and the index never leaves your machine.
+            The CLI is open source (Apache-2.0) and the index never leaves your machine.
           </p>
         </Reveal>
         <div className="mk-plans">
@@ -316,7 +316,7 @@ export default function Page() {
           <h2 className="mk-install-title">Verify your spec in one command.</h2>
           <CopyCommand command="pip install attestline && attestline drift --prd spec.md" />
           <div className="mk-install-badges">
-            <span>Source-available license</span>
+            <span>Apache-2.0 license</span>
             <span>local index — no data leaves your machine</span>
             <span>reads your code, cites your code</span>
           </div>

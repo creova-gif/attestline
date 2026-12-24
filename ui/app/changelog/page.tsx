@@ -14,15 +14,34 @@ const LATEST = {
   version: "Unreleased",
   date: "main",
   highlights: [
-    "PMCursor → Attestline rename across package, CLI, MCP tools, env vars, and brand",
-    "Marketing site: docs, changelog, compare, security, and enterprise pages",
-    "bench-run --runs N for variance-aware agent benchmarking",
-    "Agent leaderboard: API, Benchmarks UI card, and bench-leaderboard CLI",
-    "Vercel API deploy fix — fastapi moved to core dependencies",
+    "Apache-2.0 relicense — the engine is now open source",
+    "Verdict collection: verdict --submit → POST/GET /v1/feedback/verdicts, org-partitioned and partner-verifiable",
+    "Design-partner data-sharing agreement template (docs/partners/)",
+    "Comparative bench arms: bench-run --manual vs equipped — recorded 70/100 vs 10/100 (benchmarks/agent-arms/)",
+    "Status view: PM-legible workspace home — spec truth, what changed, what shipped",
   ],
 };
 
 const VERSIONS: { version: string; date: string; highlights: string[] }[] = [
+  {
+    version: "0.7.0",
+    date: "2026-12-20",
+    highlights: [
+      "Handoff honesty: MCP isError results no longer stamp dispatched on receipts",
+      "Index cache stability under dev-server churn — no more per-request re-index",
+      "Federated drift alias hints, demo workspace org registration, rebrand completion",
+    ],
+  },
+  {
+    version: "0.6.0",
+    date: "2026-12-10",
+    highlights: [
+      "PMCursor → Attestline rename across package, CLI, MCP tools, env vars, and brand",
+      "Marketing landing rebuilt per Paper brand boards — hero terminal, honest pricing, FAQ",
+      "Members & roles view — real SSO member list with capability matrix",
+      "bench-run --runs N for variance-aware agent benchmarking + leaderboard",
+    ],
+  },
   {
     version: "0.5.1",
     date: "2026-12-01",
