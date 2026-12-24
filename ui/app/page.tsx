@@ -174,7 +174,6 @@ export default function Page() {
 
       <section className="mk-hero">
         <div className="mk-hero-copy">
-          <p className="mk-eyebrow">PRODUCT ENGINEERING INTELLIGENCE</p>
           <h1>
             Every claim about your product,
             <br />
@@ -201,7 +200,6 @@ export default function Page() {
 
       <section className="mk-section" id="features">
         <Reveal>
-          <p className="mk-eyebrow">WHAT IT VERIFIES</p>
           <h2 className="mk-h2">Verification you can audit.</h2>
         </Reveal>
         <div className="mk-features">
@@ -222,7 +220,6 @@ export default function Page() {
 
       <section className="mk-section" id="how">
         <Reveal>
-          <p className="mk-eyebrow">HOW IT WORKS</p>
           <h2 className="mk-h2">Three commands between your spec and the truth.</h2>
         </Reveal>
         <div className="mk-steps">
@@ -260,7 +257,6 @@ export default function Page() {
 
       <section className="mk-section" id="pricing">
         <Reveal>
-          <p className="mk-eyebrow">PRICING</p>
           <h2 className="mk-h2">Free to verify. Paid to collaborate.</h2>
           <p className="mk-sub">
             The CLI is open source (Apache-2.0) and the index never leaves your machine.
@@ -296,7 +292,6 @@ export default function Page() {
 
       <section className="mk-section" id="faq">
         <Reveal>
-          <p className="mk-eyebrow">FAQ</p>
           <h2 className="mk-h2">Asked, answered, cited.</h2>
         </Reveal>
         <Reveal>

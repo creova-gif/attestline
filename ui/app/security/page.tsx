@@ -38,7 +38,6 @@ export default function SecurityPage() {
       <MkNav />
 
       <section className="mk-section mk-security">
-        <p className="mk-eyebrow">SECURITY</p>
         <h1 className="mk-security-title">
           Verification shouldn&apos;t require trust.
         </h1>

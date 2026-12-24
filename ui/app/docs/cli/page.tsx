@@ -309,7 +309,6 @@ export default function CliDocsPage() {
           </div>
         </aside>
         <article className="mk-docs-body" id="top">
-          <p className="mk-eyebrow">REFERENCE</p>
           <h1 className="mk-docs-title">CLI reference</h1>
           <p className="mk-docs-lede">
             Thirty-five subcommands, every flag verified against{" "}

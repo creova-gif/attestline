@@ -101,7 +101,6 @@ export default function ChangelogPage() {
       <MkNav />
 
       <section className="mk-section mk-changelog">
-        <p className="mk-eyebrow">CHANGELOG</p>
         <h1 className="mk-changelog-title">Every release, cited.</h1>
         <p className="mk-sub">
           The same discipline we sell, applied to ourselves: every entry links to the

@@ -105,7 +105,6 @@ export default function ContractsDocsPage() {
           </div>
         </aside>
         <article className="mk-docs-body">
-          <p className="mk-eyebrow">REFERENCE</p>
           <h1 className="mk-docs-title">Contracts &amp; citations</h1>
           <p className="mk-docs-lede">
             Attestline does not read prose — it resolves claims against an index of
