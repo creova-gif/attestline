@@ -7507,6 +7507,12 @@ code.cite {
   cursor: pointer;
 }
 
+.disc-root > .mono:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .disc-root.on {
   border-color: var(--pmc-status-aligned);
   background: #79c0ff0d;
@@ -7514,6 +7520,7 @@ code.cite {
 
 .disc-root-meta {
   margin-left: auto;
+  flex-shrink: 0;
   font-size: 10px;
   color: var(--pmc-text-muted);
 }
@@ -8035,6 +8042,13 @@ code.cite {
   font-size: 20px;
   font-weight: 600;
   color: var(--pmc-status-aligned);
+}
+
+.wel-step-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 .wel-step-title {
