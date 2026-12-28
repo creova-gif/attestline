@@ -5,14 +5,14 @@ Per the completion directive, substantial work lands via reviewable PRs.
 
 | PR | Title | Author | Checks | Review | Outcome |
 |---|---|---|---|---|---|
-| #241 | docs: state the verification product line | agent | CodeRabbit pass; CI stale (pre-ruff-fix) | pending rebase | open — rebase to re-run CI |
-| #245 | deps-dev: typescript 7.0.2 → 7.1.2 (ui) | dependabot | stale; ran before `05d9002` fix | — | open — needs rebase |
-| #244 | deps: next 16.5.1 → 16.5.3 (ui) | dependabot | stale; docker pass | — | open — needs rebase |
-| #243 | deps: action-gh-release 3.0.5 → 3.1.0 | dependabot | stale | — | open — needs rebase |
-| #242 | deps: upload-pages-artifact 5.0.0 → 5.0.1 | dependabot | stale | — | open — needs rebase |
-| #240 | deps-dev: @types/node 26.6.11 → 26.6.12 | dependabot | docker + security pass | — | open — needs rebase |
-| #239 | deps-dev: @types/react 19.3.3 → 19.3.4 | dependabot | docker pass | — | open — needs rebase |
-| #246 | docs: release governance suite (tracker, ARCHITECTURE, SYSTEM_DESIGN, DATABASE_DESIGN, OPERATIONS, this log) | agent | CI pending | self-review checklist below | open → merge on green |
+| #241 | docs: state the verification product line | agent | all 5 green post-rebase | spine claim verified in `pg_artifacts.py`/`audit_log.py` | **merged** `e552ba0` |
+| #245 | deps-dev: typescript 7.0.2 → 7.1.2 (ui) | dependabot | all 5 green post-rebase | — | **merged** `5108493` |
+| #244 | deps: next 16.5.1 → 16.5.3 (ui) | dependabot | all 5 green post-rebase | — | **merged** `64f8cb4` |
+| #243 | deps: action-gh-release 3.0.5 → 3.1.0 | dependabot | all 5 green post-rebase | — | **merged** `2ec6bb9` |
+| #242 | deps: upload-pages-artifact 5.0.0 → 5.0.1 | dependabot | all 5 green post-rebase | — | **merged** `2742019` |
+| #240 | deps-dev: @types/node 26.6.11 → 26.6.12 | dependabot | lockfile conflict after sibling merges | — | `@dependabot recreate` requested |
+| #239 | deps-dev: @types/react 19.3.3 → 19.3.4 | dependabot | all 5 green post-rebase | — | **merged** `43615db` |
+| #246 | docs: release governance suite (tracker, ARCHITECTURE, SYSTEM_DESIGN, DATABASE_DESIGN, OPERATIONS, this log) | agent | all 5 green | self-review checklist below | **merged** `7255c53` |
 
 ## Notes
 
