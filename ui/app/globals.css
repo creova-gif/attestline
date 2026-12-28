@@ -899,7 +899,7 @@ code.cite {
 
 .mk-hero-note {
   font-size: 12px;
-  color: rgba(241, 245, 239, 0.5);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 /* hero terminal */
@@ -922,10 +922,10 @@ code.cite {
 }
 
 .mk-term-prompt {
-  color: rgba(241, 245, 239, 0.45);
+  color: rgba(241, 245, 239, 0.6);
 }
 
-.mk-term-dim { color: rgba(241, 245, 239, 0.55); }
+.mk-term-dim { color: rgba(241, 245, 239, 0.6); }
 .mk-term-paper { color: var(--mk-paper); }
 .mk-term-signal { color: var(--pmc-signal, #b9f76b); }
 .mk-term-amber { color: #f5c66b; }
@@ -1010,10 +1010,10 @@ code.cite {
 }
 
 .mk-mini-line span {
-  color: rgba(241, 245, 239, 0.5);
+  color: rgba(241, 245, 239, 0.6);
 }
 
-.mk-mini-line.mk-dim { color: rgba(241, 245, 239, 0.55); }
+.mk-mini-line.mk-dim { color: rgba(241, 245, 239, 0.6); }
 .mk-mini-line.mk-signal { color: var(--pmc-signal, #b9f76b); }
 .mk-mini-line.mk-red { color: #ff7a7a; }
 .mk-mini-line.mk-amber { color: #f5c66b; }
@@ -1053,7 +1053,7 @@ code.cite {
 .mk-step-n {
   font-family: var(--pmc-font-mono);
   font-size: 12px;
-  color: rgba(241, 245, 239, 0.4);
+  color: rgba(241, 245, 239, 0.6);
   padding-top: 4px;
 }
 
@@ -1100,7 +1100,7 @@ code.cite {
 
 .mk-step-note.mk-tone-signal { color: var(--pmc-signal, #b9f76b); }
 .mk-step-note.mk-tone-mixed { color: #f5c66b; }
-.mk-step-note.mk-tone-plain { color: rgba(241, 245, 239, 0.45); }
+.mk-step-note.mk-tone-plain { color: rgba(241, 245, 239, 0.6); }
 
 .mk-how-foot {
   display: flex;
@@ -1141,7 +1141,7 @@ code.cite {
   font-family: var(--pmc-font-mono);
   font-size: 10.5px;
   letter-spacing: 0.14em;
-  color: rgba(241, 245, 239, 0.5);
+  color: rgba(241, 245, 239, 0.6);
   margin-bottom: 14px;
 }
 
@@ -1156,7 +1156,7 @@ code.cite {
 
 .mk-plan-per {
   font-size: 15px;
-  color: rgba(241, 245, 239, 0.5);
+  color: rgba(241, 245, 239, 0.6);
   font-weight: 400;
 }
 
@@ -1179,7 +1179,7 @@ code.cite {
   content: "—";
   position: absolute;
   left: 0;
-  color: rgba(241, 245, 239, 0.35);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 .mk-plan-cta {
@@ -1196,7 +1196,7 @@ code.cite {
 }
 
 .mk-plan-cta:hover {
-  border-color: rgba(241, 245, 239, 0.45);
+  border-color: rgba(241, 245, 239, 0.6);
 }
 
 .mk-plan-cta-hot {
@@ -1208,7 +1208,7 @@ code.cite {
 .mk-fine {
   margin-top: 20px;
   font-size: 11.5px;
-  color: rgba(241, 245, 239, 0.4);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 /* faq */
@@ -1239,7 +1239,7 @@ code.cite {
   top: 18px;
   font-family: var(--pmc-font-mono);
   font-size: 18px;
-  color: rgba(241, 245, 239, 0.5);
+  color: rgba(241, 245, 239, 0.6);
   transition: transform 160ms ease;
 }
 
@@ -1288,7 +1288,7 @@ code.cite {
 }
 
 .mk-copy:hover {
-  border-color: rgba(241, 245, 239, 0.3);
+  border-color: rgba(241, 245, 239, 0.6);
 }
 
 .mk-copy-prompt {
@@ -1299,7 +1299,7 @@ code.cite {
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(241, 245, 239, 0.5);
+  color: rgba(241, 245, 239, 0.6);
   border: 1px solid rgba(241, 245, 239, 0.18);
   border-radius: 6px;
   padding: 4px 8px;
@@ -1313,7 +1313,7 @@ code.cite {
   margin-top: 26px;
   font-family: var(--pmc-font-mono);
   font-size: 11.5px;
-  color: rgba(241, 245, 239, 0.45);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 /* footer */
@@ -1327,7 +1327,7 @@ code.cite {
   padding: 28px 32px 40px;
   border-top: 1px solid rgba(241, 245, 239, 0.08);
   font-size: 13px;
-  color: rgba(241, 245, 239, 0.55);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 .mk-footer-brand {
@@ -1337,7 +1337,7 @@ code.cite {
 }
 
 .mk-footer-copy {
-  color: rgba(241, 245, 239, 0.4);
+  color: rgba(241, 245, 239, 0.6);
   font-size: 12px;
 }
 
@@ -1353,7 +1353,7 @@ code.cite {
 
 .mk-footer-note {
   font-size: 11px;
-  color: rgba(241, 245, 239, 0.35);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 /* scroll reveal (JS adds .mk-reveal; no-JS stays visible) */
@@ -1481,7 +1481,7 @@ code.cite {
   font-family: var(--pmc-font-mono);
   font-size: 10.5px;
   letter-spacing: 0.14em;
-  color: rgba(241, 245, 239, 0.4);
+  color: rgba(241, 245, 239, 0.6);
   margin-bottom: 10px;
 }
 
@@ -1550,7 +1550,7 @@ code.cite {
 }
 
 .mk-docs-term-dim {
-  color: rgba(241, 245, 239, 0.5);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 .mk-docs-table {
@@ -1600,7 +1600,7 @@ code.cite {
 
 .mk-docs-example {
   font-size: 11.5px;
-  color: rgba(241, 245, 239, 0.45);
+  color: rgba(241, 245, 239, 0.6);
   white-space: normal;
 }
 
@@ -1615,7 +1615,7 @@ code.cite {
 
 .mk-docs-note {
   font-size: 12.5px;
-  color: rgba(241, 245, 239, 0.45);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 .mk-docs-chips {
@@ -1638,7 +1638,7 @@ code.cite {
   border-top: 1px solid rgba(241, 245, 239, 0.1);
   padding-top: 24px;
   font-size: 13px;
-  color: rgba(241, 245, 239, 0.5);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 /* changelog */
@@ -1686,7 +1686,7 @@ code.cite {
 
 .mk-cl-date {
   font-size: 11.5px;
-  color: rgba(241, 245, 239, 0.45);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 .mk-cl-tag {
@@ -1763,7 +1763,7 @@ code.cite {
   font-family: var(--pmc-font-mono);
   font-size: 11px;
   letter-spacing: 0.08em;
-  color: rgba(241, 245, 239, 0.55);
+  color: rgba(241, 245, 239, 0.6);
   display: flex;
   align-items: center;
   border-left: 1px solid rgba(241, 245, 239, 0.07);
@@ -1800,12 +1800,12 @@ code.cite {
 
 .mk-cmp-yes { color: var(--pmc-signal, #b9f76b); }
 .mk-cmp-partial { color: #f5c66b; }
-.mk-cmp-no { color: rgba(241, 245, 239, 0.3); }
+.mk-cmp-no { color: rgba(241, 245, 239, 0.6); }
 
 .mk-cmp-note {
   font-family: var(--pmc-font-ui);
   font-size: 10.5px;
-  color: rgba(241, 245, 239, 0.4);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 /* security */
@@ -1845,7 +1845,7 @@ code.cite {
 .mk-sec-n {
   font-family: var(--pmc-font-mono);
   font-size: 11px;
-  color: rgba(241, 245, 239, 0.4);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 .mk-sec-title {
@@ -1917,7 +1917,7 @@ code.cite {
 .mk-ent-n {
   font-family: var(--pmc-font-mono);
   font-size: 11px;
-  color: rgba(241, 245, 239, 0.4);
+  color: rgba(241, 245, 239, 0.6);
 }
 
 .mk-ent-title {
