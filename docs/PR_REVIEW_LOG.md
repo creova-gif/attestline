@@ -12,6 +12,8 @@ Per the completion directive, substantial work lands via reviewable PRs.
 | #242 | deps: upload-pages-artifact 5.0.0 → 5.0.1 | dependabot | all 5 green post-rebase | — | **merged** `2742019` |
 | #240 | deps-dev: @types/node 26.6.11 → 26.6.12 | dependabot | recreated, all 5 green | — | **merged** `0dc2b0b` |
 | #239 | deps-dev: @types/react 19.3.3 → 19.3.4 | dependabot | all 5 green post-rebase | — | **merged** `43615db` |
+| #247 | fix(ui): raise muted marketing text to WCAG AA contrast | agent | all 5 green | computed 5.1:1 + rendered check | **merged** `7047d2e` |
+| #248 | docs: DESIGN.md design-system capture + early traction pack | agent | all 5 green | claims verified vs tokens.css/demo.py/feedback.py | **merged** `0e1c89b` |
 | #246 | docs: release governance suite (tracker, ARCHITECTURE, SYSTEM_DESIGN, DATABASE_DESIGN, OPERATIONS, this log) | agent | all 5 green | self-review checklist below | **merged** `7255c53` |
 
 ## Notes
