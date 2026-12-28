@@ -35,7 +35,7 @@ The verifiable-claim mechanism: every finding carries a `file:line` citation and
 - Verdict feedback loop: `verdict` → `--export` → `--submit` (opt-in collection via `POST /v1/feedback/verdicts`)
 - Python 3.11+; core deps only pydantic + fastapi; all else optional extras
 - No telemetry, no trackers; data portable and exportable by design
-- Open decision: canonical workspace URL — `attestline-app.vercel.app` currently returns 402 pending billing
+- Canonical site URL: `creova-gif.github.io/attestline` (Pages). Sitemap/robots/metadata resolve it via `ui/lib/site.ts`; `NEXT_PUBLIC_SITE_URL` overrides if `attestline-app.vercel.app` (402 pending billing) returns.
 
 ## Brand Commitments
 
