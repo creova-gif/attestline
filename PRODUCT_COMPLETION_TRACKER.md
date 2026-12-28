@@ -2,7 +2,7 @@
 
 Master tracker for the product-completion directive. Status is evidence-based:
 each item cites a commit, artifact, test result, or live verification.
-Last updated: 2026-12-28 (branch `docs/release-governance`).
+Last updated: 2026-12-28 (branch `docs/design-traction`).
 
 Legend: ✅ verified · 🟡 partial / documented blocker · ⬜ outstanding · 🔒 external
 
@@ -13,7 +13,7 @@ Legend: ✅ verified · 🟡 partial / documented blocker · ⬜ outstanding · 
 | Professional repo metadata | ✅ | description + homepage (`creova-gif.github.io/attestline`) + topics + Apache-2.0 |
 | Issue/PR templates | ✅ | `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.yml`, `PULL_REQUEST_TEMPLATE.md` |
 | CONTRIBUTING / .env.example / SECURITY | ✅ | repo root |
-| Branch protection | 🟡 | Minimal ruleset proposed this pass (CI checks + no force-push); previously unprotected |
+| Branch protection | ✅ | Enabled: 5 required checks, no force-push/deletion |
 | PR review log | ✅ | `docs/PR_REVIEW_LOG.md` |
 | CHANGELOG / versioning | ✅ | `CHANGELOG.md`, PyPI releases via `release.yml` |
 
@@ -36,10 +36,10 @@ Legend: ✅ verified · 🟡 partial / documented blocker · ⬜ outstanding · 
 | Requirement | Status | Evidence |
 |---|---|---|
 | Paper brand kit aligned | ✅ | `01M8HJJWGKT3FYKC2JRK24V5VK` — 50/50 screens implemented |
-| Design tokens | ✅ | `brand/tokens/…json` → `ui/app/tokens.css` (ADR-013) |
+| Design tokens | ✅ | `brand/tokens/…json` → `ui/app/tokens.css` (ADR-013); `DESIGN.md` capture (PR #248) |
 | Dark + light themes | ✅ | Both verified live (`data-theme` flip, 1440×900) |
 | Responsive | ✅ | 390px overflow fix verified (`70e968c`); mobile nav |
-| Accessibility | ✅ | `docs/design/ATTESTLINE_ACCESSIBILITY.md`; contrast-safe status palette |
+| Accessibility | ✅ | `docs/design/ATTESTLINE_ACCESSIBILITY.md`; muted-text contrast raised to AA (PR #247) |
 | No AI-slop patterns | ✅ | `impeccable detect` clean (7 intentional side-tab markers kept) |
 
 ## 4. Engineering & Quality
@@ -60,7 +60,7 @@ Legend: ✅ verified · 🟡 partial / documented blocker · ⬜ outstanding · 
 | Canonical/SEO | ✅ | `ui/lib/site.ts` + `NEXT_PUBLIC_SITE_URL`; live sitemap/robots verified |
 | Docs pages | ✅ | `/docs`, `/docs/cli`, `/docs/contracts`, changelog, compare, security, enterprise |
 | Onboarding | ✅ | Welcome/Onboarding views, `POST /v1/signup` (throttled) |
-| Demo/pilot materials | 🟡 | `demo.py` seeds honest demo workspaces; partner signature 🔒 external |
+| Demo/pilot materials | ✅ | `docs/EARLY_TRACTION.md` — ICP, demo path, pilot onboarding, activation metrics (PR #248); partner signature 🔒 external |
 
 ## 6. Documentation Suite
 
