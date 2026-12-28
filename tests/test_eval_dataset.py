@@ -123,7 +123,63 @@ def test_dataset_covers_all_declared_case_kinds() -> None:
     assert by_id["flags-audit-seeded"].passed
     assert by_id["federated-drift-seeded"].passed
     assert by_id["ticket-sync-seeded"].passed
-    assert result.cases_total == 6
+    assert by_id["schedule-cpm-seeded"].passed
+    assert by_id["schedule-cycle-seeded"].passed
+    assert by_id["comms-ingest-seeded"].passed
+    assert result.cases_total == 9
+
+
+def test_schedule_cpm_case_reports_cycle_and_unscheduled() -> None:
+    result = run_dataset(DATASET_DIR)
+    cycle_case = next(
+        r for r in result.case_results if r.case_id == "schedule-cycle-seeded"
+    )
+    assert cycle_case.passed
+    assert cycle_case.metrics["cycles"] == 1.0
+
+
+def test_comms_ingestion_case_rejects_tampered_and_replayed() -> None:
+    result = run_dataset(DATASET_DIR)
+    comms_case = next(
+        r for r in result.case_results if r.case_id == "comms-ingest-seeded"
+    )
+    assert comms_case.passed
+    assert comms_case.metrics["verified"] == 4.0
+    assert comms_case.metrics["rejected"] == 3.0
+    assert comms_case.metrics["stored"] == 2.0
+
+
+def test_comms_ingestion_case_fails_when_assertions_unmet(tmp_path: Path) -> None:
+    dataset = _copy_dataset(tmp_path)
+    expected_path = dataset / "cases" / "comms-ingest-seeded" / "expected.json"
+    expected = json.loads(expected_path.read_text(encoding="utf-8"))
+    expected["must_ignore"] = ["slack-message.json"]
+    expected_path.write_text(json.dumps(expected), encoding="utf-8")
+    manifest = load_manifest(dataset)
+    updated = [
+        entry.model_copy(update={"tree_sha256": case_tree_hash(dataset / entry.path)})
+        for entry in manifest.cases
+    ]
+    (dataset / "manifest.json").write_text(
+        json.dumps(
+            DatasetManifest(
+                dataset_version=manifest.dataset_version,
+                generated=manifest.generated,
+                description=manifest.description,
+                cases=updated,
+            ).model_dump(mode="json"),
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    result = run_dataset(dataset)
+    assert result.manifest_ok
+    assert not result.passed
+    comms_case = next(
+        r for r in result.case_results if r.case_id == "comms-ingest-seeded"
+    )
+    assert not comms_case.passed
+    assert "expected ignored" in comms_case.detail
 
 
 def test_flags_audit_case_fails_when_assertions_unmet(tmp_path: Path) -> None:

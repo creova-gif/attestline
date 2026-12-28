@@ -35,7 +35,7 @@ The verifiable-claim mechanism: every finding carries a `file:line` citation and
 - Verdict feedback loop: `verdict` → `--export` → `--submit` (opt-in collection via `POST /v1/feedback/verdicts`)
 - Python 3.11+; core deps only pydantic + fastapi; all else optional extras
 - No telemetry, no trackers; data portable and exportable by design
-- Open decision: canonical workspace URL — `attestline-app.vercel.app` currently returns 402 pending billing
+- Canonical site URL: `creova-gif.github.io/attestline` (Pages). Sitemap/robots/metadata resolve it via `ui/lib/site.ts`; `NEXT_PUBLIC_SITE_URL` overrides if `attestline-app.vercel.app` (402 pending billing) returns.
 
 ## Brand Commitments
 
@@ -48,7 +48,7 @@ The verifiable-claim mechanism: every finding carries a `file:line` citation and
 
 - `benchmarks/agent-arms/` — recorded comparative baseline: equipped agents 70/100 vs manual 10/100 across 3 tasks (qwen3.5; verdict axis limited by model, noted honestly)
 - `benchmarks/verdict-collection/` — self-dogfood collection-loop evidence (laboratory tier, not external partner)
-- `evals/dataset/` v1.1.0 — 6 sha256-pinned cases across five product surfaces
+- `evals/dataset/` v1.2.0 — 9 sha256-pinned cases across seven product surfaces (drift, telemetry, flags, federation, ticket-sync, schedule, comms)
 - `docs/design/ATTESTLINE_DISCOVERY.md` — capability registry backing all site claims
 
 ## Product Principles
