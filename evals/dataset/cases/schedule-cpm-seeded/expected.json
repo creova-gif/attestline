@@ -1,0 +1,13 @@
+{
+  "kind": "schedule_cpm",
+  "item_count": 5,
+  "edge_count": 3,
+  "project_duration": 4,
+  "critical_path": ["REQ-001", "REQ-002", "REQ-003", "REQ-005"],
+  "cycle_count": 0,
+  "depends_on": {
+    "REQ-002": ["REQ-001"],
+    "REQ-003": ["REQ-002"],
+    "REQ-005": ["REQ-003"]
+  }
+}

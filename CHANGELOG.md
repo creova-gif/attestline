@@ -4,6 +4,9 @@ All notable changes to Attestline are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Benchmark dataset coverage: schedule + comms** (proprietary-resources moat): `evals/dataset/` v1.2.0 grows from 6 cases to 9 across seven product surfaces with two new case kinds. `schedule_cpm` replays a `prd.md` through `compute_schedule` and asserts item/edge counts, project duration, the exact critical path, resolved `depends_on` edges, and that cycle members are reported and left unscheduled rather than silently broken. `comms_ingestion` replays webhook envelopes under `payloads/` through the real ingestion path — HMAC verification (valid signatures accepted, tampered-secret and replayed-timestamp signatures rejected), provider parse/ignore normalization, the org opt-in consent gate, and artifact storage with the 500-char excerpt cap. New cases: `schedule-cpm-seeded` (5-req chain, critical path REQ-001→002→003→005), `schedule-cycle-seeded` (clean chain + circular pair), `comms-ingest-seeded` (Slack message + reaction, Notion page update + comment). Completes the "extend case kinds to comms/schedule surfaces" half of the proprietary-resources next_milestone.
+
 ### Removed
 - **`site/` static marketing pages** — retired the parallel marketing surface: the `ui/` app's own marketing routes (landing, /docs, /changelog, /compare, /security, /enterprise) are the live site at `creova-gif.github.io/attestline/`, and `site/` had drifted into a second copy to keep in sync. ADR-037 marked superseded; `ATTESTLINE_MARKETING_WEBSITE.md`, ROADMAP M56 and the IP register updated to name `ui/` as the canonical marketing surface.
 
