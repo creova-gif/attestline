@@ -10,7 +10,7 @@ Per the completion directive, substantial work lands via reviewable PRs.
 | #244 | deps: next 16.5.1 → 16.5.3 (ui) | dependabot | all 5 green post-rebase | — | **merged** `64f8cb4` |
 | #243 | deps: action-gh-release 3.0.5 → 3.1.0 | dependabot | all 5 green post-rebase | — | **merged** `2ec6bb9` |
 | #242 | deps: upload-pages-artifact 5.0.0 → 5.0.1 | dependabot | all 5 green post-rebase | — | **merged** `2742019` |
-| #240 | deps-dev: @types/node 26.6.11 → 26.6.12 | dependabot | lockfile conflict after sibling merges | — | `@dependabot recreate` requested |
+| #240 | deps-dev: @types/node 26.6.11 → 26.6.12 | dependabot | recreated, all 5 green | — | **merged** `0dc2b0b` |
 | #239 | deps-dev: @types/react 19.3.3 → 19.3.4 | dependabot | all 5 green post-rebase | — | **merged** `43615db` |
 | #246 | docs: release governance suite (tracker, ARCHITECTURE, SYSTEM_DESIGN, DATABASE_DESIGN, OPERATIONS, this log) | agent | all 5 green | self-review checklist below | **merged** `7255c53` |
 
