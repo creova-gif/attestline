@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { SITE_URL } from "../lib/site";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -13,7 +14,6 @@ const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
 });
 
-const SITE_URL = "https://attestline-app.vercel.app";
 const SITE_NAME = "Attestline";
 const SITE_DESCRIPTION =
   "Every claim about your product, cited to a file and a line. Attestline checks specs, PRs, and agent output against your codebase — verified, drifted, or fabricated.";

@@ -111,12 +111,11 @@ export default function VerificationView({
 
   return (
     <section className="pane-spec" aria-labelledby="ver-heading">
-      <div className="pane-head">
+      <div className="pane-head ver-head">
         <div>
           <h2 id="ver-heading" className="sr-only">
             Progress verification
           </h2>
-          <div className="ver-eyebrow mono">Verification · moat phase 1</div>
           <div className="ver-title">Reported vs demonstrable progress</div>
           <div className="ver-sub">
             Every “done / shipped / implemented” claim in the spec and in

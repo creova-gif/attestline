@@ -3,18 +3,22 @@ taxonomy capability (proprietary-resources moat).
 
 Users label drift findings with an outcome verdict (true positive, false
 positive, wont-fix, fixed, duplicate) plus an optional exception category.
-Labels persist to a local append-only JSONL store — never uploaded, always
-exportable. Exported verdicts let a design partner share an authorized,
-provenance-clean exception taxonomy that can grow the versioned benchmark
-dataset without touching customer data (AGENTS rule 5: no reuse without
-explicit authorization — export is a deliberate user action).
+Labels persist to a local append-only JSONL store — never uploaded silently,
+always exportable. Exported verdicts let a design partner share an
+authorized, provenance-clean exception taxonomy that can grow the versioned
+benchmark dataset without touching customer data (AGENTS rule 5: no reuse
+without explicit authorization — ``--export``/``--submit`` are deliberate
+user actions).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import threading
+import urllib.error
+import urllib.request
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -22,10 +26,14 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from attestline.audit_log import FileAuditStore, _ensure_owner_only
+from attestline.audit_log import FileAuditStore, _ensure_owner_only, _read_tail
 from attestline.models import DriftFinding, DriftReport
 
 DEFAULT_VERDICT_STORE = Path(".attestline") / "finding-verdicts.jsonl"
+
+_SUBMISSION_MAX_STORE_BYTES = 5 * 1024 * 1024
+_SUBMISSION_MAX_READ_BYTES = 4 * 1024 * 1024
+_SUBMISSION_DEFAULT_LIMIT = 100
 EXPORT_SCHEMA = "attestline.finding-verdicts/1"
 
 
@@ -169,7 +177,8 @@ def make_verdict(
 def export_labels(store_path: Path | str, *, fmt: str = "json") -> str:
     """Portable export: a schema-versioned JSON document or raw JSONL.
 
-    Explicitly user-invoked — the only way labels leave the machine.
+    Explicitly user-invoked — with ``--submit``, one of two deliberate paths
+    by which labels leave the machine.
     """
     labels = VerdictStore(store_path).labels()
     if fmt == "jsonl":
@@ -184,3 +193,113 @@ def export_labels(store_path: Path | str, *, fmt: str = "json") -> str:
         },
         indent=2,
     )
+
+
+class VerdictSubmissionRecord(BaseModel):
+    """One authorized partner submission persisted server-side."""
+
+    model_config = ConfigDict(frozen=True)
+
+    org_id: str
+    submitted_at: str
+    exported_at: str = ""
+    labels: list[FindingVerdict] = Field(default_factory=list)
+
+
+class VerdictSubmissionStore:
+    """Append-only JSONL collection store for submitted verdict exports.
+
+    The audit log records the *event* (counts, histograms, digest) — this
+    store holds the labels themselves, org-partitioned, at 0600. The audit
+    funnel caps field values at 500 chars, so it cannot carry label payloads.
+    """
+
+    def __init__(self, store_path: Path | str, *, max_bytes: int = _SUBMISSION_MAX_STORE_BYTES) -> None:
+        self._path = Path(store_path)
+        self._max_bytes = max_bytes
+        self._lock = threading.Lock()
+
+    @property
+    def store_path(self) -> Path:
+        return self._path
+
+    @property
+    def rotated_path(self) -> Path:
+        return self._path.with_name(self._path.name + ".1")
+
+    def append(self, record: VerdictSubmissionRecord) -> VerdictSubmissionRecord:
+        line = record.model_dump_json() + "\n"
+        with self._lock:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            if self._path.exists() and self._path.stat().st_size + len(line) > self._max_bytes:
+                os.replace(self._path, self.rotated_path)
+            _ensure_owner_only(self._path)
+            with self._path.open("a", encoding="utf-8") as handle:
+                handle.write(line)
+        return record
+
+    def submissions(
+        self, *, org_id: str | None = None, limit: int = _SUBMISSION_DEFAULT_LIMIT
+    ) -> list[VerdictSubmissionRecord]:
+        """Newest-first submissions, optionally scoped to one org."""
+        with self._lock:
+            raw = _read_tail(self._path, _SUBMISSION_MAX_READ_BYTES)
+            remaining = _SUBMISSION_MAX_READ_BYTES - len(raw)
+            if remaining > 0:
+                raw = _read_tail(self.rotated_path, remaining) + raw
+        records: list[VerdictSubmissionRecord] = []
+        for line in raw.decode("utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                record = VerdictSubmissionRecord.model_validate_json(line)
+            except ValueError:
+                continue  # skip malformed or byte-truncated tail lines
+            if org_id is not None and record.org_id != org_id:
+                continue
+            records.append(record)
+        records.reverse()
+        return records[:limit]
+
+
+def default_submission_store() -> VerdictSubmissionStore | None:
+    """Resolve the collection store from ATTESTLINE_VERDICT_STORE; unset disables it."""
+    path = os.environ.get("ATTESTLINE_VERDICT_STORE", "").strip()
+    if not path:
+        return None
+    return VerdictSubmissionStore(Path(path).expanduser())
+
+
+def submit_labels(
+    api_url: str,
+    api_token: str,
+    *,
+    store_path: Path | str,
+    timeout: int = 60,
+) -> dict[str, Any]:
+    """POST the verdict store to ``/v1/feedback/verdicts`` on an Attestline API.
+
+    The submission body is byte-identical to ``verdict --export --format
+    json`` — the partner reviews one artifact and submits exactly what they
+    saw. Explicitly user-invoked; this is the only path that uploads labels.
+    """
+    body = export_labels(store_path, fmt="json")
+    request = urllib.request.Request(  # noqa: S310 — caller-supplied API base
+        f"{api_url.rstrip('/')}/v1/feedback/verdicts",
+        data=body.encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-Attestline-Token": api_token,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as resp:  # noqa: S310
+            payload: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"verdict submission failed: HTTP {exc.code} {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"verdict submission failed: {exc.reason}") from exc
+    return payload

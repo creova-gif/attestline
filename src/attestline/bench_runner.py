@@ -87,18 +87,23 @@ def build_task_prompt(
     provider: TicketProvider = "linear",
     diff_text: str = "",
     telemetry_events: list[dict[str, Any]] | None = None,
+    attestline_tools: bool = True,
 ) -> str:
     """Render the benchmark task prompt with concrete input values."""
     task = get_bench_task(task_id)
     if task is None:
         raise ValueError(f"Unknown benchmark task: {task_id}")
+    tool_line = (
+        "Use the Attestline MCP tools (server 'attestline') for every lookup; "
+        "do not inspect the repository with other tools."
+        if attestline_tools
+        else "Inspect the repository directly with your own file and shell "
+        "tools; do not use MCP tools."
+    )
     lines = [
         task.prompt,
         "",
-        (
-            "Use the Attestline MCP tools (server 'attestline') for every lookup; "
-            "do not inspect the repository with other tools."
-        ),
+        tool_line,
         f"repo_root = {repo_root.resolve()}",
     ]
     if prd_markdown:
@@ -139,24 +144,31 @@ def _codex_command(
     prompt: str,
     *,
     workdir: Path,
+    manual: bool = False,
 ) -> list[str]:
-    argv = _mcp_server_argv()
-    return [
+    argv = [
         "codex",
         "exec",
         "--json",
         "--skip-git-repo-check",
         "--ephemeral",
         "--ignore-user-config",
-        "-c",
-        f"mcp_servers.{_MCP_SERVER_NAME}.command={json.dumps(argv[0])}",
-        "-c",
-        f"mcp_servers.{_MCP_SERVER_NAME}.args={json.dumps(argv[1:])}",
+    ]
+    if not manual:
+        mcp = _mcp_server_argv()
+        argv += [
+            "-c",
+            f"mcp_servers.{_MCP_SERVER_NAME}.command={json.dumps(mcp[0])}",
+            "-c",
+            f"mcp_servers.{_MCP_SERVER_NAME}.args={json.dumps(mcp[1:])}",
+        ]
+    argv += [
         "--dangerously-bypass-approvals-and-sandbox",
         "-C",
         str(workdir),
         prompt,
     ]
+    return argv
 
 
 def _claude_command(
@@ -164,23 +176,29 @@ def _claude_command(
     *,
     workdir: Path,
     repo_root: Path,
-    mcp_config_path: Path,
+    mcp_config_path: Path | None = None,
 ) -> list[str]:
-    return [
+    argv = [
         "claude",
         "-p",
         prompt,
         "--output-format",
         "stream-json",
         "--verbose",
-        "--mcp-config",
-        str(mcp_config_path),
-        "--strict-mcp-config",
+    ]
+    if mcp_config_path is not None:
+        argv += [
+            "--mcp-config",
+            str(mcp_config_path),
+            "--strict-mcp-config",
+        ]
+    argv += [
         "--permission-mode",
         "bypassPermissions",
         "--add-dir",
         str(repo_root.resolve()),
     ]
+    return argv
 
 
 def _write_claude_mcp_config(path: Path) -> None:
@@ -241,18 +259,22 @@ def _write_gemini_mcp_config(workdir: Path) -> Path:
     return path
 
 
-def _cursor_command(prompt: str, *, workdir: Path) -> list[str]:
-    return [
+def _cursor_command(prompt: str, *, workdir: Path, manual: bool = False) -> list[str]:
+    argv = [
         "cursor-agent",
         "-p",
         prompt,
         "--output-format",
         "stream-json",
-        "--approve-mcps",
+    ]
+    if not manual:
+        argv.append("--approve-mcps")
+    argv += [
         "--trust",
         "--workspace",
         str(workdir),
     ]
+    return argv
 
 
 def _gemini_command(prompt: str) -> list[str]:
@@ -267,25 +289,32 @@ def _gemini_command(prompt: str) -> list[str]:
     ]
 
 
-def _goose_command(prompt: str) -> list[str]:
+def _goose_command(prompt: str, *, manual: bool = False) -> list[str]:
     """Goose: the Attestline MCP server attaches as an inline stdio extension.
 
     ``--no-profile`` drops the user's default extensions/config so the run
     only sees the attestline server; ``--no-session`` keeps it stateless.
+    Manual arm omits the extension entirely — the agent answers with its
+    built-in file/shell tools only.
     """
-    argv = _mcp_server_argv()
-    return [
+    argv = [
         "goose",
         "run",
         "--no-profile",
         "--no-session",
-        "--with-extension",
-        " ".join(argv),
+    ]
+    if not manual:
+        argv += [
+            "--with-extension",
+            " ".join(_mcp_server_argv()),
+        ]
+    argv += [
         "--output-format",
         "stream-json",
         "-t",
         prompt,
     ]
+    return argv
 
 
 def _strip_mcp_prefix(tool: str) -> str:
@@ -669,8 +698,14 @@ def run_external_agent(
     provider: TicketProvider = "linear",
     diff_text: str = "",
     telemetry_events: list[dict[str, Any]] | None = None,
+    manual: bool = False,
 ) -> AgentTranscript:
-    """Run an external agent CLI on a benchmark task and capture its transcript."""
+    """Run an external agent CLI on a benchmark task and capture its transcript.
+
+    ``manual=True`` runs the comparative baseline arm: the same task and
+    agent, but with no Attestline MCP tools wired in — the agent answers
+    with its native file/shell tools.
+    """
     spec = BENCH_AGENTS.get(agent_id)
     if spec is None:
         raise ValueError(f"Unknown agent '{agent_id}'. Supported: {', '.join(bench_agent_ids())}")
@@ -689,6 +724,7 @@ def run_external_agent(
         provider=provider,
         diff_text=diff_text,
         telemetry_events=telemetry_events,
+        attestline_tools=not manual,
     )
 
     started = time.monotonic()
@@ -697,20 +733,23 @@ def run_external_agent(
         cwd = workdir if workdir is not None else tmp_path
         cwd.mkdir(parents=True, exist_ok=True)
         if agent_id == "codex":
-            argv = _codex_command(prompt, workdir=cwd)
+            argv = _codex_command(prompt, workdir=cwd, manual=manual)
         elif agent_id == "claude":
-            mcp_config = tmp_path / "mcp.json"
-            _write_claude_mcp_config(mcp_config)
+            mcp_config = tmp_path / "mcp.json" if not manual else None
+            if mcp_config is not None:
+                _write_claude_mcp_config(mcp_config)
             argv = _claude_command(
                 prompt, workdir=cwd, repo_root=repo_root, mcp_config_path=mcp_config
             )
         elif agent_id == "cursor-agent":
-            _write_cursor_mcp_config(cwd)
-            argv = _cursor_command(prompt, workdir=cwd)
+            if not manual:
+                _write_cursor_mcp_config(cwd)
+            argv = _cursor_command(prompt, workdir=cwd, manual=manual)
         elif agent_id == "goose":
-            argv = _goose_command(prompt)
+            argv = _goose_command(prompt, manual=manual)
         else:
-            _write_gemini_mcp_config(cwd)
+            if not manual:
+                _write_gemini_mcp_config(cwd)
             argv = _gemini_command(prompt)
         proc = subprocess.run(  # noqa: S603 — argv is built from fixed parts
             argv,
@@ -732,7 +771,8 @@ def run_external_agent(
         "gemini": _parse_gemini_events,
         "goose": _parse_goose_events,
     }
-    transcript = parsers[agent_id](proc.stdout, agent=spec.label, task_id=task_id)
+    agent_label = f"{spec.label} (manual)" if manual else spec.label
+    transcript = parsers[agent_id](proc.stdout, agent=agent_label, task_id=task_id)
     # When no events parse into calls/answer, the real failure lives in
     # whatever the CLI printed — verified: goose emits "No provider
     # configured" as plain stdout text. Surface it as the answer so the

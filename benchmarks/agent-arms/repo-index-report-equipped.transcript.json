@@ -1,0 +1,16 @@
+{
+  "agent": "Goose",
+  "task_id": "repo-index-report",
+  "calls": [
+    {
+      "tool": "attestline_index",
+      "is_error": false,
+      "arguments": {
+        "repo_root": "/Users/justinmafie/Documents/antigravity/pmcursor/evals/dataset/cases/drift-recall-seeded/repo"
+      }
+    }
+  ],
+  "final_answer": ")",
+  "latency_ms": 105860,
+  "cost_usd": null
+}

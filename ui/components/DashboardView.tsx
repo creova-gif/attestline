@@ -308,8 +308,9 @@ export default function DashboardView({
                 <p className="empty-note">Loading audit history…</p>
               ) : runs.length === 0 ? (
                 <p className="empty-note">
-                  No recorded audits for {repoRoot} yet — run one to start the
-                  history.
+                  No recorded audits for{" "}
+                  {repoRoot && repoRoot !== "." ? repoRoot : "this workspace"}{" "}
+                  yet — run one to start the history.
                 </p>
               ) : (
                 runs.map((run, i) => (

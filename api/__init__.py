@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from attestline.audit_log import AuditEvent
 from attestline.drift import check_spec_drift
+from attestline.feedback import FindingVerdict
 from attestline.indexer import index_repository
 from attestline.models import (
     AgentTranscript,
@@ -183,6 +184,47 @@ class AgentBenchScoreRequest(AgentBenchRunRequest):
     """Score a batch of recorded agent transcripts on one task."""
 
     transcripts: list[AgentTranscript] = Field(default_factory=list, max_length=50)
+
+
+class VerdictSubmissionRequest(BaseModel):
+    """Authorized partner submission of an exported verdict-label document.
+
+    The body is exactly what ``verdict --export --format json`` emits, so a
+    partner can submit the file they already reviewed — nothing extra leaves
+    the machine.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    export_schema: str = Field(validation_alias="schema")
+    exported_at: str = ""
+    labels: list[FindingVerdict] = Field(default_factory=list, max_length=2000)
+
+
+class VerdictSubmissionResponse(BaseModel):
+    """Receipt for an accepted verdict-label submission."""
+
+    accepted: int
+    org_id: str
+    received_at: str
+
+
+class VerdictSubmissionEntry(BaseModel):
+    """One recorded submission, audit-derived."""
+
+    timestamp: str
+    accepted: int
+    exported_at: str
+    verdicts: dict[str, int]
+    categories: dict[str, int]
+    labels: list[FindingVerdict]
+
+
+class VerdictSubmissionHistoryResponse(BaseModel):
+    """Past verdict-label submissions for this org (audit-derived)."""
+
+    configured: bool
+    entries: list[VerdictSubmissionEntry] = Field(default_factory=list)
 
 
 class OrgDashboardSummary(BaseModel):

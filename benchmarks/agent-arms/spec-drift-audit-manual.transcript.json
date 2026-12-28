@@ -1,0 +1,8 @@
+{
+  "agent": "Goose (manual)",
+  "task_id": "spec-drift-audit",
+  "calls": [],
+  "final_answer": "alignment",
+  "latency_ms": 61432,
+  "cost_usd": null
+}

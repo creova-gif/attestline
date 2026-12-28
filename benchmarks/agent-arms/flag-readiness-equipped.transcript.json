@@ -1,0 +1,18 @@
+{
+  "agent": "Goose",
+  "task_id": "flag-readiness",
+  "calls": [
+    {
+      "tool": "attestline_flags",
+      "is_error": false,
+      "arguments": {
+        "repo_root": "/Users/justinmafie/Documents/antigravity/pmcursor/evals/dataset/cases/flags-audit-seeded/repo",
+        "prd_markdown": "# PRD: Checkout flag rollout\n\n## Flags\n- `flag:checkout.new-pricing`\n- `flag:checkout.express`\n- `flag:alerts.digest`\n- `flag:checkout.smart-retry`\n\n## Rollback Plan\n- Rollback by disabling every declared flag in the flag console (kill-switch on the provider dashboard).\n",
+        "prd_path": "PRD.md"
+      }
+    }
+  ],
+  "final_answer": "Yes",
+  "latency_ms": 68283,
+  "cost_usd": null
+}

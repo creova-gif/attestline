@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import hashlib
 import hmac
 import importlib
 import json
@@ -13,6 +14,7 @@ import time
 import uuid
 from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs
@@ -106,6 +108,10 @@ from api import (
     TelemetryAuditRequest,
     TelemetryVerifyRequest,
     TicketAuditRequest,
+    VerdictSubmissionEntry,
+    VerdictSubmissionHistoryResponse,
+    VerdictSubmissionRequest,
+    VerdictSubmissionResponse,
     compute_pr_impact,
     parse_jira_webhook_issue,
     parse_linear_webhook_issue,
@@ -186,6 +192,12 @@ from attestline.feature_flags import (
     extract_feature_flags,
 )
 from attestline.federation import merge_repo_maps
+from attestline.feedback import (
+    EXPORT_SCHEMA,
+    VerdictSubmissionRecord,
+    VerdictSubmissionStore,
+    default_submission_store,
+)
 from attestline.fields import (
     FieldDefinition,
     FieldDefinitionError,
@@ -873,6 +885,7 @@ def create_app(
     org_registry: OrgStore | None = None,
     audit_store: AuditStore | None = None,
     run_history_store: RunHistoryStore | None = None,
+    verdict_store: VerdictSubmissionStore | None = None,
     artifact_store: ArtifactStore | None = None,
     keelway_gateway: KeelwayGateway | None = None,
 ) -> FastAPI:
@@ -880,6 +893,9 @@ def create_app(
     resolved_audit_store = audit_store if audit_store is not None else default_audit_store()
     resolved_run_history_store = (
         run_history_store if run_history_store is not None else default_run_history_store()
+    )
+    resolved_verdict_store = (
+        verdict_store if verdict_store is not None else default_submission_store()
     )
     _configure_audit_log_handler(resolved_audit_store)
     fastapi_app = FastAPI(title="Attestline API")
@@ -1996,6 +2012,115 @@ def create_app(
                 "runs; unconfigured audit log yields an empty board."
             ),
         )
+
+    @fastapi_app.post("/v1/feedback/verdicts", response_model=VerdictSubmissionResponse)
+    def verdict_submit_endpoint(
+        body: VerdictSubmissionRequest,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
+    ) -> VerdictSubmissionResponse:
+        """Ingest an authorized partner verdict-label export.
+
+        Body is the exact ``verdict --export --format json`` document — the
+        schema stamp is verified, the submission is persisted to the org's
+        partition of the verdict-collection store, and a histogram+digest
+        event lands in the audit log. Nothing is accepted implicitly; the
+        partner runs ``verdict --submit`` deliberately.
+        """
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
+        if resolved_verdict_store is None:
+            raise HTTPException(
+                status_code=503,
+                detail="verdict collection is not configured on this deployment "
+                "(ATTESTLINE_VERDICT_STORE unset)",
+            )
+        if body.export_schema != EXPORT_SCHEMA:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"unsupported verdict export schema {body.export_schema!r} "
+                    f"(expected {EXPORT_SCHEMA!r})"
+                ),
+            )
+        verdict_hist: dict[str, int] = {}
+        category_hist: dict[str, int] = {}
+        for label in body.labels:
+            verdict_hist[label.verdict.value] = verdict_hist.get(label.verdict.value, 0) + 1
+            if label.exception_category is not None:
+                key = label.exception_category.value
+                category_hist[key] = category_hist.get(key, 0) + 1
+        received_at = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+        digest = hashlib.sha256(
+            json.dumps(
+                [label.model_dump(mode="json") for label in body.labels],
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()[:16]
+        resolved_verdict_store.append(
+            VerdictSubmissionRecord(
+                org_id=org_id or "default",
+                submitted_at=received_at,
+                exported_at=body.exported_at,
+                labels=body.labels,
+            )
+        )
+        _audit(
+            "verdict_export_submitted",
+            org_id=org_id or "",
+            accepted=len(body.labels),
+            exported_at=body.exported_at,
+            verdicts=json.dumps(verdict_hist, sort_keys=True, separators=(",", ":")),
+            categories=json.dumps(category_hist, sort_keys=True, separators=(",", ":")),
+            digest=digest,
+        )
+        return VerdictSubmissionResponse(
+            accepted=len(body.labels),
+            org_id=org_id or "default",
+            received_at=received_at,
+        )
+
+    @fastapi_app.get(
+        "/v1/feedback/verdicts",
+        response_model=VerdictSubmissionHistoryResponse,
+    )
+    def verdict_submissions_endpoint(
+        limit: int = 50,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
+    ) -> VerdictSubmissionHistoryResponse:
+        """Past verdict-label submissions for this org.
+
+        Lets the submitting partner verify exactly what was shared — the
+        transparency half of the opt-in contract.
+        """
+        org_id = _require_auth(api_token, authorization, x_attestline_token, org_registry)
+        if resolved_verdict_store is None:
+            return VerdictSubmissionHistoryResponse(configured=False, entries=[])
+        records = resolved_verdict_store.submissions(
+            org_id=org_id or "default",
+            limit=max(1, min(limit, 200)),
+        )
+        entries: list[VerdictSubmissionEntry] = []
+        for record in records:
+            verdicts: dict[str, int] = {}
+            categories: dict[str, int] = {}
+            for label in record.labels:
+                verdicts[label.verdict.value] = verdicts.get(label.verdict.value, 0) + 1
+                if label.exception_category is not None:
+                    key = label.exception_category.value
+                    categories[key] = categories.get(key, 0) + 1
+            entries.append(
+                VerdictSubmissionEntry(
+                    timestamp=record.submitted_at,
+                    accepted=len(record.labels),
+                    exported_at=record.exported_at,
+                    verdicts=verdicts,
+                    categories=categories,
+                    labels=record.labels,
+                )
+            )
+        return VerdictSubmissionHistoryResponse(configured=True, entries=entries)
 
     @fastapi_app.put("/v1/comms/opt-in", response_model=CommsOptIn)
     def comms_opt_in_endpoint(

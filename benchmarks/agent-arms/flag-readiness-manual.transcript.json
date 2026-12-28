@@ -1,0 +1,8 @@
+{
+  "agent": "Goose (manual)",
+  "task_id": "flag-readiness",
+  "calls": [],
+  "final_answer": "|",
+  "latency_ms": 74279,
+  "cost_usd": null
+}
