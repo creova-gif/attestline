@@ -12,7 +12,7 @@ Per the completion directive, substantial work lands via reviewable PRs.
 | #242 | deps: upload-pages-artifact 5.0.0 → 5.0.1 | dependabot | stale | — | open — needs rebase |
 | #240 | deps-dev: @types/node 26.6.11 → 26.6.12 | dependabot | docker + security pass | — | open — needs rebase |
 | #239 | deps-dev: @types/react 19.3.3 → 19.3.4 | dependabot | docker pass | — | open — needs rebase |
-| — | docs: release governance suite (tracker, ARCHITECTURE, SYSTEM_DESIGN, DATABASE_DESIGN, OPERATIONS, this log) | agent | — | self-review checklist below | this branch |
+| #246 | docs: release governance suite (tracker, ARCHITECTURE, SYSTEM_DESIGN, DATABASE_DESIGN, OPERATIONS, this log) | agent | CI pending | self-review checklist below | open → merge on green |
 
 ## Notes
 
