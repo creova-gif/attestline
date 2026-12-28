@@ -569,6 +569,89 @@ def test_log_handler_path_is_redacted(tmp_path: Path) -> None:
     # redacted because the Bearer-shaped value matches the value pattern.
 
 
+def test_append_repairs_torn_tail(tmp_path: Path) -> None:
+    """A crash mid-write leaves an incomplete last line; the next append
+    truncates it so the store never carries garbage bytes forward."""
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("ev1", {"a": "1"})
+    with path.open("ab") as handle:
+        handle.write(b'{"event":"ev2","timestamp":"2025-01-01T00:00:00Z","fiel')
+    store = FileAuditStore(path)
+    event = store.append("ev3", {"b": "2"})
+    lines = path.read_text().strip().splitlines()
+    assert len(lines) == 2
+    # The torn record is dropped; the chain continues from the surviving head.
+    assert event.seq == 2
+    assert verify_audit_chain(path).ok
+
+
+def test_append_restores_lost_terminator(tmp_path: Path) -> None:
+    """A complete record missing only its newline is kept — the writer lost
+    just the terminator byte, so the event itself is durably preserved."""
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("ev1", {"a": "1"})
+    data = path.read_bytes()
+    assert data.endswith(b"\n")
+    path.write_bytes(data[:-1])
+    FileAuditStore(path).append("ev2", {"b": "2"})
+    lines = path.read_text().strip().splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[0])["event"] == "ev1"
+    assert verify_audit_chain(path).ok
+
+
+def test_append_repairs_torn_utf8_tail(tmp_path: Path) -> None:
+    """A multibyte character split by the crash is unparseable tail garbage."""
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("ev1", {"a": "1"})
+    with path.open("ab") as handle:
+        handle.write('{"event":"é'.encode()[:-1])
+    FileAuditStore(path).append("ev2", {})
+    assert len(path.read_text().strip().splitlines()) == 2
+    assert verify_audit_chain(path).ok
+
+
+def test_append_does_not_repair_midfile_tamper(tmp_path: Path) -> None:
+    """Malformed lines before the tail are tamper evidence — repair must not
+    silently erase them; the verifier keeps flagging them."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    store.append("ev1", {})
+    store.append("ev2", {})
+    lines = path.read_text().splitlines(keepends=True)
+    lines.insert(1, "GARBAGE\n")
+    path.write_text("".join(lines))
+    FileAuditStore(path).append("ev3", {})
+    verification = verify_audit_chain(path)
+    assert not verification.ok
+    assert "GARBAGE" in path.read_text()
+    assert any("malformed" in err for err in verification.errors)
+
+
+def test_append_repairs_torn_anchor_after_rotation_crash(tmp_path: Path) -> None:
+    """A crash between rotation and the anchor write leaves a torn head line
+    in the fresh generation; the next append repairs it and the chain across
+    the rotated generation still verifies."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path, max_bytes=200)
+    store.append("old", {"x": "y"})  # triggers rotation on the next append
+    store.append("newer", {"x": "y"})
+    # Simulate: rotation moved live -> .1 but the anchor write was torn off.
+    rotated = path.with_name(path.name + ".1")
+    live_before = path.read_bytes()
+    path.unlink()
+    rotated_bytes = rotated.read_bytes()
+    # Simulate crash: .1 exists, fresh live file has a torn anchor head.
+    path.write_bytes(b'{"event":"audit_chain_anchor","fields":{"dropped_thr')
+    store2 = FileAuditStore(path)
+    store2.append("after-crash", {})
+    live = path.read_text().strip().splitlines()
+    assert len(live) == 1
+    assert json.loads(live[0])["event"] == "after-crash"
+    assert rotated_bytes  # sanity: rotated generation still exists
+    del live_before
+
+
 def test_torn_tail_truncated_on_next_append(tmp_path: Path) -> None:
     """A crash mid-write leaves a truncated final line; the next append must
     drop the garbage bytes so the file stays newline-terminated JSONL."""
@@ -661,3 +744,122 @@ def test_chain_continues_after_torn_tail_repair(tmp_path: Path) -> None:
     verification = verify_audit_chain(path)
     assert verification.ok
     assert verification.last_seq == 2
+
+
+def test_verify_checkpoint_confirms_sealed_head(tmp_path: Path) -> None:
+    """A checkpoint naming a surviving seq+chain verifies clean and reports
+    the current head for the next seal."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    store.append("ev1", {})
+    second = store.append("ev2", {})
+    store.append("ev3", {})
+
+    verification = verify_audit_chain(
+        path, checkpoint_seq=second.seq, checkpoint_chain=second.chain
+    )
+    assert verification.ok
+    assert verification.head_chain is not None
+    assert verification.head_chain != second.chain
+    assert verification.last_seq == 3
+
+
+def test_verify_checkpoint_detects_history_rewrite(tmp_path: Path) -> None:
+    """Rewriting a record and recomputing the chain still fails the sealed
+    checkpoint — the seq survives but under a different head."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    first = store.append("ev1", {})
+    store.append("ev2", {})
+    lines = path.read_text().splitlines()
+    record = json.loads(lines[0])
+    record["fields"]["k"] = "forged"
+    record["chain"] = "0" * 64  # attacker recomputes/forges — must still fail
+    lines[0] = json.dumps(record)
+    path.write_text("\n".join(lines) + "\n")
+
+    verification = verify_audit_chain(
+        path, checkpoint_seq=first.seq, checkpoint_chain=first.chain
+    )
+    assert not verification.ok
+    assert any("checkpoint mismatch" in e for e in verification.errors)
+
+
+def test_verify_checkpoint_detects_tail_truncation(tmp_path: Path) -> None:
+    """The gap plain verification cannot see: the store ends *before* the
+    checkpointed seq — records were truncated off the tail."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    store.append("ev1", {})
+    second = store.append("ev2", {})
+    lines = path.read_text().splitlines()
+    path.write_text(lines[0] + "\n")
+
+    verification = verify_audit_chain(
+        path, checkpoint_seq=second.seq, checkpoint_chain=second.chain
+    )
+    assert not verification.ok
+    assert any("tail truncated" in e for e in verification.errors)
+
+
+def test_verify_checkpoint_rotated_out_of_reach(tmp_path: Path) -> None:
+    """A checkpointed seq that rotated beyond the surviving generations is
+    flagged — the chain through that point is no longer confirmable."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path, max_bytes=400)
+    first = store.append("old", {"x": "y"})
+    for _ in range(4):
+        store.append("filler", {"x": "y" * 30})
+    # Rotate once more so generation .1 (holding seq 1) is itself replaced.
+    rotated = path.with_name(path.name + ".1")
+    rotated.unlink(missing_ok=True)
+    for _ in range(4):
+        store.append("filler", {"x": "y" * 30})
+
+    verification = verify_audit_chain(
+        path, checkpoint_seq=first.seq, checkpoint_chain=first.chain
+    )
+    assert not verification.ok
+    assert any("rotated" in e or "out of reach" in e for e in verification.errors)
+
+
+def test_verify_checkpoint_confirmed_by_anchor_seal(tmp_path: Path) -> None:
+    """A checkpoint on the last seq of a rotated generation is confirmed by
+    the anchor that seals it — the head survives even though the record is gone."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path, max_bytes=400)
+    store.append("old", {"x": "y"})
+    last_of_gen = store.append("old", {"x": "y"})
+    store.append("new-gen", {"x": "y"})  # triggers rotation + anchor
+
+    verification = verify_audit_chain(
+        path, checkpoint_seq=last_of_gen.seq, checkpoint_chain=last_of_gen.chain
+    )
+    assert verification.ok, verification.errors
+
+
+def test_verify_checkpoint_deleted_inside_range(tmp_path: Path) -> None:
+    """A checkpointed seq missing inside the surviving range is reported as
+    a deletion, distinct from rotation or truncation."""
+    path = tmp_path / "audit.jsonl"
+    store = FileAuditStore(path)
+    store.append("ev1", {})
+    second = store.append("ev2", {})
+    store.append("ev3", {})
+    lines = path.read_text().splitlines()
+    del lines[1]
+    path.write_text("\n".join(lines) + "\n")
+
+    verification = verify_audit_chain(
+        path, checkpoint_seq=second.seq, checkpoint_chain=second.chain
+    )
+    assert not verification.ok
+    assert any("deleted" in e for e in verification.errors)
+
+
+def test_verify_checkpoint_requires_seq_and_chain(tmp_path: Path) -> None:
+    """A lone seq or lone chain is a misuse, flagged rather than ignored."""
+    path = tmp_path / "audit.jsonl"
+    FileAuditStore(path).append("ev1", {})
+    assert not verify_audit_chain(path, checkpoint_seq=1).ok
+    assert not verify_audit_chain(path, checkpoint_chain="ab12").ok

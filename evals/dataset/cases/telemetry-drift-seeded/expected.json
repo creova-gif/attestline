@@ -1,0 +1,8 @@
+{
+  "kind": "drift_recall",
+  "min_recall": 1.0,
+  "seeded_mismatches": 2,
+  "mismatch_categories": ["missing_telemetry", "telemetry_property_mismatch"],
+  "min_fabricated_citations": 2,
+  "max_unflagged_fabricated": 0
+}

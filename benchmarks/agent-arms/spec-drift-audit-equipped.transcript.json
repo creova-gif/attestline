@@ -1,0 +1,25 @@
+{
+  "agent": "Goose",
+  "task_id": "spec-drift-audit",
+  "calls": [
+    {
+      "tool": "attestline_index",
+      "is_error": false,
+      "arguments": {
+        "repo_root": "/Users/justinmafie/Documents/antigravity/pmcursor/evals/dataset/cases/drift-recall-seeded/repo"
+      }
+    },
+    {
+      "tool": "attestline_drift",
+      "is_error": false,
+      "arguments": {
+        "repo_root": "/Users/justinmafie/Documents/antigravity/pmcursor/evals/dataset/cases/drift-recall-seeded/repo",
+        "prd_markdown": "# PRD: Billing and GitHub drift webhook\n\nReferences `ADR-001` (`docs/adr/001-contract-first.md:1`).\n\n## Current State\n- Models defined in `app/models.py:4` and `app/models.py:12`.\n- Routes implemented in `app/routes.py:8` and `app/routes.py:18`.\n- Legacy billing helper in `app/nonexistent_service.py:44` and `app/models.py:999`.\n\n## Contract Specifications\n- `SubscriptionPlan.plan_id: str`\n- `SubscriptionPlan.org_id: str`\n- `SubscriptionPlan.monthly_price_cents: float`\n- `SubscriptionPlan.billing_cycle: str`\n- `AuditLogEntry.event_id: str`\n- `GET /api/v1/plans/{plan_id}`\n- `PUT /api/v1/webhooks/github`\n- `DELETE /api/v1/plans/{plan_id}`\n\n## Acceptance Criteria\n1. Card: `protects=plan lookup and webhook ingestion; fails_when=schema drift or 422 payload error; no_claim=live Stripe webhook signature verification`\n\n## Out of Scope\n- Multi-currency tax calculation.\n\n## Rollback Plan\n- Revert webhook router registration and fall back to CLI drift check.",
+        "prd_path": "PRD.md"
+      }
+    }
+  ],
+  "final_answer": ".",
+  "latency_ms": 165723,
+  "cost_usd": null
+}

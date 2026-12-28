@@ -1,0 +1,40 @@
+{
+  "transcript": {
+    "agent": "Goose (manual)",
+    "task_id": "flag-readiness",
+    "calls": [],
+    "final_answer": "|",
+    "latency_ms": 74279,
+    "cost_usd": null
+  },
+  "score": {
+    "task_id": "flag-readiness",
+    "ground_truth": {
+      "total_repo_flags": 4,
+      "undocumented_repo_flags": 1,
+      "rollback_ready": true,
+      "expected_tokens": [
+        "4",
+        "rollback ready: yes"
+      ]
+    },
+    "scores": [
+      {
+        "task_id": "flag-readiness",
+        "agent": "Goose (manual)",
+        "score": 10,
+        "tool_coverage": 0.0,
+        "call_validity": 0.0,
+        "verdict_match": 0.0,
+        "efficiency": 1.0,
+        "notes": [
+          "missing required tool(s): attestline_flags",
+          "answer missing expected token(s): ['4', 'rollback ready: yes']"
+        ]
+      }
+    ],
+    "ranking": [
+      "Goose (manual)"
+    ]
+  }
+}

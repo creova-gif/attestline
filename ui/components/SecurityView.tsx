@@ -197,7 +197,7 @@ export default function SecurityView({
             <div>
               <div className="sec-check-title">API keys hashed</div>
               <div className="sec-check-body">
-                <span className="mono">pmk_</span> keys are stored as SHA-256
+                <span className="mono">alk_</span> keys are stored as SHA-256
                 hashes — the plaintext is shown once at issuance and never
                 recoverable.
               </div>

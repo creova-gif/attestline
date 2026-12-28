@@ -95,6 +95,7 @@ class AuditChainVerification(BaseModel):
     anchor_records: int = Field(default=0, ge=0)
     first_seq: int | None = None
     last_seq: int | None = None
+    head_chain: str | None = None
     errors: list[str] = Field(default_factory=list)
 
 
@@ -354,7 +355,12 @@ class FileAuditStore:
         return events[:limit]
 
 
-def verify_audit_chain(store_path: Path | str) -> AuditChainVerification:
+def verify_audit_chain(
+    store_path: Path | str,
+    *,
+    checkpoint_seq: int | None = None,
+    checkpoint_chain: str | None = None,
+) -> AuditChainVerification:
     """Walk the store (rotated generation first, then live) and verify the
     hash chain: every chained record must carry seq = prev+1 and a chain
     value that recomputes exactly.
@@ -367,6 +373,14 @@ def verify_audit_chain(store_path: Path | str) -> AuditChainVerification:
     count as ``unchained_records`` — honest coverage reporting, not a silent
     pass. An unchained record *after* a chained one is itself an anomaly.
 
+    When ``checkpoint_seq`` and ``checkpoint_chain`` are given, they name a
+    previously sealed head: the record at that seq must still carry that
+    chain (a wholesale rewrite recomputing every hash fails), and the store
+    must not end before it (tail truncation — the one gap self-verification
+    cannot see). A rotation anchor sealing exactly that seq+chain also
+    confirms it. A checkpointed seq absent from surviving history is flagged:
+    rotated out of reach, or deleted from inside the surviving range.
+
     Reads both generations fully (bounded by the store's own 32MB+32MB caps);
     meant for audit/verify invocations, not the query hot path.
     """
@@ -378,6 +392,8 @@ def verify_audit_chain(store_path: Path | str) -> AuditChainVerification:
     prev_chain = _CHAIN_GENESIS
     first_seq: int | None = None
     last_seq: int | None = None
+    head_chain: str | None = None
+    checkpoint_seen = False
     for gen_path in (rotated, path):
         if not gen_path.exists():
             continue
@@ -423,6 +439,13 @@ def verify_audit_chain(store_path: Path | str) -> AuditChainVerification:
                         "with a different head (anchor forged or generation tampered)"
                     )
                     continue  # keep the observed chain head — don't adopt forged claims
+                if checkpoint_seq is not None and claimed_seq == checkpoint_seq:
+                    checkpoint_seen = True
+                    if claimed_chain != checkpoint_chain:
+                        errors.append(
+                            f"{gen_path.name}:{lineno}: checkpoint mismatch — anchor seals "
+                            f"seq {checkpoint_seq} with a different head (rewrite or forged anchor)"
+                        )
                 prev_seq = claimed_seq
                 prev_chain = claimed_chain
                 continue
@@ -442,11 +465,40 @@ def verify_audit_chain(store_path: Path | str) -> AuditChainVerification:
             expected = _chain_hash(prev_chain, record)
             if record.chain != expected:
                 errors.append(f"{gen_path.name}:{lineno}: chain mismatch (record edited or forged)")
+            if checkpoint_seq is not None and record.seq == checkpoint_seq:
+                checkpoint_seen = True
+                if record.chain != checkpoint_chain:
+                    errors.append(
+                        f"{gen_path.name}:{lineno}: checkpoint mismatch — seq {checkpoint_seq} "
+                        "carries a different chain than the sealed head (history rewritten)"
+                    )
             if first_seq is None:
                 first_seq = record.seq
             last_seq = record.seq
+            head_chain = record.chain
             prev_seq = record.seq
             prev_chain = record.chain
+    if checkpoint_seq is not None:
+        if not checkpoint_seen:
+            if last_seq is not None and last_seq < checkpoint_seq:
+                errors.append(
+                    f"checkpoint seq {checkpoint_seq} is beyond the store's last seq "
+                    f"{last_seq} (tail truncated after the sealed head)"
+                )
+            elif first_seq is not None and first_seq <= checkpoint_seq:
+                errors.append(
+                    f"checkpoint seq {checkpoint_seq} is missing inside the surviving "
+                    "range (record deleted)"
+                )
+            else:
+                errors.append(
+                    f"checkpoint seq {checkpoint_seq} not in surviving history — rotated "
+                    "out of reach, the chain through that point can no longer be confirmed"
+                )
+        elif checkpoint_chain is None:
+            errors.append("checkpoint_seq given without checkpoint_chain")
+    elif checkpoint_chain is not None:
+        errors.append("checkpoint_chain given without checkpoint_seq")
     return AuditChainVerification(
         ok=not errors,
         events_checked=events_checked,
@@ -455,6 +507,7 @@ def verify_audit_chain(store_path: Path | str) -> AuditChainVerification:
         anchor_records=anchors,
         first_seq=first_seq,
         last_seq=last_seq,
+        head_chain=head_chain,
         errors=errors,
     )
 

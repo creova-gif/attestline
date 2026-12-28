@@ -16,6 +16,10 @@ import pytest
 
 from attestline.bench_runner import (
     BENCH_AGENTS,
+    _claude_command,
+    _codex_command,
+    _cursor_command,
+    _goose_command,
     _parse_claude_events,
     _parse_codex_events,
     _parse_cursor_events,
@@ -117,6 +121,41 @@ def test_build_task_prompt_includes_inputs() -> None:
 def test_build_task_prompt_unknown_task() -> None:
     with pytest.raises(ValueError, match="Unknown benchmark task"):
         build_task_prompt("nope", repo_root=Path("."))
+
+
+def test_build_task_prompt_manual_arm() -> None:
+    prompt = build_task_prompt(
+        "spec-drift-audit",
+        repo_root=Path("/repo"),
+        attestline_tools=False,
+    )
+    assert "file and shell" in prompt
+    assert "MCP" in prompt
+    assert "server 'attestline'" not in prompt
+    assert "/repo" in prompt
+
+
+def test_manual_arm_drops_mcp_wiring() -> None:
+    workdir = Path("/tmp/wd")
+    assert "--with-extension" in _goose_command("t")
+    assert "--with-extension" not in _goose_command("t", manual=True)
+
+    equipped = " ".join(_codex_command("t", workdir=workdir))
+    manual = " ".join(_codex_command("t", workdir=workdir, manual=True))
+    assert "mcp_servers" in equipped and "mcp_servers" not in manual
+
+    equipped_cl = _claude_command(
+        "t", workdir=workdir, repo_root=Path("/r"), mcp_config_path=Path("/tmp/m.json")
+    )
+    manual_cl = _claude_command(
+        "t", workdir=workdir, repo_root=Path("/r"), mcp_config_path=None
+    )
+    assert "--mcp-config" in equipped_cl
+    assert "--mcp-config" not in manual_cl
+    assert "--strict-mcp-config" not in manual_cl
+
+    assert "--approve-mcps" in _cursor_command("t", workdir=workdir)
+    assert "--approve-mcps" not in _cursor_command("t", workdir=workdir, manual=True)
 
 
 def test_parse_codex_events() -> None:

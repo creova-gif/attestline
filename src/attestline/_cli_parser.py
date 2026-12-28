@@ -1292,6 +1292,7 @@ def build_parser() -> argparse.ArgumentParser:
             "Examples:\n"
             "  python3 -m attestline.cli audit-verify\n"
             "  python3 -m attestline.cli audit-verify --store /var/log/audit.jsonl\n"
+            "  python3 -m attestline.cli audit-verify --checkpoint 42:9f86d08…\n"
             "  python3 -m attestline.cli audit-verify --json\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1300,6 +1301,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--store",
         default=None,
         help="Audit log file path (default: ATTESTLINE_AUDIT_LOG)",
+    )
+    audit_verify_parser.add_argument(
+        "--checkpoint",
+        default=None,
+        metavar="SEQ:CHAIN",
+        help=(
+            "Verify against a previously recorded head: the record at SEQ must still "
+            "carry CHAIN (rewrites fail) and the store must not end before it "
+            "(tail truncation fails). A matching rotation anchor also confirms."
+        ),
     )
     audit_verify_parser.add_argument(
         "--json",
@@ -1317,6 +1328,7 @@ def build_parser() -> argparse.ArgumentParser:
             "--verdict false_positive --category vendored_code --note 'generated file'\n"
             "  python3 -m attestline.cli verdict --list\n"
             "  python3 -m attestline.cli verdict --export --format json --out verdicts.json\n"
+            "  python3 -m attestline.cli verdict --submit --api-url https://partner.example --api-token alk_...\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1363,7 +1375,26 @@ def build_parser() -> argparse.ArgumentParser:
     verdict_parser.add_argument(
         "--export",
         action="store_true",
-        help="Export the verdict store (explicit user action — the only way labels leave the machine)",
+        help="Export the verdict store (explicit user action — labels never leave the machine unless exported or submitted)",
+    )
+    verdict_parser.add_argument(
+        "--submit",
+        action="store_true",
+        help=(
+            "POST the verdict store to /v1/feedback/verdicts on --api-url "
+            "(authorized design-partner collection; the same document "
+            "--export produces is what gets submitted)"
+        ),
+    )
+    verdict_parser.add_argument(
+        "--api-url",
+        default=os.environ.get("ATTESTLINE_API_URL", "http://localhost:8000"),
+        help="Attestline API base URL for --submit (env: ATTESTLINE_API_URL)",
+    )
+    verdict_parser.add_argument(
+        "--api-token",
+        default=os.environ.get("ATTESTLINE_API_TOKEN", ""),
+        help="API token/org key for --submit (env: ATTESTLINE_API_TOKEN)",
     )
     verdict_parser.add_argument(
         "--format",
@@ -1424,7 +1455,7 @@ def build_parser() -> argparse.ArgumentParser:
     export_parser.add_argument(
         "--artifacts-backend",
         choices=["file", "sqlite", "postgres"],
-        default="file",
+        default=None,
         help="Artifact store backend (default: ATTESTLINE_ARTIFACT_BACKEND or file)",
     )
     export_parser.add_argument(
@@ -1530,6 +1561,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--score-local",
         action="store_true",
         help="Score the transcript locally against recomputed ground truth",
+    )
+    bench_run_parser.add_argument(
+        "--manual",
+        action="store_true",
+        help=(
+            "Comparative baseline arm: run the same task with no Attestline "
+            "MCP tools wired in — the agent answers with its native "
+            "file/shell tools. Transcript is labeled '<agent> (manual)'."
+        ),
     )
     bench_run_parser.add_argument(
         "--submit",

@@ -158,7 +158,7 @@ export default function SignInView({
         pre_token: ssoPreToken,
         org_id: orgId,
       });
-      // A minted pms_ session is a member credential — same slot, same
+      // A minted als_ session is a member credential — same slot, same
       // Authorization header path as an org key.
       setOrgKey(session.token);
       setKeyStored(true);
@@ -389,7 +389,7 @@ export default function SignInView({
           </div>
 
           <div className="signin-field">
-            <label htmlFor="org-key">Org key (pmk_…)</label>
+            <label htmlFor="org-key">Org key (alk_…)</label>
             <input
               id="org-key"
               type="password"

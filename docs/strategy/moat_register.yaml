@@ -1,0 +1,102 @@
+# Living Moat Register — Attestline: Codebase-Aware AI IDE for Product Managers
+# Maturity Gates: M0 (Hypothesis) | M1 (Research) | M2 (Prototype) | M3 (Verified) | M4 (Commercial) | M5 (Compounding) | M6 (Durable)
+repo: "pmcursor"
+product_name: "Attestline: Codebase-Aware AI IDE for Product Managers"
+license_model: "open-core"
+last_audited: "2026-12-23"
+summary: "- **Model:** Open-Source CLI/GitHub App + Team SaaS ($29-$49/PM/mo)"
+
+moats:
+  - id: "pmcursor-moat-process-power"
+    category: "process_power"
+    priority: "primary"
+    maturity_gate: "M3"
+    strategic_objective: "Deliver deterministic, auditable, domain-specialized execution workflows resilient to real-world edge cases."
+    competitive_hypothesis: "Generic AI wrappers and manual workflows fail on determinism, exception recovery, and auditability."
+    associated_capabilities:
+      - "Core deterministic state machine and schema validation"
+      - "Append-only cryptographic audit logging and failure recovery"
+    implementation_status: "Implemented: deterministic indexer/drift core, tamper-evident audit chain (hash chain + rotation anchors + torn-tail crash recovery + checkpoint verification), reproducible benchmark harness with weekly CI gate"
+    research_dependencies:
+      - "docs/research/RESEARCH_AGENDA.md"
+    code_locations:
+      - "src/"
+      - "tests/"
+    required_datasets:
+      - "Versioned domain edge-case fixtures in evals/"
+    ip_implications: "open-core boundary; core orchestration schemas vs. proprietary/enterprise extensions"
+    commercial_value: "Reduces operational errors, compliance risk, and manual reconciliation hours."
+    evaluation_methodology: "Reproducible end-to-end accuracy, latency, and failure-recovery benchmarks against manual and generic LLM baselines."
+    benchmark_baseline: "Manual workflow / ungrounded frontier LLM wrapper"
+    acceptance_threshold: ">=99% deterministic invariant pass rate; zero unlogged state mutations"
+    latest_verified_result: "Laboratory benchmark 2026-12-12 (benchmarks/results/20261212T215959Z-aeebd7b.json): eval recall 1.0, 0 unflagged fabricated citations, suite 13/13, dataset cases pass against hash-pinned trees; 972-test suite green; audit chain verifies across rotation, crash-torn tails, and sealed checkpoints"
+    evidence_references:
+      - "tests/"
+      - "benchmarks/results/"
+      - "evals/dataset/"
+      - "docs/evaluation/EVALUATION_METHODOLOGY.md"
+    remaining_risks:
+      - "Requires real design-partner edge cases to advance to M4; comparative baseline leg recorded (goose+ollama equipped vs manual arms, 2026-12-23 — see benchmarks/agent-arms/) but verdict_match axis needs a stronger-model rerun to differentiate answer quality"
+    next_milestone: "Collect design-partner edge cases and re-run the comparative baseline on a frontier-model agent for verdict-axis differentiation"
+
+  - id: "pmcursor-moat-proprietary-resources"
+    category: "proprietary_resources"
+    priority: "primary"
+    maturity_gate: "M3"
+    strategic_objective: "Build legally acquired, versioned domain datasets, evaluation suites, and specialized protocol/statutory rule graphs."
+    competitive_hypothesis: "Curated domain truth, held-out evaluation suites, and operational exception taxonomies compound beyond public open-source code."
+    associated_capabilities:
+      - "Versioned domain rulesets and evaluation fixtures"
+      - "Authorized feedback & exception taxonomy capture (opt-in, portable)"
+    implementation_status: "Verified: evals/dataset/ v1.2.0 spans seven product surfaces (drift, telemetry, flags, federation, ticket-sync, schedule, comms) across 9 sha256-pinned cases, executed inside recorded laboratory benchmark runs; opt-in finding-verdict taxonomy store with schema-versioned export and authorized collection path (verdict --submit → POST /v1/feedback/verdicts → org-partitioned VerdictSubmissionStore)"
+    research_dependencies:
+      - "docs/research/RESEARCH_AGENDA.md"
+    code_locations:
+      - "evals/"
+      - "research/"
+    required_datasets:
+      - "Authorized pilot telemetry and curated public/statutory corpora with full provenance"
+    ip_implications: "Strict data-rights provenance; zero unauthorized training on customer data"
+    commercial_value: "Drives superior accuracy and regulatory/domain reliability competitors cannot scrape."
+    evaluation_methodology: "Held-out domain benchmark accuracy vs. generic baselines"
+    benchmark_baseline: "Public generic benchmarks"
+    acceptance_threshold: "Statistically significant accuracy & reliability gain on held-out domain suite"
+    latest_verified_result: "benchmarks/results/20261227T233705Z-59ebe91.json (laboratory): dataset v1.2.0 manifest ok, 9/9 cases pass incl. schedule-cpm-seeded, schedule-cycle-seeded, comms-ingest-seeded; eval recall 100%, suite 13/13"
+    evidence_references:
+      - "evals/dataset/"
+      - "src/attestline/eval_dataset.py"
+      - "src/attestline/feedback.py"
+      - "benchmarks/results/20261227T233705Z-59ebe91.json"
+      - "benchmarks/verdict-collection/ (2026-12-23 laboratory self-dogfood: 7 real findings labeled, submitted, and round-tripped losslessly through the collection path — NOT an external partner submission)"
+    remaining_risks:
+      - "Dataset acquisition and partner authorization required for M3+"
+    next_milestone: "Onboard first external design partner to the collection path (verdict --submit → /v1/feedback/verdicts, governed by docs/partners/DATA_SHARING_AGREEMENT.md) and record the first authorized real-repo submission to evidence M4 commercial claims"
+
+  - id: "pmcursor-moat-brand-trust"
+    category: "brand_trust"
+    priority: "supporting"
+    maturity_gate: "M2"
+    strategic_objective: "Embed security, privacy, transparency, and verifiable auditability directly into every workflow."
+    competitive_hypothesis: "Enterprise and regulated buyers choose verifiable, transparent, data-portable systems over opaque black-box tools."
+    associated_capabilities:
+      - "STRIDE threat model and security-by-design controls"
+      - "Exportable, portable customer data and honest benchmark reporting"
+    implementation_status: "Threat model and security policy established; runtime controls in progress"
+    research_dependencies: []
+    code_locations:
+      - "docs/THREAT_MODEL.md"
+      - "SECURITY.md"
+    required_datasets: []
+    ip_implications: "Open auditability builds institutional procurement velocity"
+    commercial_value: "Shortens enterprise security review and unlocks regulated buyer tiers."
+    evaluation_methodology: "Automated security/invariant test suite and threat-model control coverage"
+    benchmark_baseline: "Unverified startup MVP"
+    acceptance_threshold: "100% critical/high STRIDE mitigations covered by automated tests"
+    latest_verified_result: "Security invariant suite in CI (tests/test_security_invariants.py): 0600 persistence on audit + sqlite stores, non-loopback bind guard, table-injection escape, sink-side secret redaction; unified sha256-manifested data export; tamper-evident audit chain with checkpoint verification"
+    evidence_references:
+      - "docs/THREAT_MODEL.md"
+      - "SECURITY.md"
+      - "tests/test_security_invariants.py"
+    remaining_risks:
+      - "Requires independent security review prior to M4 commercial launch"
+    next_milestone: "Commission independent security review of the threat model and runtime controls"

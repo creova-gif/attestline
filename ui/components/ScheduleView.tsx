@@ -61,12 +61,11 @@ export default function ScheduleView({
 
   return (
     <section className="pane-spec" aria-labelledby="sched-heading">
-      <div className="pane-head">
+      <div className="pane-head ver-head">
         <div>
           <h2 id="sched-heading" className="sr-only">
             Schedule &amp; critical path
           </h2>
-          <div className="ver-eyebrow mono">Scheduling · moat phase 5</div>
           <div className="ver-title">What has to happen in order — and what doesn&apos;t</div>
           <div className="ver-sub">
             Dependency extraction from explicit spec language, then a

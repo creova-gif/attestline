@@ -1,0 +1,9 @@
+{
+  "kind": "ticket_sync",
+  "ticket_id": "OPS-77",
+  "min_recall": 1.0,
+  "seeded_mismatches": 2,
+  "mismatch_categories": ["type_mismatch", "missing_route"],
+  "min_fabricated_citations": 0,
+  "comment_must_contain": ["OPS-77", "TicketDraft"]
+}

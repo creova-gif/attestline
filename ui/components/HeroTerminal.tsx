@@ -94,9 +94,12 @@ export default function HeroTerminal() {
   }, []);
 
   const full = charCount === -1;
+  const ariaLabel =
+    "Attestline audit output showing verified, drifted, and fabricated requirements";
 
   return (
-    <div className="mk-term" role="img" aria-label="Attestline audit output showing verified, drifted, and fabricated requirements">
+    <>
+      <div className="mk-term mk-term-anim" role="img" aria-label={ariaLabel}>
       {LINES.slice(0, visibleLines).map((line, i) => {
         const isLast = i === visibleLines - 1 && !done.current;
         const total = line.segments.reduce((n, s) => n + s.text.length, 0);
@@ -123,6 +126,24 @@ export default function HeroTerminal() {
         );
       })}
       {done.current ? <span className="mk-term-caret" /> : null}
-    </div>
+      </div>
+      <noscript>
+        <style>{`.mk-term-anim{display:none}`}</style>
+        <div className="mk-term" role="img" aria-label={ariaLabel}>
+          {LINES.map((line, i) => (
+            <div className="mk-term-line" key={i}>
+              {line.prompt ? (
+                <span className="mk-term-prompt">{line.prompt}</span>
+              ) : null}
+              {line.segments.map((seg, j) => (
+                <span key={j} className={TONE_CLASS[seg.tone ?? "dim"]}>
+                  {seg.text}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </noscript>
+    </>
   );
 }

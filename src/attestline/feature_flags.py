@@ -6,26 +6,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from attestline.indexer import IGNORED_DIRS
+
 FeatureFlagProvider = Literal["launchdarkly", "statsig", "unleash", "generic"]
 
 _MAX_FILE_BYTES = 2_097_152
 
 _CODE_SUFFIXES = frozenset({".py", ".ts", ".tsx", ".js", ".jsx"})
 
-_SKIP_DIRS = frozenset(
-    {
-        ".git",
-        "node_modules",
-        ".venv",
-        "venv",
-        "__pycache__",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-        "dist",
-        "build",
-    }
-)
+_SKIP_DIRS = IGNORED_DIRS
 
 _PROVIDER_PATTERNS: tuple[tuple[FeatureFlagProvider, re.Pattern[str]], ...] = (
     (
@@ -125,7 +114,7 @@ def extract_feature_flags(repo_root: Path) -> list[FeatureFlagContract]:
         except (OSError, ValueError):
             continue
 
-        if any(part in _SKIP_DIRS for part in rel_path_obj.parts[:-1]):
+        if any(part in _SKIP_DIRS or part.startswith(".") for part in rel_path_obj.parts[:-1]):
             continue
 
         try:

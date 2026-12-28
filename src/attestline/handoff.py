@@ -221,6 +221,18 @@ def _classify_response(response: dict[str, Any]) -> tuple[HandoffStatus, str]:
             return "budget_exceeded", detail
         return "gateway_error", f"JSON-RPC error {code}: {detail}"
     if "result" in response:
+        result = response["result"]
+        # MCP tool failures arrive as `result` + `isError: true` — a
+        # *completed* call that failed, not a refused one. Stamping it
+        # "dispatched" would falsify the receipt.
+        if isinstance(result, dict) and result.get("isError"):
+            detail = "tool reported an error"
+            content = result.get("content")
+            if isinstance(content, list) and content:
+                first = content[0]
+                if isinstance(first, dict) and first.get("text"):
+                    detail = str(first["text"])[:500]
+            return "gateway_error", detail
         return "dispatched", "upstream accepted the task call"
     return "gateway_error", "response had neither result nor error"
 

@@ -103,7 +103,6 @@ export default function DocsPage() {
         </aside>
 
         <article className="mk-docs-body">
-          <p className="mk-eyebrow">DOCS</p>
           <h1 className="mk-docs-title">Verify your spec in one command.</h1>
           <p className="mk-docs-lede">
             Attestline turns your repo into a local contract graph, then audits every

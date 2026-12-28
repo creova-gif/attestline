@@ -1,12 +1,14 @@
 # Attestline
 
 [![CI](https://github.com/creova-gif/attestline/actions/workflows/ci.yml/badge.svg)](https://github.com/creova-gif/attestline/actions/workflows/ci.yml)
-[![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-v0.3.0-blue.svg)](CHANGELOG.md)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-v0.7.0-blue.svg)](CHANGELOG.md)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Coverage >= 80%](https://img.shields.io/badge/coverage-%3E%3D80%25-brightgreen.svg)](.github/workflows/ci.yml)
 
 Attestline checks product requirements documents against repositories. It indexes Pydantic models, Zod schemas, Prisma schemas (`.prisma`), GraphQL schemas (`.graphql`/`.gql`), FastAPI routes, Next.js App Router routes, OpenAPI specs, SQL DDL tables, and architecture decision records. It also indexes telemetry events for PostHog, Vercel Analytics, Langfuse, and BigQuery, then flags contract drift and fabricated `file:line` citations.
+
+Attestline is verification infrastructure for agent-driven product teams — built for a hybrid audience. Coding agents, CI, and handoff gateways drive it through the CLI, MCP server, FastAPI surface, and GitHub Action; product managers read the same verdicts as plain-language answers in the workspace **Status** view — *is the spec still true, what changed, where did each requirement go, what shipped*. The deterministic core produces verdicts agents can act on and humans can audit; every claim resolves to a file and a line, or it is flagged as fabricated.
 
 ```mermaid
 flowchart LR
@@ -157,7 +159,7 @@ docker compose up --build
 ### Configuration
 
 - `ATTESTLINE_API_TOKEN`: Bearer token for API authentication. Required when binding `serve` to a non-loopback host (anything other than `127.0.0.1`, `localhost`, or `::1`).
-- `ATTESTLINE_ORG_STORE`: Path to the multi-tenant org registry JSON (default `.attestline/orgs.json` for the `attestline orgs` CLI). When set on the server, per-org API keys (`pmk_...`) authenticate alongside `ATTESTLINE_API_TOKEN` and bind an `org_id` to the request — with per-tenant rate-limit buckets, an org-scoped index cache, and admin-registered `workspace_roots` gating which repos each org can reach, and `403` on admin-only endpoints (`/v1/cache/clear`, `/v1/github-app/*`).
+- `ATTESTLINE_ORG_STORE`: Path to the multi-tenant org registry JSON (default `.attestline/orgs.json` for the `attestline orgs` CLI). When set on the server, per-org API keys (`alk_...`) authenticate alongside `ATTESTLINE_API_TOKEN` and bind an `org_id` to the request — with per-tenant rate-limit buckets, an org-scoped index cache, and admin-registered `workspace_roots` gating which repos each org can reach, and `403` on admin-only endpoints (`/v1/cache/clear`, `/v1/github-app/*`).
 - `ATTESTLINE_WEBHOOK_SECRET`: HMAC secret used to verify incoming GitHub webhook signatures.
 - `ATTESTLINE_LINEAR_WEBHOOK_SECRET`: HMAC-SHA256 secret used to verify incoming Linear webhook signatures (`Linear-Signature`).
 - `ATTESTLINE_JIRA_WEBHOOK_SECRET`: HMAC-SHA256 secret used to verify incoming Jira webhook signatures (`X-Hub-Signature`); falls back to Bearer `ATTESTLINE_API_TOKEN` when unset.
@@ -215,7 +217,7 @@ ln -sfn "$(pwd)" ~/.cursor/plugins/local/attestline
 
 ## Contributing
 
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, quality gates, and the pull request workflow, and [SECURITY.md](SECURITY.md) for vulnerability reporting. Attestline is proprietary, source-available software. See [LICENSE](LICENSE).
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, quality gates, and the pull request workflow, and [SECURITY.md](SECURITY.md) for vulnerability reporting. Attestline is Apache-2.0 open source. See [LICENSE](LICENSE).
 
 ## References
 

@@ -28,7 +28,7 @@ export const DEFAULT_PREFS: Prefs = {
   notifyFindings: true,
   notifyBlocking: true,
   weeklyDigest: false,
-  defaultView: "dashboard",
+  defaultView: "status",
   severityFloor: "minor",
   autoReindex: false,
   autoCitations: true,

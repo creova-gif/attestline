@@ -64,7 +64,7 @@ def test_state_rejects_old_timestamp() -> None:
 def test_session_roundtrip() -> None:
     config = _config()
     token = mint_session(config, "octocat", "acme")
-    assert token.startswith("pms_")
+    assert token.startswith("als_")
     session = verify_session(config, token)
     assert session is not None
     assert (session.login, session.org_id) == ("octocat", "acme")
@@ -80,6 +80,22 @@ def test_session_rejects_tamper_wrong_secret_and_shape() -> None:
     assert verify_session(config, "pms_") is None
 
 
+def test_session_legacy_pms_prefix_still_verifies() -> None:
+    config = _config()
+    token = mint_session(config, "octocat", "acme")
+    legacy = "pms_" + token.split("_", 1)[1]
+    session = verify_session(config, legacy)
+    assert session is not None
+    assert (session.login, session.org_id) == ("octocat", "acme")
+
+
+def test_pre_session_legacy_prec_prefix_still_verifies() -> None:
+    config = _config()
+    token = mint_pre_session(config, "octocat", ["acme", "eng"])
+    legacy = "prec_" + token.split("_", 1)[1]
+    assert verify_pre_session(config, legacy) == ("octocat", ["acme", "eng"])
+
+
 def test_session_expiry() -> None:
     config = _config()
     # ttl_hours is clamped in default_sso_config, not in the dataclass —
@@ -93,7 +109,7 @@ def test_session_expiry() -> None:
 def test_pre_session_roundtrip_and_shape() -> None:
     config = _config()
     token = mint_pre_session(config, "octocat", ["acme", "beta"])
-    assert token.startswith("prec_")
+    assert token.startswith("alpre_")
     resolved = verify_pre_session(config, token)
     assert resolved == ("octocat", ["acme", "beta"])
     assert verify_pre_session(config, token + "x") is None
@@ -212,7 +228,7 @@ def test_callback_mints_session_for_single_org(
     )
     assert resp.status_code == 302
     location = resp.headers["location"]
-    assert location.startswith("http://ui.test/workspace#sso_token=pms_")
+    assert location.startswith("http://ui.test/workspace#sso_token=als_")
     token = location.split("#sso_token=")[1]
 
     # The minted session authenticates as a member of acme.
@@ -273,7 +289,7 @@ def test_callback_still_mints_when_member_record_fails(
         follow_redirects=False,
     )
     assert resp.status_code == 302
-    assert "#sso_token=pms_" in resp.headers["location"]
+    assert "#sso_token=als_" in resp.headers["location"]
 
 
 def test_callback_no_org_match(
@@ -309,7 +325,7 @@ def test_callback_multi_org_pre_session_and_select(
         follow_redirects=False,
     )
     location = resp.headers["location"]
-    assert "#sso_pre=prec_" in location
+    assert "#sso_pre=alpre_" in location
     pre = location.split("#sso_pre=")[1]
 
     # Choosing an org not in the pre-session is refused.
@@ -327,7 +343,7 @@ def test_callback_multi_org_pre_session_and_select(
     body = chosen.json()
     assert body["org_id"] == "beta"
     assert body["login"] == "octocat"
-    assert body["token"].startswith("pms_")
+    assert body["token"].startswith("als_")
     who = client.get(
         "/v1/whoami",
         headers={"Authorization": f"Bearer {body['token']}"},

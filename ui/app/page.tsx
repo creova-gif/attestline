@@ -174,7 +174,6 @@ export default function Page() {
 
       <section className="mk-hero">
         <div className="mk-hero-copy">
-          <p className="mk-eyebrow">PRODUCT ENGINEERING INTELLIGENCE</p>
           <h1>
             Every claim about your product,
             <br />
@@ -183,7 +182,9 @@ export default function Page() {
           <p className="mk-lede">
             Attestline indexes your repo and audits your spec against it —
             deterministically. Drift is flagged, fabricated citations are
-            caught, and nothing reaches release unverified.
+            caught, and nothing reaches release unverified. Agents drive it
+            through the CLI, MCP, and CI; PMs read the same verdicts in plain
+            language in the workspace.
           </p>
           <div className="mk-hero-cta">
             <a className="mk-btn mk-btn-signal" href="#install">
@@ -199,7 +200,6 @@ export default function Page() {
 
       <section className="mk-section" id="features">
         <Reveal>
-          <p className="mk-eyebrow">WHAT IT VERIFIES</p>
           <h2 className="mk-h2">Verification you can audit.</h2>
         </Reveal>
         <div className="mk-features">
@@ -220,7 +220,6 @@ export default function Page() {
 
       <section className="mk-section" id="how">
         <Reveal>
-          <p className="mk-eyebrow">HOW IT WORKS</p>
           <h2 className="mk-h2">Three commands between your spec and the truth.</h2>
         </Reveal>
         <div className="mk-steps">
@@ -258,10 +257,9 @@ export default function Page() {
 
       <section className="mk-section" id="pricing">
         <Reveal>
-          <p className="mk-eyebrow">PRICING</p>
           <h2 className="mk-h2">Free to verify. Paid to collaborate.</h2>
           <p className="mk-sub">
-            The CLI is source-available and the index never leaves your machine.
+            The CLI is open source (Apache-2.0) and the index never leaves your machine.
           </p>
         </Reveal>
         <div className="mk-plans">
@@ -294,7 +292,6 @@ export default function Page() {
 
       <section className="mk-section" id="faq">
         <Reveal>
-          <p className="mk-eyebrow">FAQ</p>
           <h2 className="mk-h2">Asked, answered, cited.</h2>
         </Reveal>
         <Reveal>
@@ -314,7 +311,7 @@ export default function Page() {
           <h2 className="mk-install-title">Verify your spec in one command.</h2>
           <CopyCommand command="pip install attestline && attestline drift --prd spec.md" />
           <div className="mk-install-badges">
-            <span>Source-available license</span>
+            <span>Apache-2.0 license</span>
             <span>local index — no data leaves your machine</span>
             <span>reads your code, cites your code</span>
           </div>

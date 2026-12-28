@@ -61,13 +61,14 @@ from attestline.feature_flags import (
     audit_feature_flags_and_rollout,
     extract_feature_flags,
 )
-from attestline.federation import index_federated_repos
+from attestline.federation import annotate_federated_citations, index_federated_repos
 from attestline.feedback import (
     VerdictStore,
     export_labels,
     finding_fingerprint,
     load_report_findings,
     make_verdict,
+    submit_labels,
 )
 from attestline.fields import (
     FieldDefinition,
@@ -838,10 +839,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
                 return 2
             prd_md = prd_path.read_text(encoding="utf-8")
-            drift_report = check_spec_drift(
-                prd_md,
+            drift_report = annotate_federated_citations(
+                check_spec_drift(
+                    prd_md,
+                    federated_map,
+                    prd_path=prd_path.as_posix(),
+                ),
                 federated_map,
-                prd_path=prd_path.as_posix(),
+                [alias for alias, _root in named_roots],
             )
             if args.json:
                 print(drift_report.model_dump_json(indent=2))
@@ -1152,7 +1157,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-        verification = verify_audit_chain(Path(store_path).expanduser())
+        checkpoint_seq: int | None = None
+        checkpoint_chain: str | None = None
+        if args.checkpoint:
+            seq_part, sep, chain_part = args.checkpoint.partition(":")
+            try:
+                checkpoint_seq = int(seq_part)
+            except ValueError:
+                checkpoint_seq = -1
+            checkpoint_chain = chain_part.strip() or None
+            if not sep or checkpoint_seq < 0 or checkpoint_chain is None:
+                print(
+                    "Error: --checkpoint must be SEQ:CHAIN (e.g. 42:9f86d08…).",
+                    file=sys.stderr,
+                )
+                return 2
+        verification = verify_audit_chain(
+            Path(store_path).expanduser(),
+            checkpoint_seq=checkpoint_seq,
+            checkpoint_chain=checkpoint_chain,
+        )
         if args.json:
             print(json.dumps(verification.model_dump(mode="json"), indent=2))
         else:
@@ -1170,6 +1194,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                         else ""
                     )
                 )
+                if verification.last_seq is not None and verification.head_chain:
+                    print(
+                        f"head: {verification.last_seq}:{verification.head_chain}"
+                        + (" (checkpoint confirmed)" if checkpoint_seq is not None else "")
+                    )
             else:
                 print(
                     f"AUDIT CHAIN FAILED — {verification.chained_records} chained records, "
@@ -1203,6 +1232,31 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"Exported verdicts to {args.out}")
             else:
                 print(rendered)
+            return 0
+        if args.submit:
+            if not verdict_store.labels():
+                print("(no verdicts recorded — nothing to submit)")
+                return 0
+            if not args.api_token:
+                print(
+                    "Error: --submit needs --api-token or ATTESTLINE_API_TOKEN",
+                    file=sys.stderr,
+                )
+                return 2
+            try:
+                submission = submit_labels(
+                    args.api_url,
+                    args.api_token,
+                    store_path=verdict_store.store_path,
+                )
+            except RuntimeError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 2
+            print(
+                f"Submitted {submission.get('accepted', 0)} verdict(s) to {args.api_url} "
+                f"(org {submission.get('org_id', '?')}, "
+                f"received {submission.get('received_at', '?')})"
+            )
             return 0
         if not args.verdict:
             if args.from_drift:
@@ -2434,8 +2488,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         except ArtifactStoreError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2
+        org_registered = False
+        demo_api_key: str | None = None
+        d_org_backend = (os.environ.get(ENV_ORG_BACKEND, "")).strip().lower()
+        d_org_store_arg = (
+            (os.environ.get(ENV_PG_DSN, "") if d_org_backend == "postgres" else "")
+            or os.environ.get(ENV_ORG_STORE, "")
+            or str(DEFAULT_STORE_PATH)
+        )
+        try:
+            dregistry = org_registry_for_path(
+                d_org_store_arg if d_org_backend == "postgres" else Path(d_org_store_arg),
+                d_org_backend or None,
+            )
+            if dregistry.get_org(args.org_id) is None:
+                _, demo_api_key = dregistry.create_org(
+                    f"Demo Org ({args.org_id})", org_id=args.org_id
+                )
+                org_registered = True
+        except OrgRegistryError as exc:
+            print(f"Warning: org registry unavailable — {exc}", file=sys.stderr)
         if args.json:
-            print(json.dumps(dseed.model_dump(mode="json"), indent=2))
+            demo_out = dseed.model_dump(mode="json")
+            demo_out["org_registered"] = org_registered
+            if demo_api_key is not None:
+                demo_out["api_key"] = demo_api_key
+            print(json.dumps(demo_out, indent=2))
             return 0
         if dseed.already_seeded:
             print(f"{dseed.org_id}	already seeded")
@@ -2446,6 +2524,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             for dkey, daid in dseed.created.items():
                 print(f"  {dkey}\t{daid}")
+        if org_registered:
+            print(f"org {args.org_id}	registered (api key: {demo_api_key})")
         if dseed.onboarding is not None:
             onb = dseed.onboarding
             print(f"onboarding: {onb.complete}/{onb.total}\tnext: {onb.next_step or 'complete'}")
@@ -2560,6 +2640,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     repo_root=repo_root,
                     workdir=args.workdir,
                     timeout=args.timeout,
+                    manual=args.manual,
                     **task_inputs,
                 )
             except (

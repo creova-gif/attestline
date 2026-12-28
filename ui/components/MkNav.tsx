@@ -32,6 +32,17 @@ export default function MkNav() {
         ))}
         <a href={GITHUB}>GitHub</a>
       </nav>
+      <details className="mk-nav-menu">
+        <summary>Menu</summary>
+        <nav className="mk-nav-menu-links" aria-label="Marketing">
+          {LINKS.map((l) => (
+            <Link key={l.href} href={l.href}>
+              {l.label}
+            </Link>
+          ))}
+          <a href={GITHUB}>GitHub</a>
+        </nav>
+      </details>
       <Link className="mk-btn mk-btn-signal" href="/#install">
         Install
       </Link>

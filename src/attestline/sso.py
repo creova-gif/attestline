@@ -9,9 +9,9 @@ Flow:
    exchanges ``code`` for a user token, fetches ``/user`` + ``/user/orgs``,
    and matches returned org slugs against each Attestline org's
    ``github_orgs`` allowlist (set by the deployment admin).
-3. Exactly one match → a ``pms_`` session token is minted and the browser
+3. Exactly one match → an ``als_`` session token is minted and the browser
    is redirected to the UI with it in the URL fragment (never logged or
-   stored server-side). Multiple matches → a short-lived ``prec_``
+   stored server-side). Multiple matches → a short-lived ``alpre_``
    pre-session token carries the candidate org ids for the UI's picker,
    exchanged via ``POST /v1/auth/github/select``.
 
@@ -55,8 +55,10 @@ from pydantic import BaseModel, ConfigDict
 
 from attestline.publisher import _validate_outbound_url
 
-SESSION_PREFIX = "pms"
-PRE_SESSION_PREFIX = "prec"
+SESSION_PREFIX = "als"
+LEGACY_SESSION_PREFIXES = ("pms",)
+PRE_SESSION_PREFIX = "alpre"
+LEGACY_PRE_SESSION_PREFIXES = ("prec",)
 _STATE_MAX_AGE_SECONDS = 600
 _PRE_SESSION_TTL_SECONDS = 300
 _DEFAULT_TTL_HOURS = 12
@@ -87,7 +89,7 @@ class SSOConfig:
 
 
 class SSOSession(BaseModel):
-    """Verified identity carried by a ``pms_`` session token."""
+    """Verified identity carried by an ``als_`` session token."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -159,7 +161,7 @@ def verify_state(secret: bytes, state: str) -> bool:
 
 
 def mint_session(config: SSOConfig, login: str, org_id: str) -> str:
-    """``pms_`` token: member-role credential for one org, TTL-bound."""
+    """``als_`` token: member-role credential for one org, TTL-bound."""
     payload = {
         "sub": login,
         "org": org_id,
@@ -169,10 +171,18 @@ def mint_session(config: SSOConfig, login: str, org_id: str) -> str:
 
 
 def verify_session(config: SSOConfig, token: str) -> SSOSession | None:
-    """Resolve a presented ``pms_`` token, or None (bad sig/expired/shape)."""
-    if not token.startswith(f"{SESSION_PREFIX}_"):
+    """Resolve a presented ``als_`` token, or None (bad sig/expired/shape).
+
+    Legacy ``pms_`` sessions minted before the rebrand still verify until
+    they expire — only newly minted sessions carry the new prefix.
+    """
+    prefix = next(
+        (p for p in (SESSION_PREFIX, *LEGACY_SESSION_PREFIXES) if token.startswith(f"{p}_")),
+        None,
+    )
+    if prefix is None:
         return None
-    payload = _unseal(config.session_secret, token[len(SESSION_PREFIX) + 1 :])
+    payload = _unseal(config.session_secret, token[len(prefix) + 1 :])
     if payload is None or _expired(payload):
         return None
     sub, org = payload.get("sub"), payload.get("org")
@@ -187,7 +197,7 @@ def verify_session(config: SSOConfig, token: str) -> SSOSession | None:
 
 
 def mint_pre_session(config: SSOConfig, login: str, org_ids: list[str]) -> str:
-    """``prec_`` token: carries candidate org ids through the UI picker."""
+    """``alpre_`` token: carries candidate org ids through the UI picker."""
     payload = {
         "sub": login,
         "orgs": org_ids,
@@ -197,10 +207,18 @@ def mint_pre_session(config: SSOConfig, login: str, org_ids: list[str]) -> str:
 
 
 def verify_pre_session(config: SSOConfig, token: str) -> tuple[str, list[str]] | None:
-    """Resolve a ``prec_`` token to ``(login, org_ids)``, or None."""
-    if not token.startswith(f"{PRE_SESSION_PREFIX}_"):
+    """Resolve an ``alpre_`` (or legacy ``prec_``) token to ``(login, org_ids)``, or None."""
+    prefix = next(
+        (
+            p
+            for p in (PRE_SESSION_PREFIX, *LEGACY_PRE_SESSION_PREFIXES)
+            if token.startswith(f"{p}_")
+        ),
+        None,
+    )
+    if prefix is None:
         return None
-    payload = _unseal(config.session_secret, token[len(PRE_SESSION_PREFIX) + 1 :])
+    payload = _unseal(config.session_secret, token[len(prefix) + 1 :])
     if payload is None or _expired(payload):
         return None
     sub, orgs = payload.get("sub"), payload.get("orgs")

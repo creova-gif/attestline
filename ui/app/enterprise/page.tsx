@@ -43,7 +43,6 @@ export default function EnterprisePage() {
       <MkNav />
 
       <section className="mk-section mk-enterprise">
-        <p className="mk-eyebrow">ENTERPRISE</p>
         <h1 className="mk-enterprise-title">Attestline for organizations.</h1>
         <p className="mk-sub">
           The same deterministic audit, federated across every repo you own.
@@ -51,7 +50,7 @@ export default function EnterprisePage() {
           immutable audit log, and workspace isolation — no new trust required.
         </p>
         <p className="mk-fine mono">
-          spec-sheet: self-hosted index · source-available CLI · audit-log export · org quotas
+          spec-sheet: self-hosted index · Apache-2.0 CLI · audit-log export · org quotas
         </p>
 
         <div className="mk-ent-cards">
@@ -66,7 +65,6 @@ export default function EnterprisePage() {
         </div>
 
         <div className="mk-ent-deploys">
-          <span className="mk-eyebrow">DEPLOYMENTS</span>
           <p className="mk-sub">
             Cloud-hosted API, self-hosted <code>attestline serve</code> + Postgres
             backend, or fully local CLI — the index never requires our servers.

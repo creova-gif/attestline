@@ -1,0 +1,10 @@
+[mcp_servers.attestline]
+command = "python3"
+args = [
+    "-m",
+    "attestline.cli",
+    "mcp",
+]
+
+[mcp_servers.attestline.env]
+PYTHONPATH = "src"

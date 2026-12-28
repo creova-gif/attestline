@@ -62,7 +62,7 @@ import type {
 
 const ORG_KEY_STORAGE = "attestline_org_key";
 
-/** Per-user org key (pmk_…) stored client-side and sent on every request.
+/** Per-user org key (alk_…) stored client-side and sent on every request.
  *  The proxy prefers a caller-supplied Authorization header over the
  *  deployment token, so an org-key holder sees their own identity — and in
  *  public deployments the key is the only credential the proxy will send. */

@@ -1,0 +1,17 @@
+{
+  "kind": "comms_ingestion",
+  "slack_secret": "eval-slack-signing-secret",
+  "notion_secret": "eval-notion-signing-secret",
+  "slack_timestamp": "1700000000",
+  "slack_now": 1700000060,
+  "replay_now": 1700000601,
+  "must_verify": ["slack-message.json", "slack-reaction.json", "notion-page-update.json", "notion-comment.json"],
+  "must_reject_bad_secret": ["slack-message.json", "notion-page-update.json"],
+  "must_reject_replay": ["slack-message.json"],
+  "must_parse": {
+    "slack-message.json": {"provider": "slack", "event_type": "message", "channel": "C0ALCHAN", "excerpt_contains": "drift gate"},
+    "notion-page-update.json": {"provider": "notion", "event_type": "page.content_updated", "channel": "page-export-checklist", "excerpt_contains": "page.content_updated"}
+  },
+  "must_ignore": ["slack-reaction.json", "notion-comment.json"],
+  "require_consent_gate": true
+}

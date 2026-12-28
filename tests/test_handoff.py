@@ -113,6 +113,29 @@ def test_handoff_dispatched_stamps_receipt(store: ArtifactStore) -> None:
     )
 
 
+def test_handoff_iserror_result_is_not_dispatched(store: ArtifactStore) -> None:
+    art = _req(store)
+    gw = FakeGateway(
+        {
+            "jsonrpc": "2.0",
+            "id": "x",
+            "result": {
+                "content": [{"type": "text", "text": "Tool execution failed: disk full"}],
+                "isError": True,
+            },
+        }
+    )
+    receipt = handoff_requirement(
+        store, "acme", art.artifact_id, gateway=gw, tool="tasks__create_task"
+    )
+    assert receipt.status == "gateway_error"
+    assert "disk full" in receipt.detail
+    updated = store.get_artifact("acme", art.artifact_id)
+    assert updated is not None
+    assert updated.attrs["handoff"]["status"] == "gateway_error"
+    assert not any(l.ref.startswith("keelway:") for l in updated.links)
+
+
 def test_handoff_policy_denied(store: ArtifactStore) -> None:
     art = _req(store)
     gw = FakeGateway(

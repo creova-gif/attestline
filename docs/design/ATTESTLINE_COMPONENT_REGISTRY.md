@@ -1,6 +1,6 @@
 # Attestline — Component Registry
 
-**Status:** Design proposal — not implemented. Components verified in Paper: core kit p-A-0 `74-0` (93 nodes), technical kit p-B-0 `8N-0`. Impl status reflects `ui/` (3 components: `Workspace`, `SpecPane`, `ContractsPane`).
+**Status:** Design proposal — not implemented. Components verified in Paper: core kit p-A-0 `74-0` (93 nodes), technical kit p-B-0 `8N-0`, trust layer page `PaO` (8 real Paper components `Ca1`–`Ca9`), desktop concepts page `PaP` (proposed). Impl status reflects `ui/` (3 components: `Workspace`, `SpecPane`, `ContractsPane`).
 **Legend:** ✅ designed · 🟡 partial/spec-level · ❌ not drawn · impl: I / IU / P / M.
 **Token bindings:** semantic tokens from `ATTESTLINE_DESIGN_TOKENS.json`; all states use the status ramp (icon+text, never color alone); all surfaces hairline + zero shadows.
 
@@ -57,6 +57,33 @@
 | Telemetry event row | verified/missed/extra | ramp chips, mono event name + source | ❌ not drawn | M |
 | Command palette | open/item/active | `bg-raised`, mono query, kbd hints | ❌ not drawn | M |
 | Notification item | read/unread | ramp dot + text | ❌ not drawn | M |
+
+## 2b. Trust & Verification component layer (page `PaO`, real Paper components)
+
+True reusable Paper components (not hand-built layers) created on page
+**13 — Trust & Verification System**. Import via `paper:components/<id>`.
+Instance overrides supported on all props.
+
+| Paper ID | Component | Key props | Paper | Impl |
+|---|---|---|---|---|
+| `Ca1` | AttestCitationPill | `file`, `line`, `status` (resolved/stale) | `PaO` | P (plain `file:line` text in `SpecPane`) |
+| `Ca2` | AttestStatusChip | `status` (verified/aligned/drift/blocking/unverified/in-progress/ai), `label` | `PaO` | P (text chips) |
+| `Ca3` | AttestEvidenceCard | `title`, `status`, `code`, `citations[]` | `PaO` | P (`ContractsPane` list) |
+| `Ca4` | AttestDriftFinding | `finding`, `expected`, `found`, `severity` (drift/blocking), `citation` | `PaO` | P (text findings) |
+| `Ca5` | AttestRequirementCard | `reqId`, `title`, `status`, `citations` | `PaO` | M |
+| `Ca6` | AttestGateRow | `gate`, `status` (pass/fail/pending), `detail` | `PaO` | M |
+| `Ca7` | AttestUnverifiedClaim | `claim`, `source`, `citation` — lavender AI treatment, never verified-green | `PaO` | M |
+| `Ca9` | AttestTraceRow | `req`, `impl`, `evidence`, `status` | `PaO` | M |
+
+## 2c. Desktop concept artboards (page `PaP` — proposed surface)
+
+No native/desktop implementation exists (`api/server.py`, `cli`, `ui/` web only).
+
+| Artboard | Content | Paper | Impl |
+|---|---|---|---|
+| `a861` | Verification command centre — nav rail, drift findings, evidence inspector w/ provenance+history, status bar | `PaP` | M (proposed) |
+| `a862` | First-run / local indexing onboarding — steps, progress, contracts discovered | `PaP` | M (proposed) |
+| `a89L` | Evidence review mode (alt layout) — drift list + inspector columns | `PaP` | M (proposed) |
 
 ## 3. Pattern rules
 

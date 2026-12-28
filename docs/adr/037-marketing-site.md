@@ -2,7 +2,11 @@
 
 ## Status
 
-Accepted — M56.
+Superseded (2026-12-23) — the marketing surface consolidated into the `ui/`
+app's own marketing routes (`ui/app/page.tsx` + `/docs` `/changelog`
+`/compare` `/security` `/enterprise`), which the Pages workflow deploys to
+`creova-gif.github.io/attestline/`. `site/` was removed to eliminate
+parallel-copy drift; this ADR remains as the record of the original decision.
 
 ## Context
 

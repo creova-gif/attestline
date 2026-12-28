@@ -100,7 +100,6 @@ export default function ComparePage() {
       <MkNav />
 
       <section className="mk-section mk-compare">
-        <p className="mk-eyebrow">COMPARE</p>
         <h1 className="mk-compare-title">Docs tools write. AI tools generate. We verify.</h1>
         <p className="mk-sub">
           Attestline sits downstream of both: it takes whatever your docs, agents, and
