@@ -27,6 +27,15 @@ flowchart LR
     Release --> Outputs
 ```
 
+## The verification line
+
+Attestline is one product in the Sorvex Labs verification line — tools that make claims about software provable:
+
+- **Attestline** — prove the code matches *what was specified*: spec↔code verification, every claim cited to a `file:line`.
+- **[keelway-verify](https://github.com/creova-gif/keelway)** — prove what AI agents *did*: signed run bundles, tool calls, approvals, and verify outcomes, gated in CI.
+
+Both are built on the same evidence spine: Merkle-chained, DLP-redacted run records.
+
 ## Architecture and adapted patterns
 
 Attestline adapts plugin packaging and CLI conventions from [`cursor/plugins`](https://github.com/cursor/plugins) and workflow gates from [`garrytan/gstack`](https://github.com/garrytan/gstack).
