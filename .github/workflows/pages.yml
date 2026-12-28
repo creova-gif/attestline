@@ -39,6 +39,7 @@ jobs:
         env:
           STATIC_EXPORT: "1"
           NEXT_PUBLIC_BASE_PATH: "/attestline"
+          NEXT_PUBLIC_SITE_URL: "https://creova-gif.github.io/attestline"
         run: |
           mv app/api /tmp/attestline-api-stash
           npm run build
