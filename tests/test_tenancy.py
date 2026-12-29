@@ -850,3 +850,29 @@ def test_seconds_until_next_usage_period_bounds() -> None:
     longest possible wait (a full month)."""
     secs = seconds_until_next_usage_period()
     assert 0 < secs <= 32 * 24 * 3600
+
+
+def test_delete_org_removes_record_and_retires_keys(tmp_path: Path) -> None:
+    for reg in (_registry(tmp_path), _sqlite_registry(tmp_path)):
+        _org, key = reg.create_org("Acme", org_id="acme")
+        reg.issue_key("acme", label="ci")
+        reg.add_workspace_root("acme", str(tmp_path))
+        reg.record_sso_sign_in("acme", "octocat")
+
+        removed = reg.delete_org("acme")
+        assert removed is not None and removed.org_id == "acme"
+        assert removed.keys  # the returned org shows what was torn down
+        assert reg.get_org("acme") is None
+        assert reg.resolve_key(key) is None
+        assert all(o.org_id != "acme" for o in reg.list_orgs())
+
+
+def test_delete_org_is_idempotent_and_preserves_siblings(tmp_path: Path) -> None:
+    for reg in (_registry(tmp_path), _sqlite_registry(tmp_path)):
+        reg.create_org("Acme", org_id="acme")
+        _, beta_key = reg.create_org("Beta", org_id="beta")
+        reg.delete_org("acme")
+        assert reg.delete_org("acme") is None
+        beta = reg.get_org("beta")
+        assert beta is not None
+        assert reg.resolve_key(beta_key) == "beta"

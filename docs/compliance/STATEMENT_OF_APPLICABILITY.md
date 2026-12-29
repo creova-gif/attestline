@@ -15,7 +15,7 @@ N/A excluded (justification given — exclusions are legitimate but audited).
 | A.5.6 Contact with special interest groups | ○ | TODO: join relevant community (e.g., CVE/OSS security lists) |
 | A.5.7 Threat intelligence | ◐ | Dependabot + gitleaks + pip-audit weekly; no dedicated feed |
 | A.5.8 Security in project management | ✅ | Moat/security checks in AGENTS.md + CLAUDE.md agent rules |
-| A.5.9 Inventory of information and assets | ◐ | Asset list in THREAT_MODEL.md; formal asset register TODO |
+| A.5.9 Inventory of information and assets | ✅ | `ASSET_REGISTER.md` (info, secrets, systems) |
 | A.5.10 Acceptable use | ◐ | POLICIES.md §5; N/A-limited with no employees |
 | A.5.11 Return of assets | N/A | No personnel departures possible yet |
 | A.5.12 Classification of information | ◐ | Classification scheme in POLICIES.md §6 |
@@ -78,10 +78,10 @@ N/A excluded (justification given — exclusions are legitimate but audited).
 | A.8.7 Malware protection | ◐ | Endpoint policy; OSS supply-chain scanning in CI |
 | A.8.8 Technical vulnerability mgmt | ✅ | Dependabot, pip-audit, security-scan CI workflow |
 | A.8.9 Configuration management | ✅ | Env-var contract in DEPLOYMENT.md; infra-as-code workflows |
-| A.8.10 Information deletion | ◐ | Data model local-first; retention policy TODO |
+| A.8.10 Information deletion | ✅ | `DELETE /v1/artifacts/{id}`, `DELETE /v1/orgs/{id}?purge=true` dissolution, `orgs delete --purge`; audit-logged |
 | A.8.11 Data masking | N/A | No production PII at scale; test fixtures synthetic |
 | A.8.12 Data leakage prevention | ◐ | Egress inventory + SSRF guard; DLP tooling N/A at size |
-| A.8.13 Information backup | ○ | **Gap** — backup runbook needed (R-04); user-side is local-first |
+| A.8.13 Information backup | ◐ | `BACKUP_RUNBOOK.md` written; first verified-restore record pending |
 | A.8.14 Redundancy | ◐ | Single-node by design; documented constraint; Pages multi-edge for site |
 | A.8.15 Logging | ✅ | `attestline.audit` event stream; GitHub Actions logs |
 | A.8.16 Monitoring activities | ◐ | Health probes `/health` `/readyz`; no alerting dashboard |
@@ -103,8 +103,8 @@ N/A excluded (justification given — exclusions are legitimate but audited).
 
 ## Summary
 
-- Implemented: 30 · Partial: 44 · Not implemented: 2 · Excluded N/A: 17
-- **Blocking gaps for Stage 1:** backup runbook (A.8.13), incident records
-  process in operation (A.5.24–27 evidence accrual), asset register formalization
-  (A.5.9), external review (A.5.35 — already a documented external blocker)
+- Implemented: 32 · Partial: 43 · Not implemented: 1 · Excluded N/A: 17
+- **Blocking gaps for Stage 1:** incident records process in operation
+  (A.5.24–27 evidence accrual), external review (A.5.35 — already a
+  documented external blocker)
 - No control claimed implemented without a repo artifact or workflow behind it.

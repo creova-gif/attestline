@@ -453,3 +453,59 @@ def test_public_signup_disabled_by_env(tmp_path: Path, monkeypatch: pytest.Monke
     monkeypatch.setenv("ATTESTLINE_SIGNUP_ENABLED", "0")
     client = _client(tmp_path, _registry(tmp_path))
     assert client.post("/v1/signup", json={"name": "Nope"}).status_code == 404
+
+
+def test_delete_org_requires_admin_and_dissolves(tmp_path: Path) -> None:
+    registry = _registry(tmp_path)
+    _, key = registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry)
+
+    # Org keys — even this org's own — can't dissolve (deployment-admin only).
+    org_headers = {"Authorization": f"Bearer {key}"}
+    assert client.delete("/v1/orgs/acme", headers=org_headers).status_code == 403
+
+    resp = client.delete("/v1/orgs/acme", headers=ADMIN)
+    assert resp.status_code == 204
+    assert registry.get_org("acme") is None
+    # The retired key stops resolving immediately.
+    assert registry.resolve_key(key) is None
+    # Second delete is a clean 404.
+    assert client.delete("/v1/orgs/acme", headers=ADMIN).status_code == 404
+
+
+def test_delete_org_refuses_nonempty_without_purge(tmp_path: Path) -> None:
+    from attestline.artifacts import FileArtifactStore
+
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    astore = FileArtifactStore(tmp_path / "artifacts.json")
+    astore.create_artifact("acme", kind="source", title="keep me")
+    client = TestClient(
+        create_app(
+            api_token="admintoken",
+            org_registry=registry,
+            artifact_store=astore,
+        )
+    )
+
+    blocked = client.delete("/v1/orgs/acme", headers=ADMIN)
+    assert blocked.status_code == 409
+    assert "purge=true" in blocked.json()["detail"]
+    assert registry.get_org("acme") is not None
+
+    resp = client.delete("/v1/orgs/acme?purge=true", headers=ADMIN)
+    assert resp.status_code == 204
+    assert registry.get_org("acme") is None
+    assert astore.list_artifacts("acme") == []
+
+
+def test_dissolution_events_land_in_audit_store(tmp_path: Path) -> None:
+    store = FileAuditStore(tmp_path / "audit.jsonl")
+    registry = _registry(tmp_path)
+    registry.create_org("Acme", org_id="acme")
+    client = _client(tmp_path, registry, store)
+
+    client.delete("/v1/orgs/acme", headers=ADMIN)
+    events = {e.event for e in store.query()}
+    assert "org_dissolved" in events
+    assert "org_deleted" in events

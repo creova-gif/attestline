@@ -1105,3 +1105,27 @@ def check_link_freshness(
     except ArtifactStoreError as exc:
         return LinkFreshness(link=link, status="stale", detail=str(exc))
     return LinkFreshness(link=link, status="verified")
+
+
+def purge_org_artifacts(store: ArtifactStore, org_id: str) -> tuple[int, int]:
+    """Delete every artifact and field definition an org owns.
+
+    Returns ``(artifacts_deleted, field_defs_deleted)``. Uses only the
+    list/delete primitives every backend shares, so it works identically
+    across file, sqlite, and postgres stores. Called by org dissolution —
+    the tenant-offboarding path — after the caller has decided the org's
+    data may be destroyed.
+    """
+    arts = store.list_artifacts(org_id)
+    defs = store.list_field_defs(org_id)
+    for art in arts:
+        if not store.delete_artifact(org_id, art.artifact_id):
+            raise ArtifactStoreError(
+                f"artifact {art.artifact_id!r} vanished during purge of org {org_id!r}"
+            )
+    for field_def in defs:
+        if not store.delete_field_def(org_id, field_def.product, field_def.key):
+            raise ArtifactStoreError(
+                f"field definition {field_def.key!r} vanished during purge of org {org_id!r}"
+            )
+    return len(arts), len(defs)

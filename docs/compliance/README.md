@@ -11,6 +11,10 @@ ISO/IEC 27001:2022 first, ISO/IEC 42001:2023 (AIMS) layered after.
 | `POLICIES.md` | Information security policy set (owner: founder, review: annual) |
 | `EVIDENCE_INDEX.md` | Where each control's audit evidence lives in this repo/pipeline |
 | `ISO_42001_NOTES.md` | AI-management-system layer — what 42001 adds over 27001 |
+| `BACKUP_RUNBOOK.md` | Org/artifact store backup + verified-restore procedure (A.8.13) |
+| `ASSET_REGISTER.md` | Formal asset register (A.5.9) |
+| `CORRECTIVE_ACTION_LOG.md` | Nonconformity log + operating records (clause 10) |
+| `PRIVACY_NOTICE.md` | Draft privacy notice for hosted service (A.5.34) |
 
 ## Honest status
 

@@ -273,6 +273,8 @@ class OrgStore(Protocol):
 
     def resolve_key(self, token: str, *, record_use: bool = True) -> str | None: ...
 
+    def delete_org(self, org_id: str) -> Org | None: ...
+
     def import_org(self, org: Org) -> None: ...
 
 
@@ -379,6 +381,26 @@ class OrgRegistry:
                 raise OrgRegistryError(f"org {org.org_id!r} already exists")
             self._orgs[org.org_id] = org
             self._save()
+
+    def delete_org(self, org_id: str) -> Org | None:
+        """Remove an org and all of its keys, roots, and memberships.
+
+        Returns the removed org so callers can report what was torn down,
+        or ``None`` when the org doesn't exist. Deleting the org record
+        retires every key it held — they stop resolving immediately.
+        """
+        with self._lock:
+            self._load_if_changed()
+            org = self._orgs.pop(org_id, None)
+            if org is None:
+                return None
+            try:
+                self._save()
+            except BaseException:
+                self._orgs[org_id] = org
+                raise
+        logger.info("event=org_deleted org_id=%s keys=%d", org_id, len(org.keys))
+        return org
 
     def create_org(self, name: str, org_id: str | None = None) -> tuple[Org, str]:
         """Create an org and return it with its first plaintext API key."""
@@ -1411,6 +1433,37 @@ class SQLiteOrgRegistry:
         org_id = row[0] if row else ""
         logger.info("event=org_key_revoked org_id=%s key_id=%s", org_id, key_id)
         return True
+
+    def delete_org(self, org_id: str) -> Org | None:
+        """Remove an org and all of its keys, roots, and memberships.
+
+        Child-table rows go in the same ``BEGIN IMMEDIATE`` transaction so a
+        crash can't leave orphaned keys or roots behind. Returns the removed
+        org, or ``None`` when the org doesn't exist.
+        """
+        with self._lock:
+            org = self.get_org(org_id)
+            if org is None:
+                return None
+            try:
+                self._conn.execute("BEGIN IMMEDIATE")
+                try:
+                    for sql in (
+                        "DELETE FROM org_keys WHERE org_id = ?",
+                        "DELETE FROM org_roots WHERE org_id = ?",
+                        "DELETE FROM org_github_orgs WHERE org_id = ?",
+                        "DELETE FROM sso_members WHERE org_id = ?",
+                        "DELETE FROM orgs WHERE org_id = ?",
+                    ):
+                        self._conn.execute(sql, (org_id,))
+                    self._conn.execute("COMMIT")
+                except BaseException:
+                    self._rollback()
+                    raise
+            except sqlite3.Error as exc:
+                raise OrgRegistryError(f"delete_org failed: {exc}") from exc
+        logger.info("event=org_deleted org_id=%s keys=%d", org_id, len(org.keys))
+        return org
 
     def resolve_key_metered(self, token: str, *, record_use: bool = True) -> tuple[str | None, int]:
         """Resolve + meter; returns ``(org_id, assigned_usage_count)``.

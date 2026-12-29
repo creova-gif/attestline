@@ -23,7 +23,9 @@ from attestline.artifacts import (
     EvidenceLink,
     artifact_store_for_path,
     check_link_freshness,
+    default_artifact_store,
     effective_fields,
+    purge_org_artifacts,
     verify_evidence_link,
 )
 from attestline.audit_log import FileAuditStore, default_audit_store, verify_audit_chain
@@ -1657,6 +1659,57 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                     return 2
                 print(f"Revoked key {args.key_id}")
+                return 0
+            if args.action == "delete":
+                if not args.org_id:
+                    print(
+                        "Error: --org-id is required for the delete action.\n"
+                        "  Try: python3 -m attestline.cli orgs delete "
+                        "--org-id acme --purge",
+                        file=sys.stderr,
+                    )
+                    return 2
+                target = registry.get_org(args.org_id)
+                if target is None:
+                    print(f"Error: org {args.org_id!r} not found.", file=sys.stderr)
+                    return 2
+                astore = default_artifact_store()
+                purged = (0, 0)
+                if astore is not None:
+                    remaining = len(astore.list_artifacts(target.org_id)) + len(
+                        astore.list_field_defs(target.org_id)
+                    )
+                    if remaining and not args.purge:
+                        print(
+                            f"Error: org {target.org_id!r} owns {remaining} "
+                            "artifact/field record(s). Re-run with --purge to "
+                            "delete them, or they will be orphaned.",
+                            file=sys.stderr,
+                        )
+                        return 2
+                    purged = purge_org_artifacts(astore, target.org_id)
+                removed = registry.delete_org(target.org_id)
+                if removed is None:
+                    print(f"Error: org {args.org_id!r} not found.", file=sys.stderr)
+                    return 2
+                if args.json:
+                    print(
+                        json.dumps(
+                            {
+                                "org_deleted": removed.org_id,
+                                "keys_retired": len(removed.keys),
+                                "artifacts_deleted": purged[0],
+                                "field_defs_deleted": purged[1],
+                            },
+                            indent=2,
+                        )
+                    )
+                else:
+                    print(
+                        f"Deleted org {removed.org_id} "
+                        f"({len(removed.keys)} key(s) retired, "
+                        f"{purged[0]} artifact(s) + {purged[1]} field def(s) purged)"
+                    )
                 return 0
         except OrgRegistryError as exc:
             print(f"Error: {exc}", file=sys.stderr)

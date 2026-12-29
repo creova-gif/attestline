@@ -822,6 +822,33 @@ class PostgresOrgStore:
         logger.info("event=org_key_revoked org_id=%s key_id=%s", org_id, key_id)
         return True
 
+    def delete_org(self, org_id: str) -> Org | None:
+        """Remove an org and all of its keys, roots, and memberships.
+
+        Child-table rows go in one transaction so a crash can't leave
+        orphaned keys or roots behind. Returns the removed org, or ``None``
+        when the org doesn't exist.
+        """
+        with self._lock:
+            self._ensure_conn()
+            org = self.get_org(org_id)
+            if org is None:
+                return None
+            try:
+                with self._conn.transaction():
+                    for sql in (
+                        "DELETE FROM org_keys WHERE org_id = %s",
+                        "DELETE FROM org_roots WHERE org_id = %s",
+                        "DELETE FROM org_github_orgs WHERE org_id = %s",
+                        "DELETE FROM sso_members WHERE org_id = %s",
+                        "DELETE FROM orgs WHERE org_id = %s",
+                    ):
+                        self._conn.execute(sql, (org_id,))
+            except Exception as exc:
+                raise OrgRegistryError(f"delete_org failed: {exc}") from exc
+        logger.info("event=org_deleted org_id=%s keys=%d", org_id, len(org.keys))
+        return org
+
     def resolve_key_metered(self, token: str, *, record_use: bool = True) -> tuple[str | None, int]:
         """Resolve + meter; returns ``(org_id, assigned_usage_count)``.
 
