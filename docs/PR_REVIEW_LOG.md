@@ -15,6 +15,7 @@ Per the completion directive, substantial work lands via reviewable PRs.
 | #247 | fix(ui): raise muted marketing text to WCAG AA contrast | agent | all 5 green | computed 5.1:1 + rendered check | **merged** `7047d2e` |
 | #248 | docs: DESIGN.md design-system capture + early traction pack | agent | all 5 green | claims verified vs tokens.css/demo.py/feedback.py | **merged** `0e1c89b` |
 | #249 | docs: ISO 27001 compliance prep suite | agent | all 5 green | 93-control SoA verified, all cited artifacts exist | **merged** `0050629` |
+| #250 | feat: org dissolution + compliance closeout docs | agent | all 5 green | 77 tests pass incl. 5 new; ruff+mypy clean; SoA updated to shipped reality | **merged** `882238d` |
 | #246 | docs: release governance suite (tracker, ARCHITECTURE, SYSTEM_DESIGN, DATABASE_DESIGN, OPERATIONS, this log) | agent | all 5 green | self-review checklist below | **merged** `7255c53` |
 
 ## Notes
