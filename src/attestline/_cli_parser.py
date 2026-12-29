@@ -728,6 +728,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  python3 -m attestline.cli orgs show --org-id acme\n"
             "  python3 -m attestline.cli orgs issue-key --org-id acme --label ci\n"
             "  python3 -m attestline.cli orgs revoke-key --key-id ab12cd34\n"
+            "  python3 -m attestline.cli orgs delete --org-id acme --purge\n"
             "  python3 -m attestline.cli orgs migrate --to sqlite --to-store .attestline/orgs.db"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -746,6 +747,7 @@ def build_parser() -> argparse.ArgumentParser:
             "set-quota",
             "set-plan",
             "migrate",
+            "delete",
         ],
         help="create: register an org and print its first key; list: show orgs; "
         "show: detail for one org (keys, roots, allowlist, SSO members); "
@@ -754,7 +756,8 @@ def build_parser() -> argparse.ArgumentParser:
         "set-github-orgs: replace the GitHub-org SSO allowlist; "
         "set-quota: set the org's monthly metered-request quota (0 = unlimited); "
         "set-plan: set the org's billing plan id (see attestline.billing.PLANS); "
-        "migrate: copy the registry to another backend preserving key hashes",
+        "migrate: copy the registry to another backend preserving key hashes; "
+        "delete: dissolve an org — retires its keys; --purge also deletes its artifacts",
     )
     orgs_parser.add_argument(
         "--store",
@@ -832,6 +835,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Destination store path — must be empty (migrate action); "
         "for --to postgres this is the DSN",
+    )
+    orgs_parser.add_argument(
+        "--purge",
+        action="store_true",
+        help="Also delete the org's artifacts and field definitions "
+        "(delete action; required when the org owns any)",
     )
     orgs_parser.add_argument(
         "--json",

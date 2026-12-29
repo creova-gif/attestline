@@ -135,6 +135,7 @@ from attestline.artifacts import (
     check_link_freshness,
     default_artifact_store,
     effective_fields,
+    purge_org_artifacts,
     verify_evidence_link,
 )
 from attestline.audit_log import (
@@ -2555,6 +2556,51 @@ def create_app(
             status = 404 if "does not exist" in detail else 400
             raise HTTPException(status_code=status, detail=detail) from exc
         return _org_view(updated)
+
+    @fastapi_app.delete("/v1/orgs/{org_id}", status_code=204)
+    def delete_org_endpoint(
+        org_id: str,
+        purge: bool = False,
+        authorization: str = Header(default="", alias="Authorization"),
+        x_attestline_token: str = Header(default="", alias="X-Attestline-Token"),
+    ) -> None:
+        # Dissolution is irreversible tenant teardown — deployment-admin
+        # only, like workspace roots and quotas. Deleting the org record
+        # retires every key it held immediately; `purge=true` also destroys
+        # the org's artifacts and field definitions (the offboarding path
+        # ISO 27001 A.8.10 / GDPR erasure requires).
+        _require_admin(api_token, authorization, x_attestline_token, org_registry)
+        registry = _require_org_registry(org_registry)
+        org = registry.get_org(org_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Org not found")
+        store = artifact_store
+        if store is not None:
+            remaining = len(store.list_artifacts(org_id)) + len(
+                store.list_field_defs(org_id)
+            )
+            if remaining and not purge:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"Org owns {remaining} artifact/field record(s); "
+                        "pass purge=true to delete them with the org"
+                    ),
+                )
+            purged = purge_org_artifacts(store, org_id)
+        else:
+            purged = (0, 0)
+        for root in org.workspace_roots:
+            cache.clear_root(org_id, Path(root))
+        if registry.delete_org(org_id) is None:
+            raise HTTPException(status_code=404, detail="Org not found")
+        _audit(
+            "org_dissolved",
+            org_id=org_id,
+            keys_retired=len(org.keys),
+            artifacts=purged[0],
+            field_defs=purged[1],
+        )
 
     # --- Product artifacts -------------------------------------------------
     # The PM-workspace entity layer: durable, org-owned artifacts with typed

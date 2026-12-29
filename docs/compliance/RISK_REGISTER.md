@@ -9,7 +9,7 @@ Treatment: mitigate / transfer / accept / avoid. Seeded from
 | R-01 | `ATTESTLINE_API_TOKEN` or org key leak → tenant data access | 2 | 5 | 10 | Mitigate | A.5.17, A.8.2, A.8.5 | SHA-256-keyed keys, shown-once, constant-time resolve, audit `auth_failure`/`admin_denied` events |
 | R-02 | Webhook spoofing injects forged findings | 3 | 3 | 9 | Mitigate | A.5.15, A.8.16 | HMAC-SHA256 verify + delivery-id dedup + `webhook_signature_invalid` audit events |
 | R-03 | Supply-chain compromise via CI dependency | 2 | 4 | 8 | Mitigate | A.5.21, A.8.25 | Actions pinned to SHA (enforced by test), Dependabot, weekly gitleaks + pip-audit + Ruff S rules |
-| R-04 | Single-host org store loss | 2 | 4 | 8 | Mitigate | A.8.13, A.5.30 | File/sqlite/pg backends; durable-volume requirement documented in DEPLOYMENT.md; backup runbook needed |
+| R-04 | Single-host org store loss | 2 | 4 | 8 | Mitigate | A.8.13, A.5.30 | File/sqlite/pg backends; `BACKUP_RUNBOOK.md` backup + verified-restore procedure |
 | R-05 | Audit-log loss (log-based trail depends on deploy log pipeline) | 3 | 3 | 9 | Mitigate | A.8.15, A.5.28 | Documented as residual risk; collector routing is deployment's job — needs operator runbook |
 | R-06 | Multi-worker state split weakens rate limiting/dedup | 3 | 2 | 6 | Accept | A.8.20 | Documented known limit; single-process default; sqlite backend for multi-writer |
 | R-07 | SSRF via outbound publish/LLM connectors | 2 | 4 | 8 | Mitigate | A.8.20 | `_validate_outbound_url` blocks private/loopback/metadata ranges, https-only |

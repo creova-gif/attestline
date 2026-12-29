@@ -17,17 +17,19 @@ is claimed on intent alone.
 
 ## Annex A summary
 
-30 implemented · 44 partial · 2 not implemented · 17 excluded (justified).
+32 implemented · 43 partial · 1 not implemented · 17 excluded (justified).
 
 ### Blocking gaps before Stage 1
 
-1. **A.8.13 Backup** — no runbook; org-store backup procedure needed (R-04)
-2. **Clause 9** — no internal audit or management review records
-3. **A.5.9** — asset inventory exists in threat model, needs formal register
-4. **A.5.24–27** — incident process documented but has zero operating
+1. **Clause 9** — no internal audit or management review records
+2. **A.5.24–27** — incident process documented but has zero operating
    records (fine — must show the *mechanism* works if an incident occurs)
-5. **A.5.35** — independent review: external security review pending
+3. **A.5.35** — independent review: external security review pending
    (already a documented external blocker)
+
+Closed this pass: A.8.13 backup runbook, A.5.9 asset register, A.8.10
+tenant-deletion path (org dissolution shipped: `DELETE /v1/orgs/{id}`,
+`attestline orgs delete --purge`).
 
 ### Strengths to lead with
 

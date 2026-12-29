@@ -79,8 +79,8 @@ founder approval + SoA update.
 ## 10. Business Continuity (A.5.29, A.5.30, A.8.13, A.8.14)
 
 - Local-first artifact model: tenants' own stores are the record of truth.
-- Org store requires a durable volume (DEPLOYMENT.md); backup runbook is a
-  documented gap — owner to produce before pilot onboarding.
+- Org store requires a durable volume (DEPLOYMENT.md); backup procedure
+  and verified-restore cadence are in `BACKUP_RUNBOOK.md`.
 - Site rollback = redeploy of prior Pages artifact.
 
 ## 11. Compliance & Legal (A.5.31–5.34)
