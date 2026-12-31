@@ -134,7 +134,7 @@ All HTTP responses include the following headers from `request_context_middlewar
 
 ## MCP Stdio Server Tools
 
-Start the MCP server via `attestline mcp` (configured in [.mcp.json](../.mcp.json)). It communicates over JSON-RPC 2.0 stdio and exposes the following 7 tools:
+Start the MCP server via `attestline mcp` (configured in [.mcp.json](../.mcp.json)). It communicates over JSON-RPC 2.0 stdio and exposes the following 8 tools:
 
 | Tool | Required Arguments | Optional Arguments | Description |
 |:---|:---|:---|:---|
