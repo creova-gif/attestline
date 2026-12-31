@@ -95,7 +95,7 @@ Attestline adapts plugin packaging and CLI conventions from [`cursor/plugins`](h
 	```bash
 	PYTHONPATH=src python3 -m attestline.cli release-notes --prd PROJECT_SPEC.md --repo . --base main --version v0.1.0
 	```
-12. Start the MCP server for Cursor/Claude MCP integration (configured via [.mcp.json](.mcp.json)), exposing 7 tools (`attestline_index`, `attestline_drift`, `attestline_checklist`, `attestline_ticket_sync`, `attestline_release_notes`, `attestline_flags`, `attestline_telemetry_verify`).
+12. Start the MCP server for Cursor/Claude MCP integration (configured via [.mcp.json](.mcp.json)), exposing 8 tools (`attestline_index`, `attestline_drift`, `attestline_checklist`, `attestline_ticket_sync`, `attestline_release_notes`, `attestline_flags`, `attestline_semantic_audit`, `attestline_telemetry_verify`).
 	```bash
 	PYTHONPATH=src python3 -m attestline.cli mcp
 	```
